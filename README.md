@@ -7,10 +7,10 @@ every platform, and lets you snapshot it, diff it, and assert on it from pytest.
 It is open source all the way down: no compiled core, and every parser is a
 short function you can read and fix.
 
-> **Status: early.** The collectors pass their tests against hand-written
-> sample output in each platform's documented format.
-> **None has been run against a real device yet**, and the SSH transport has not
-> been exercised. Expect field-level fixes once it meets real hardware.
+> **Status: early.** IOS-XE has been run against real hardware (a Catalyst 9300
+> and a Catalyst 9800 controller), and its test cases include output captured
+> from them. NX-OS, EOS and Junos still rest on hand-written sample output in
+> each platform's documented format and have not met a real device yet.
 
 ## What it reads
 

@@ -1,0 +1,43 @@
+{
+  "routes": {
+    "default|0.0.0.0/0": {
+      "vrf": "default",
+      "prefix": "0.0.0.0/0",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": "10.99.0.3",
+          "interface": null
+        }
+      ],
+      "preference": 1,
+      "metric": 0
+    },
+    "default|10.99.0.0/24": {
+      "vrf": "default",
+      "prefix": "10.99.0.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan1"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.99.0.5/32": {
+      "vrf": "default",
+      "prefix": "10.99.0.5/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan1"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    }
+  }
+}

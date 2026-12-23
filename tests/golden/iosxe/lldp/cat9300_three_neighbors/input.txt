@@ -1,0 +1,91 @@
+------------------------------------------------
+Local Intf: Gi1/0/24
+Chassis id: 0200.5e00.000a
+Port id: Gi1/0/24
+Port Description: GigabitEthernet1/0/24
+System Name: access1.lab.example
+
+System Description:
+Cisco IOS Software, C2960X Software (C2960X-UNIVERSALK9-M), Version 15.2(7)E10, RELEASE SOFTWARE (fc3)
+Technical Support: http://www.cisco.com/techsupport
+Copyright (c) 1986-2024 by Cisco Systems, Inc.
+Compiled Tue 12-Mar-24 08:54 by mcpre
+
+Time remaining: 94 seconds
+System Capabilities: B,R
+Enabled Capabilities: B,R
+Management Addresses:
+    IP: 10.99.0.3
+Auto Negotiation - supported, enabled
+Physical media capabilities:
+    1000baseT(FD)
+    100base-TX(FD)
+    100base-TX(HD)
+    10base-T(FD)
+    10base-T(HD)
+Media Attachment Unit type: 30
+Vlan ID: 1
+Peer Source MAC: 0200.5e00.000b
+
+------------------------------------------------
+Local Intf: Gi1/0/23
+Chassis id: 0200.5e00.000a
+Port id: Gi1/0/22
+Port Description: GigabitEthernet1/0/22
+System Name: access1.lab.example
+
+System Description:
+Cisco IOS Software, C2960X Software (C2960X-UNIVERSALK9-M), Version 15.2(7)E10, RELEASE SOFTWARE (fc3)
+Technical Support: http://www.cisco.com/techsupport
+Copyright (c) 1986-2024 by Cisco Systems, Inc.
+Compiled Tue 12-Mar-24 08:54 by mcpre
+
+Time remaining: 100 seconds
+System Capabilities: B,R
+Enabled Capabilities: B,R
+Management Addresses:
+    IP: 10.99.0.3
+Auto Negotiation - supported, enabled
+Physical media capabilities:
+    1000baseT(FD)
+    100base-TX(FD)
+    100base-TX(HD)
+    10base-T(FD)
+    10base-T(HD)
+Media Attachment Unit type: 30
+Vlan ID: 1
+Peer Source MAC: 0200.5e00.000c
+
+------------------------------------------------
+Local Intf: Gi1/0/2
+Chassis id: 0200.5e00.000d
+Port id: Gi0
+Port Description: GigabitEthernet0
+System Name: ap03
+
+System Description:
+Cisco AP Software, ap1g7-k9w8 Version: 17.12.3.31
+Technical Support: http://www.cisco.com/techsupport
+Copyright (c) 1986-2024 by Cisco Systems, Inc.
+Compiled Wed Mar  6 10:46:41 GMT 2024 by aut
+
+Time remaining: 97 seconds
+System Capabilities: B
+Enabled Capabilities: B
+Management Addresses:
+    IP: 10.99.4.101
+    IPV6: FD25:DE9B:EDE7:B36A:CD87:600A:EFEE:26C1
+Auto Negotiation - supported, enabled
+Physical media capabilities:
+    1000baseT(FD)
+    1000baseT(HD)
+    100base-TX(FD)
+    100base-TX(HD)
+    10base-T(FD)
+    10base-T(HD)
+Media Attachment Unit type: 30
+Vlan ID: - not advertised
+Peer Source MAC: 0200.5e00.000d
+
+
+Total entries displayed: 3

@@ -45,3 +45,15 @@ def test_credentials_come_from_the_environment(example_testbed, monkeypatch):
     monkeypatch.setenv("PYNSV_USERNAME", "lab")
     monkeypatch.setenv("PYNSV_PASSWORD", "lab-only")
     assert device.credentials() == ("lab", "lab-only")
+
+
+def test_legacy_ssh_is_off_unless_asked_for(tmp_path):
+    path = tmp_path / "tb.yaml"
+    path.write_text(
+        "devices:\n"
+        "  new: {host: 192.0.2.1, platform: iosxe}\n"
+        "  old: {host: 192.0.2.2, platform: iosxe, legacy_ssh: true}\n"
+    )
+    devices = load_testbed(path).devices
+    assert devices["new"].legacy_ssh is False
+    assert devices["old"].legacy_ssh is True

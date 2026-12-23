@@ -78,3 +78,14 @@ def test_canonical_interface(name, platform, expected):
 ])
 def test_normalize_mac(value, expected):
     assert normalize_mac(value) == expected
+
+
+def test_iosxe_refused_command_is_an_error_not_an_empty_table():
+    import pytest
+
+    from pynsv import collectors
+
+    bgp = collectors.get("iosxe", "bgp")
+    assert bgp.parse("% BGP not active\n").neighbors == {}
+    with pytest.raises(collectors.ParseError):
+        bgp.parse("% Invalid input detected at '^' marker.\n")

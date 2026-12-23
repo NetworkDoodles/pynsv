@@ -1,0 +1,114 @@
+{
+  "interfaces": {
+    "Vlan1": {
+      "name": "Vlan1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "02:00:5e:00:00:01",
+      "ipv4": [
+        "10.99.0.5/24"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "GigabitEthernet0/0": {
+      "name": "GigabitEthernet0/0",
+      "admin_up": true,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "02:00:5e:00:00:02",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "GigabitEthernet1/0/2": {
+      "name": "GigabitEthernet1/0/2",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "02:00:5e:00:00:03",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "GigabitEthernet1/0/3": {
+      "name": "GigabitEthernet1/0/3",
+      "admin_up": true,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "02:00:5e:00:00:04",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "AppGigabitEthernet1/0/1": {
+      "name": "AppGigabitEthernet1/0/1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "02:00:5e:00:00:05",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "TenGigabitEthernet1/1/1": {
+      "name": "TenGigabitEthernet1/1/1",
+      "admin_up": true,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "02:00:5e:00:00:06",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "TwentyFiveGigE1/1/1": {
+      "name": "TwentyFiveGigE1/1/1",
+      "admin_up": true,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "02:00:5e:00:00:07",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "FortyGigabitEthernet1/1/1": {
+      "name": "FortyGigabitEthernet1/1/1",
+      "admin_up": true,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "02:00:5e:00:00:08",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Port-channel1": {
+      "name": "Port-channel1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "02:00:5e:00:00:09",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    }
+  }
+}

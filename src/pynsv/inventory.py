@@ -22,6 +22,9 @@ class Device(BaseModel):
     host: str
     platform: str
     port: int = 22
+    # Old switches that only offer SHA-1 key exchange and ssh-rsa host keys. Off unless
+    # asked for: these algorithms are weak, so allow them per device, not everywhere.
+    legacy_ssh: bool = False
     # Names of the environment variables that hold the login, not the login itself.
     username_env: str = "PYNSV_USERNAME"
     password_env: str = "PYNSV_PASSWORD"

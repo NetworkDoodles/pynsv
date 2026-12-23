@@ -39,9 +39,19 @@ from ._util import (
 P = "iosxe"
 
 
+_NOT_RUNNING = re.compile(r"not (active|enabled|running)", re.IGNORECASE)
+
+
 def _table(command: str, output: str) -> list[dict[str, Any]]:
-    if not output.strip():
+    text = output.strip()
+    if not text:
         return []
+    if text.startswith("%"):
+        # "% BGP not active", "% LLDP is not enabled": the feature is off, so there is
+        # nothing to list. Any other % line is the device refusing the command.
+        if _NOT_RUNNING.search(text.splitlines()[0]):
+            return []
+        raise ParseError(f"'{command}' was refused: {text.splitlines()[0]}")
     try:
         parsed = parse_output(platform="cisco_ios", command=command, data=output)
     except Exception as exc:    # textfsm raises several unrelated types
@@ -56,11 +66,26 @@ def _speed_mbps(text: str) -> int | None:
     return int(m.group(1)) * (1000 if m.group(2) == "G" else 1)
 
 
+_OUTPUT_ERRORS = re.compile(r"^\s+(\d+) output errors", re.MULTILINE)
+
+
+def _output_errors_by_interface(output: str) -> dict[str, int]:
+    """The template misses the counter on SVIs, whose line has no collisions field."""
+    found: dict[str, int] = {}
+    for block in re.split(r"\n(?=\S)", output):
+        match = _OUTPUT_ERRORS.search(block)
+        if match:
+            found[block.split(None, 1)[0]] = int(match.group(1))
+    return found
+
+
 @collector(P, "interfaces", "show interfaces")
 def interfaces(output: str) -> Interfaces:
     out: dict[str, Interface] = {}
+    fallback = _output_errors_by_interface(output)
     for row in _table("show interfaces", output):
         name = row["interface"]
+        out_errors = to_int(row.get("output_errors"))
         address, length = row.get("ip_address"), row.get("prefix_length")
         out[name] = Interface(
             name=name,
@@ -72,7 +97,7 @@ def interfaces(output: str) -> Interfaces:
             mac_address=normalize_mac(row.get("mac_address")),
             ipv4=[cidr(address, length)] if address and length else [],
             in_errors=to_int(row.get("input_errors")),
-            out_errors=to_int(row.get("output_errors")),
+            out_errors=out_errors if out_errors is not None else fallback.get(name),
         )
     return Interfaces(interfaces=out)
 

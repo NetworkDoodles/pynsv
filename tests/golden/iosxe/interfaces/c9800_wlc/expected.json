@@ -1,0 +1,42 @@
+{
+  "interfaces": {
+    "GigabitEthernet1": {
+      "name": "GigabitEthernet1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "02:00:5e:00:00:0e",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Vlan1": {
+      "name": "Vlan1",
+      "admin_up": false,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "02:00:5e:00:00:0f",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Vlan4": {
+      "name": "Vlan4",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "02:00:5e:00:00:0f",
+      "ipv4": [
+        "10.99.4.17/24"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    }
+  }
+}
