@@ -1,7 +1,7 @@
 import pytest
 
-from netplumb.replay import RecordingTransport, ReplayTransport, filename, scrub
-from netplumb.transport import ReadOnlyError, TransportError, ensure_read_only
+from pynsv.replay import RecordingTransport, ReplayTransport, filename, scrub
+from pynsv.transport import ReadOnlyError, TransportError, ensure_read_only
 
 
 class Fake:

@@ -1,6 +1,6 @@
 import pytest
 
-from netplumb.inventory import InventoryError, load_testbed
+from pynsv.inventory import InventoryError, load_testbed
 
 
 def test_yaml(example):
@@ -38,10 +38,10 @@ def test_missing_file():
 
 def test_credentials_come_from_the_environment(example_testbed, monkeypatch):
     device = example_testbed.devices["r1"]
-    monkeypatch.delenv("NETPLUMB_USERNAME", raising=False)
-    monkeypatch.delenv("NETPLUMB_PASSWORD", raising=False)
-    with pytest.raises(InventoryError, match="NETPLUMB_USERNAME and NETPLUMB_PASSWORD"):
+    monkeypatch.delenv("PYNSV_USERNAME", raising=False)
+    monkeypatch.delenv("PYNSV_PASSWORD", raising=False)
+    with pytest.raises(InventoryError, match="PYNSV_USERNAME and PYNSV_PASSWORD"):
         device.credentials()
-    monkeypatch.setenv("NETPLUMB_USERNAME", "lab")
-    monkeypatch.setenv("NETPLUMB_PASSWORD", "lab-only")
+    monkeypatch.setenv("PYNSV_USERNAME", "lab")
+    monkeypatch.setenv("PYNSV_PASSWORD", "lab-only")
     assert device.credentials() == ("lab", "lab-only")

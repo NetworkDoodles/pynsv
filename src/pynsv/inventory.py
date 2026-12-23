@@ -23,8 +23,8 @@ class Device(BaseModel):
     platform: str
     port: int = 22
     # Names of the environment variables that hold the login, not the login itself.
-    username_env: str = "NETPLUMB_USERNAME"
-    password_env: str = "NETPLUMB_PASSWORD"
+    username_env: str = "PYNSV_USERNAME"
+    password_env: str = "PYNSV_PASSWORD"
 
     @field_validator("platform")
     @classmethod

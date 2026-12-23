@@ -1,6 +1,6 @@
 import json
 
-from netplumb.cli import main
+from pynsv.cli import main
 
 GOLDEN = "tests/golden"
 

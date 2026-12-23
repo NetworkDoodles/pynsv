@@ -1,14 +1,14 @@
-# netplumb
+# pyNSV
 
-Multi-vendor network state testing. netplumb logs in to devices, reads their
-state with `show` commands, turns it into the same model on every platform, and
-lets you snapshot it, diff it, and assert on it from pytest.
+Network State Verification for Python. pyNSV logs in to devices from several
+vendors, reads their state with `show` commands, turns it into the same model on
+every platform, and lets you snapshot it, diff it, and assert on it from pytest.
 
 It is open source all the way down: no compiled core, and every parser is a
 short function you can read and fix.
 
-> **Status: early.** `netplumb` is a working name. The collectors pass their
-> tests against hand-written sample output in each platform's documented format.
+> **Status: early.** The collectors pass their tests against hand-written
+> sample output in each platform's documented format.
 > **None has been run against a real device yet**, and the SSH transport has not
 > been exercised. Expect field-level fixes once it meets real hardware.
 
@@ -23,10 +23,10 @@ short function you can read and fix.
 | LLDP neighbours | text | JSON | JSON | JSON |
 
 IOS-XE text is parsed with [ntc-templates](https://github.com/networktocode/ntc-templates).
-The others use the device's own JSON. `netplumb collectors` lists the exact
+The others use the device's own JSON. `pynsv collectors` lists the exact
 command each one sends. [docs/models.md](docs/models.md) describes every field.
 
-netplumb only reads. It refuses to send anything that isn't a single `show`
+pyNSV only reads. It refuses to send anything that isn't a single `show`
 command, and it never enters config mode.
 
 ## Try it without a network
@@ -35,13 +35,13 @@ The example replays recorded output for two devices, before and after a change
 that takes down a link.
 
 ```bash
-git clone <this repo> && cd netplumb
+git clone <this repo> && cd pynsv
 uv sync
 cd examples/prepost
 
 # Compare two points in time
-uv run netplumb learn --testbed testbed.yaml --replay recordings/after -o after.snapshot.json
-uv run netplumb diff baseline.json after.snapshot.json
+uv run pynsv learn --testbed testbed.yaml --replay recordings/after -o after.snapshot.json
+uv run pynsv diff baseline.json after.snapshot.json
 ```
 
 ```
@@ -73,8 +73,8 @@ devices:
 
 ```bash
 uv sync --extra ssh
-export NETPLUMB_USERNAME=... NETPLUMB_PASSWORD=...
-uv run netplumb learn --testbed lab.yaml --record recordings/today -o today.snapshot.json
+export PYNSV_USERNAME=... PYNSV_PASSWORD=...
+uv run pynsv learn --testbed lab.yaml --record recordings/today -o today.snapshot.json
 ```
 
 Passwords are read from the environment and are not accepted in the testbed

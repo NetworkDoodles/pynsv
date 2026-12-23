@@ -13,13 +13,13 @@ tests/golden/<platform>/<feature>/<case>/
     expected.json    the normalized model
 ```
 
-1. Run `netplumb collectors` to see the command each collector sends.
+1. Run `pynsv collectors` to see the command each collector sends.
 2. Save the device's output for that command as `input.txt` in a new case folder.
    Name the folder after what makes it different: `two_vrfs`, `no_neighbors`.
-3. Run `NETPLUMB_UPDATE_GOLDEN=1 uv run pytest tests/test_golden.py` to write
+3. Run `PYNSV_UPDATE_GOLDEN=1 uv run pytest tests/test_golden.py` to write
    `expected.json`.
 4. Read `expected.json`. If it is wrong, fix the collector in
-   `src/netplumb/collectors/<platform>.py` and run step 3 again.
+   `src/pynsv/collectors/<platform>.py` and run step 3 again.
 5. Run `uv run pytest`, `uv run ruff check .` and `uv run pyright`.
 
 Output must come from a lab or from vendor documentation, never from a customer
@@ -32,7 +32,7 @@ or feature, and [docs/models.md](docs/models.md) for what each field means.
 
 ## Rules for collectors
 
-- One `show` command per collector. netplumb refuses to send anything else.
+- One `show` command per collector. pyNSV refuses to send anything else.
 - Prefer the device's structured output (`| json`, `| display json`) over text.
 - Never return a default for something the device didn't say. Use `None`.
 - If the output isn't in the expected shape, raise `ParseError`. An empty

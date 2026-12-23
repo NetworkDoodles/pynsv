@@ -2,7 +2,7 @@
 
 Take the baseline before the change:
 
-    netplumb learn --testbed testbed.yaml --replay recordings/before -o baseline.json
+    pynsv learn --testbed testbed.yaml --replay recordings/before -o baseline.json
 
 Then, after the change (here, replayed from the second recording):
 
@@ -12,7 +12,7 @@ Against real devices, drop ``--replay``.
 """
 from pathlib import Path
 
-from netplumb.snapshot import Snapshot
+from pynsv.snapshot import Snapshot
 
 BASELINE = Snapshot.load(Path(__file__).parent / "baseline.json")
 

@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from netplumb import collectors
-from netplumb.collectors._util import canonical_interface, normalize_mac
-from netplumb.models import MODELS
+from pynsv import collectors
+from pynsv.collectors._util import canonical_interface, normalize_mac
+from pynsv.models import MODELS
 
 GOLDEN = Path(__file__).parent / "golden"
 

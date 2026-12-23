@@ -1,7 +1,7 @@
 import shutil
 
-from netplumb.pytest_plugin import make_factory
-from netplumb.snapshot import Snapshot, diff, learn, render
+from pynsv.pytest_plugin import make_factory
+from pynsv.snapshot import Snapshot, diff, learn, render
 
 
 def _learn(example, testbed, when, **kwargs):

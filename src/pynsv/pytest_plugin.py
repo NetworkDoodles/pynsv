@@ -22,7 +22,7 @@ _TESTBED = pytest.StashKey[Testbed | None]()
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
-    group = parser.getgroup("netplumb")
+    group = parser.getgroup("pynsv")
     group.addoption("--testbed", help="testbed file (YAML or CSV)")
     group.addoption("--replay", metavar="DIR", help="answer from recordings in DIR; no network")
     group.addoption("--record", metavar="DIR", help="save what devices say into DIR")

@@ -25,7 +25,7 @@ TransportFactory = Callable[[Device], Transport]
 
 
 def ensure_read_only(command: str) -> str:
-    """netplumb only reads. Refuse anything but a single show command."""
+    """pyNSV only reads. Refuse anything but a single show command."""
     text = command.strip()
     if not text.lower().startswith("show ") or "\n" in text or ";" in text:
         raise ReadOnlyError(f"refusing to send '{command}': only show commands are sent")

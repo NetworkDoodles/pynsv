@@ -1,4 +1,4 @@
-"""SSH transport, on Scrapli. Needs the ``ssh`` extra: ``pip install netplumb[ssh]``."""
+"""SSH transport, on Scrapli. Needs the ``ssh`` extra: ``pip install pynsv[ssh]``."""
 from __future__ import annotations
 
 from typing import Any
@@ -20,7 +20,7 @@ class SshTransport:
         try:
             from scrapli import AuthOptions, Cli
         except ImportError as exc:
-            raise TransportError("SSH needs Scrapli: pip install 'netplumb[ssh]'") from exc
+            raise TransportError("SSH needs Scrapli: pip install 'pynsv[ssh]'") from exc
         username, password = self.device.credentials()
         try:
             self._cli = Cli(

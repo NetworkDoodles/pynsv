@@ -15,7 +15,7 @@ from .snapshot import Snapshot, diff, learn, render
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="netplumb", description=__doc__)
+    parser = argparse.ArgumentParser(prog="pynsv", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -68,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{found.platform:<6} {found.feature:<11} {found.command}")
         return 0
     except (InventoryError, ParseError, OSError, ValueError) as exc:
-        print(f"netplumb: {exc}", file=sys.stderr)
+        print(f"pynsv: {exc}", file=sys.stderr)
         return 2
 
 

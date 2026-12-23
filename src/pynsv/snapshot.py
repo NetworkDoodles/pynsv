@@ -27,7 +27,7 @@ class DeviceSnapshot(BaseModel):
 class Snapshot(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    netplumb_version: str = __version__
+    pynsv_version: str = __version__
     created: str = ""
     devices: dict[str, DeviceSnapshot] = {}
 

@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "netplumb"
+name = "pynsv"
 version = "0.1.0.dev0"
 description = "Multi-vendor network state testing: collect, normalize, snapshot and diff, driven from pytest"
 readme = "README.md"
@@ -20,16 +20,16 @@ dependencies = [
 ssh = ["scrapli>=2026.10"]
 
 [project.scripts]
-netplumb = "netplumb.cli:main"
+pynsv = "pynsv.cli:main"
 
 [project.entry-points.pytest11]
-netplumb = "netplumb.pytest_plugin"
+pynsv = "pynsv.pytest_plugin"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff", "pyright"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/netplumb"]
+packages = ["src/pynsv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

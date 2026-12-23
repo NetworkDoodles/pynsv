@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from netplumb.inventory import Testbed, load_testbed
+from pynsv.inventory import Testbed, load_testbed
 
 EXAMPLE = Path(__file__).parent.parent / "examples" / "prepost"
 

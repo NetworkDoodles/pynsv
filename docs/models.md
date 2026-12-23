@@ -1,10 +1,10 @@
 # Models
 
-Each feature has one model, in `src/netplumb/models/`. A collector's only job is
+Each feature has one model, in `src/pynsv/models/`. A collector's only job is
 to fill it in. Unknown fields are an error, and anything a device doesn't report
 is `None`, never a guessed default.
 
-`netplumb parse --platform <p> --feature <f> <file>` prints the model for saved
+`pynsv parse --platform <p> --feature <f> <file>` prints the model for saved
 output. `MODELS["bgp"].model_json_schema()` gives the JSON Schema.
 
 ## interfaces
