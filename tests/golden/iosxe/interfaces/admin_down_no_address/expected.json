@@ -1,0 +1,16 @@
+{
+  "interfaces": {
+    "GigabitEthernet0/0/2": {
+      "name": "GigabitEthernet0/0/2",
+      "admin_up": false,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "70:db:98:12:34:02",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    }
+  }
+}

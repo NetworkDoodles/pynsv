@@ -1,0 +1,60 @@
+{
+  "TABLE_vrf": {
+    "ROW_vrf": [
+      {
+        "vrf-name-out": "default",
+        "TABLE_addrf": {
+          "ROW_addrf": {
+            "addrf": "ipv4",
+            "TABLE_prefix": {
+              "ROW_prefix": {
+                "ipprefix": "10.255.0.1/32",
+                "ucast-nhops": 1,
+                "mcast-nhops": 0,
+                "attached": "true",
+                "TABLE_path": {
+                  "ROW_path": {
+                    "uptime": "P1DT2H3M4S",
+                    "pref": 0,
+                    "metric": 0,
+                    "clientname": "direct",
+                    "ubest": "true",
+                    "ipnexthop": "10.255.0.1",
+                    "ifname": "Lo0"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "vrf-name-out": "TENANT-A",
+        "TABLE_addrf": {
+          "ROW_addrf": {
+            "addrf": "ipv4",
+            "TABLE_prefix": {
+              "ROW_prefix": {
+                "ipprefix": "172.16.0.0/24",
+                "ucast-nhops": 1,
+                "mcast-nhops": 0,
+                "attached": "true",
+                "TABLE_path": {
+                  "ROW_path": {
+                    "uptime": "P1DT2H3M4S",
+                    "pref": 0,
+                    "metric": 0,
+                    "clientname": "direct",
+                    "ubest": "true",
+                    "ipnexthop": "172.16.0.1",
+                    "ifname": "Vlan100"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

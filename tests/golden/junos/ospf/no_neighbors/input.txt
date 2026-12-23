@@ -1,0 +1,9 @@
+{
+  "ospf-neighbor-information": [
+    {
+      "attributes": {
+        "xmlns": "http://xml.juniper.net/junos/23.2R1/junos-routing"
+      }
+    }
+  ]
+}

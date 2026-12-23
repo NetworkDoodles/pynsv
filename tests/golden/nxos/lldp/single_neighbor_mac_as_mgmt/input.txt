@@ -1,0 +1,20 @@
+{
+  "TABLE_nbor_detail": {
+    "ROW_nbor_detail": {
+      "chassis_type": "Mac Address",
+      "chassis_id": "5254.0013.0101",
+      "port_type": "Interface Name",
+      "port_id": "Ethernet1/1",
+      "l_port_id": "Eth1/1",
+      "port_desc": "",
+      "sys_name": "n9k-2",
+      "sys_desc": "Cisco Nexus Operating System (NX-OS) Software 10.4(3)",
+      "ttl": 120,
+      "capability": "B, R",
+      "mgmt_addr_type": "IPV4",
+      "mgmt_addr": "5254.0013.0101",
+      "vlan_id": "not advertised"
+    }
+  },
+  "neigh_count": 1
+}

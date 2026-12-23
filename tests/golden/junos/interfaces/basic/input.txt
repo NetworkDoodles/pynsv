@@ -1,0 +1,313 @@
+{
+  "interface-information": [
+    {
+      "attributes": {
+        "xmlns": "http://xml.juniper.net/junos/23.2R1/junos-interface",
+        "junos:style": "normal"
+      },
+      "physical-interface": [
+        {
+          "name": [
+            {
+              "data": "ge-0/0/0"
+            }
+          ],
+          "admin-status": [
+            {
+              "data": "up",
+              "attributes": {
+                "junos:format": "Enabled"
+              }
+            }
+          ],
+          "oper-status": [
+            {
+              "data": "up"
+            }
+          ],
+          "local-index": [
+            {
+              "data": "148"
+            }
+          ],
+          "snmp-index": [
+            {
+              "data": "526"
+            }
+          ],
+          "mtu": [
+            {
+              "data": "1514"
+            }
+          ],
+          "speed": [
+            {
+              "data": "1000mbps"
+            }
+          ],
+          "current-physical-address": [
+            {
+              "data": "2c:6b:f5:00:10:00"
+            }
+          ],
+          "hardware-physical-address": [
+            {
+              "data": "2c:6b:f5:00:10:00"
+            }
+          ],
+          "description": [
+            {
+              "data": "to r2 ge-0/0/0"
+            }
+          ],
+          "logical-interface": [
+            {
+              "name": [
+                {
+                  "data": "ge-0/0/0.0"
+                }
+              ],
+              "local-index": [
+                {
+                  "data": "333"
+                }
+              ],
+              "snmp-index": [
+                {
+                  "data": "527"
+                }
+              ],
+              "address-family": [
+                {
+                  "address-family-name": [
+                    {
+                      "data": "inet"
+                    }
+                  ],
+                  "mtu": [
+                    {
+                      "data": "1500"
+                    }
+                  ],
+                  "interface-address": [
+                    {
+                      "ifa-local": [
+                        {
+                          "data": "10.0.12.1"
+                        }
+                      ],
+                      "ifa-destination": [
+                        {
+                          "data": "10.0.12/30"
+                        }
+                      ],
+                      "ifa-broadcast": [
+                        {
+                          "data": "10.0.12.3"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "address-family-name": [
+                    {
+                      "data": "inet6"
+                    }
+                  ],
+                  "mtu": [
+                    {
+                      "data": "1500"
+                    }
+                  ],
+                  "interface-address": [
+                    {
+                      "ifa-local": [
+                        {
+                          "data": "fe80::2e6b:f5ff:fe00:1000"
+                        }
+                      ],
+                      "ifa-destination": [
+                        {
+                          "data": "fe80::/64"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": [
+            {
+              "data": "ge-0/0/1"
+            }
+          ],
+          "admin-status": [
+            {
+              "data": "down",
+              "attributes": {
+                "junos:format": "Administratively down"
+              }
+            }
+          ],
+          "oper-status": [
+            {
+              "data": "down"
+            }
+          ],
+          "local-index": [
+            {
+              "data": "148"
+            }
+          ],
+          "snmp-index": [
+            {
+              "data": "526"
+            }
+          ],
+          "mtu": [
+            {
+              "data": "1514"
+            }
+          ],
+          "speed": [
+            {
+              "data": "1000mbps"
+            }
+          ],
+          "current-physical-address": [
+            {
+              "data": "2c:6b:f5:00:10:01"
+            }
+          ],
+          "hardware-physical-address": [
+            {
+              "data": "2c:6b:f5:00:10:01"
+            }
+          ]
+        },
+        {
+          "name": [
+            {
+              "data": "lo0"
+            }
+          ],
+          "admin-status": [
+            {
+              "data": "up",
+              "attributes": {
+                "junos:format": "Enabled"
+              }
+            }
+          ],
+          "oper-status": [
+            {
+              "data": "up"
+            }
+          ],
+          "local-index": [
+            {
+              "data": "148"
+            }
+          ],
+          "snmp-index": [
+            {
+              "data": "526"
+            }
+          ],
+          "mtu": [
+            {
+              "data": "Unlimited"
+            }
+          ],
+          "speed": [
+            {
+              "data": "Unspecified"
+            }
+          ],
+          "current-physical-address": [
+            {
+              "data": ""
+            }
+          ],
+          "hardware-physical-address": [
+            {
+              "data": ""
+            }
+          ],
+          "logical-interface": [
+            {
+              "name": [
+                {
+                  "data": "lo0.0"
+                }
+              ],
+              "local-index": [
+                {
+                  "data": "333"
+                }
+              ],
+              "snmp-index": [
+                {
+                  "data": "527"
+                }
+              ],
+              "address-family": [
+                {
+                  "address-family-name": [
+                    {
+                      "data": "inet"
+                    }
+                  ],
+                  "mtu": [
+                    {
+                      "data": "1500"
+                    }
+                  ],
+                  "interface-address": [
+                    {
+                      "ifa-local": [
+                        {
+                          "data": "10.255.0.1"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "address-family-name": [
+                    {
+                      "data": "inet6"
+                    }
+                  ],
+                  "mtu": [
+                    {
+                      "data": "1500"
+                    }
+                  ],
+                  "interface-address": [
+                    {
+                      "ifa-local": [
+                        {
+                          "data": "fe80::2e6b:f5ff:fe00:1000"
+                        }
+                      ],
+                      "ifa-destination": [
+                        {
+                          "data": "fe80::/64"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

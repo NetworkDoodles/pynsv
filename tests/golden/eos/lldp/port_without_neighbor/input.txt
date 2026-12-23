@@ -1,0 +1,10 @@
+{
+  "lldpNeighbors": {
+    "Ethernet1": {
+      "lldpNeighborInfo": []
+    },
+    "Ethernet2": {
+      "lldpNeighborInfo": []
+    }
+  }
+}

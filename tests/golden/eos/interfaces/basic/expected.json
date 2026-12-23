@@ -1,0 +1,58 @@
+{
+  "interfaces": {
+    "Ethernet1": {
+      "name": "Ethernet1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "to spine1 Ethernet3",
+      "mtu": 9214,
+      "speed_mbps": 1000,
+      "mac_address": "00:1c:73:aa:bb:01",
+      "ipv4": [
+        "10.0.12.1/30"
+      ],
+      "in_errors": 4,
+      "out_errors": 0
+    },
+    "Ethernet2": {
+      "name": "Ethernet2",
+      "admin_up": false,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "00:1c:73:aa:bb:02",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Loopback0": {
+      "name": "Loopback0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "router id",
+      "mtu": 65535,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.255.0.1/32"
+      ],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "Management1": {
+      "name": "Management1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "00:1c:73:aa:bb:00",
+      "ipv4": [
+        "192.0.2.11/24"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    }
+  }
+}

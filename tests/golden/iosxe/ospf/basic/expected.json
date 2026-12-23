@@ -1,0 +1,31 @@
+{
+  "neighbors": {
+    "default|10.255.0.2|GigabitEthernet1": {
+      "vrf": "default",
+      "neighbor_id": "10.255.0.2",
+      "address": "10.0.12.2",
+      "interface": "GigabitEthernet1",
+      "state": "full",
+      "role": "dr",
+      "area": null
+    },
+    "default|10.255.0.3|Tunnel10": {
+      "vrf": "default",
+      "neighbor_id": "10.255.0.3",
+      "address": "10.0.13.2",
+      "interface": "Tunnel10",
+      "state": "full",
+      "role": null,
+      "area": null
+    },
+    "default|10.255.0.4|Vlan10": {
+      "vrf": "default",
+      "neighbor_id": "10.255.0.4",
+      "address": "10.10.10.4",
+      "interface": "Vlan10",
+      "state": "2way",
+      "role": "drother",
+      "area": null
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "routes": {
+    "CUST-A|172.16.0.0/24": {
+      "vrf": "CUST-A",
+      "prefix": "172.16.0.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "ge-0/0/2.100"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "CUST-A|172.16.9.0/24": {
+      "vrf": "CUST-A",
+      "prefix": "172.16.9.0/24",
+      "protocol": "isis",
+      "next_hops": [
+        {
+          "address": "172.16.0.2",
+          "interface": "ge-0/0/2.100"
+        }
+      ],
+      "preference": 18,
+      "metric": 20
+    }
+  }
+}

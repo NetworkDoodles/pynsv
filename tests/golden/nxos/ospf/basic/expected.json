@@ -1,0 +1,22 @@
+{
+  "neighbors": {
+    "default|10.255.0.2|Ethernet1/1": {
+      "vrf": "default",
+      "neighbor_id": "10.255.0.2",
+      "address": "10.0.12.2",
+      "interface": "Ethernet1/1",
+      "state": "full",
+      "role": "dr",
+      "area": null
+    },
+    "default|10.255.0.3|Vlan10": {
+      "vrf": "default",
+      "neighbor_id": "10.255.0.3",
+      "address": "10.10.10.3",
+      "interface": "Vlan10",
+      "state": "2way",
+      "role": "drother",
+      "area": null
+    }
+  }
+}

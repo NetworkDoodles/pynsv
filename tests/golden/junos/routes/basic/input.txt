@@ -1,0 +1,351 @@
+{
+  "route-information": [
+    {
+      "route-table": [
+        {
+          "table-name": [
+            {
+              "data": "inet.0"
+            }
+          ],
+          "destination-count": [
+            {
+              "data": "4"
+            }
+          ],
+          "total-route-count": [
+            {
+              "data": "5"
+            }
+          ],
+          "active-route-count": [
+            {
+              "data": "4"
+            }
+          ],
+          "rt": [
+            {
+              "rt-destination": [
+                {
+                  "data": "10.0.12.0/30"
+                }
+              ],
+              "rt-entry": [
+                {
+                  "current-active": [
+                    {
+                      "data": [
+                        null
+                      ]
+                    }
+                  ],
+                  "protocol-name": [
+                    {
+                      "data": "Direct"
+                    }
+                  ],
+                  "preference": [
+                    {
+                      "data": "0"
+                    }
+                  ],
+                  "age": [
+                    {
+                      "data": "1d 02:03:04",
+                      "attributes": {
+                        "junos:seconds": "93784"
+                      }
+                    }
+                  ],
+                  "nh": [
+                    {
+                      "via": [
+                        {
+                          "data": "ge-0/0/0.0"
+                        }
+                      ]
+                    }
+                  ],
+                  "active-tag": [
+                    {
+                      "data": "*"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "rt-destination": [
+                {
+                  "data": "10.0.12.1/32"
+                }
+              ],
+              "rt-entry": [
+                {
+                  "current-active": [
+                    {
+                      "data": [
+                        null
+                      ]
+                    }
+                  ],
+                  "protocol-name": [
+                    {
+                      "data": "Local"
+                    }
+                  ],
+                  "preference": [
+                    {
+                      "data": "0"
+                    }
+                  ],
+                  "age": [
+                    {
+                      "data": "1d 02:03:04",
+                      "attributes": {
+                        "junos:seconds": "93784"
+                      }
+                    }
+                  ],
+                  "nh": [],
+                  "active-tag": [
+                    {
+                      "data": "*"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "rt-destination": [
+                {
+                  "data": "10.255.0.2/32"
+                }
+              ],
+              "rt-entry": [
+                {
+                  "current-active": [
+                    {
+                      "data": [
+                        null
+                      ]
+                    }
+                  ],
+                  "protocol-name": [
+                    {
+                      "data": "OSPF"
+                    }
+                  ],
+                  "preference": [
+                    {
+                      "data": "10"
+                    }
+                  ],
+                  "age": [
+                    {
+                      "data": "1d 02:03:04",
+                      "attributes": {
+                        "junos:seconds": "93784"
+                      }
+                    }
+                  ],
+                  "nh": [
+                    {
+                      "to": [
+                        {
+                          "data": "10.0.13.2"
+                        }
+                      ],
+                      "via": [
+                        {
+                          "data": "ge-0/0/1.0"
+                        }
+                      ]
+                    },
+                    {
+                      "to": [
+                        {
+                          "data": "10.0.12.2"
+                        }
+                      ],
+                      "via": [
+                        {
+                          "data": "ge-0/0/0.0"
+                        }
+                      ]
+                    }
+                  ],
+                  "active-tag": [
+                    {
+                      "data": "*"
+                    }
+                  ],
+                  "metric": [
+                    {
+                      "data": "2"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "rt-destination": [
+                {
+                  "data": "203.0.113.0/24"
+                }
+              ],
+              "rt-entry": [
+                {
+                  "current-active": [
+                    {
+                      "data": [
+                        null
+                      ]
+                    }
+                  ],
+                  "protocol-name": [
+                    {
+                      "data": "BGP"
+                    }
+                  ],
+                  "preference": [
+                    {
+                      "data": "170"
+                    }
+                  ],
+                  "age": [
+                    {
+                      "data": "1d 02:03:04",
+                      "attributes": {
+                        "junos:seconds": "93784"
+                      }
+                    }
+                  ],
+                  "nh": [
+                    {
+                      "to": [
+                        {
+                          "data": "10.0.12.2"
+                        }
+                      ],
+                      "via": [
+                        {
+                          "data": "ge-0/0/0.0"
+                        }
+                      ]
+                    }
+                  ],
+                  "active-tag": [
+                    {
+                      "data": "*"
+                    }
+                  ]
+                },
+                {
+                  "current-active": [
+                    {
+                      "data": [
+                        null
+                      ]
+                    }
+                  ],
+                  "protocol-name": [
+                    {
+                      "data": "Static"
+                    }
+                  ],
+                  "preference": [
+                    {
+                      "data": "250"
+                    }
+                  ],
+                  "age": [
+                    {
+                      "data": "1d 02:03:04",
+                      "attributes": {
+                        "junos:seconds": "93784"
+                      }
+                    }
+                  ],
+                  "nh": [
+                    {
+                      "to": [
+                        {
+                          "data": "10.0.13.2"
+                        }
+                      ],
+                      "via": [
+                        {
+                          "data": "ge-0/0/1.0"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "table-name": [
+            {
+              "data": "inet6.0"
+            }
+          ],
+          "rt": [
+            {
+              "rt-destination": [
+                {
+                  "data": "fe80::/64"
+                }
+              ],
+              "rt-entry": [
+                {
+                  "current-active": [
+                    {
+                      "data": [
+                        null
+                      ]
+                    }
+                  ],
+                  "protocol-name": [
+                    {
+                      "data": "Direct"
+                    }
+                  ],
+                  "preference": [
+                    {
+                      "data": "0"
+                    }
+                  ],
+                  "age": [
+                    {
+                      "data": "1d 02:03:04",
+                      "attributes": {
+                        "junos:seconds": "93784"
+                      }
+                    }
+                  ],
+                  "nh": [
+                    {
+                      "via": [
+                        {
+                          "data": "ge-0/0/0.0"
+                        }
+                      ]
+                    }
+                  ],
+                  "active-tag": [
+                    {
+                      "data": "*"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

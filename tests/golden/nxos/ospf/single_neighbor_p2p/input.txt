@@ -1,0 +1,20 @@
+{
+  "TABLE_ctx": {
+    "ROW_ctx": {
+      "ptag": "UNDERLAY",
+      "cname": "default",
+      "nbrcount": 1,
+      "TABLE_nbr": {
+        "ROW_nbr": {
+          "rid": "10.255.0.2",
+          "priority": 1,
+          "state": "FULL",
+          "drstate": "-",
+          "uptime": "PT1H12M3S",
+          "addr": "10.0.12.2",
+          "intf": "Eth1/1"
+        }
+      }
+    }
+  }
+}

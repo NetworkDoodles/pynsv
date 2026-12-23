@@ -1,0 +1,41 @@
+"""Every folder under tests/golden is a test case: device output in, model out.
+
+    tests/golden/<platform>/<feature>/<case>/input.txt       raw device output
+    tests/golden/<platform>/<feature>/<case>/expected.json   the normalized model
+
+To add a case, drop in input.txt and run with NETPLUMB_UPDATE_GOLDEN=1 to write
+expected.json. Read the result before committing it: the file is the claim.
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from netplumb import collectors
+from netplumb.models import FEATURES
+
+GOLDEN = Path(__file__).parent / "golden"
+CASES = sorted(p.parent for p in GOLDEN.glob("*/*/*/input.txt"))
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda p: "/".join(p.parts[-3:]))
+def test_golden(case: Path) -> None:
+    platform, feature = case.parts[-3], case.parts[-2]
+    model = collectors.get(platform, feature).parse((case / "input.txt").read_text())
+    actual = model.model_dump(mode="json")
+    expected_file = case / "expected.json"
+    if os.environ.get("NETPLUMB_UPDATE_GOLDEN"):
+        expected_file.write_text(json.dumps(actual, indent=2) + "\n")
+    assert expected_file.exists(), "no expected.json; run with NETPLUMB_UPDATE_GOLDEN=1"
+    assert actual == json.loads(expected_file.read_text())
+
+
+@pytest.mark.parametrize("platform", collectors.PLATFORMS)
+@pytest.mark.parametrize("feature", FEATURES)
+def test_every_pair_has_a_collector_and_two_cases(platform: str, feature: str) -> None:
+    collectors.get(platform, feature)
+    cases = [c for c in CASES if c.parts[-3:-1] == (platform, feature)]
+    assert len(cases) >= 2, f"{platform}/{feature} has {len(cases)} golden case(s); needs two"

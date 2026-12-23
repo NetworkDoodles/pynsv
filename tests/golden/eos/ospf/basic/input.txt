@@ -1,0 +1,48 @@
+{
+  "vrfs": {
+    "default": {
+      "instList": {
+        "1": {
+          "ospfNeighborEntries": [
+            {
+              "routerId": "10.255.0.2",
+              "priority": 1,
+              "drState": "DR",
+              "interfaceName": "Ethernet1",
+              "adjacencyState": "full",
+              "inactivity": 1798000035.0,
+              "interfaceAddress": "10.0.12.2",
+              "details": {
+                "areaId": "0.0.0.0",
+                "designatedRouter": "10.0.12.2",
+                "backupDesignatedRouter": "10.0.12.1",
+                "numberOfStateChanges": 6,
+                "stateTime": 1797990000.0,
+                "inactivityDefers": 0,
+                "retransmissionCount": 0
+              }
+            },
+            {
+              "routerId": "10.255.0.3",
+              "priority": 1,
+              "drState": "DROTHER",
+              "interfaceName": "Ethernet2",
+              "adjacencyState": "2Ways",
+              "inactivity": 1798000035.0,
+              "interfaceAddress": "10.0.13.2",
+              "details": {
+                "areaId": "0.0.0.0",
+                "designatedRouter": "10.0.12.2",
+                "backupDesignatedRouter": "10.0.12.1",
+                "numberOfStateChanges": 6,
+                "stateTime": 1797990000.0,
+                "inactivityDefers": 0,
+                "retransmissionCount": 0
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

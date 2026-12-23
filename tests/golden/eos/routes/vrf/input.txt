@@ -1,0 +1,44 @@
+{
+  "vrfs": {
+    "default": {
+      "routingDisabled": false,
+      "routes": {}
+    },
+    "PROD": {
+      "routingDisabled": false,
+      "routes": {
+        "172.16.0.0/24": {
+          "kernelProgrammed": true,
+          "directlyConnected": true,
+          "routeAction": "forward",
+          "routeLeaked": false,
+          "hardwareProgrammed": true,
+          "routeType": "connected",
+          "preference": 0,
+          "metric": 0,
+          "vias": [
+            {
+              "interface": "Vlan100"
+            }
+          ]
+        },
+        "172.16.9.0/24": {
+          "kernelProgrammed": true,
+          "directlyConnected": false,
+          "routeAction": "forward",
+          "routeLeaked": false,
+          "hardwareProgrammed": true,
+          "routeType": "iBGP",
+          "preference": 200,
+          "metric": 0,
+          "vias": [
+            {
+              "nexthopAddr": "172.16.0.2",
+              "interface": "Vlan100"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

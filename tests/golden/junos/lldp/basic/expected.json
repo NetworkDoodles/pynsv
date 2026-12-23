@@ -1,0 +1,20 @@
+{
+  "neighbors": {
+    "ge-0/0/0|2c:6b:f5:00:20:00": {
+      "local_interface": "ge-0/0/0",
+      "remote_system_name": "r2.lab.example",
+      "remote_port_id": "ge-0/0/0",
+      "remote_port_description": "to r1 ge-0/0/0",
+      "remote_chassis_id": "2c:6b:f5:00:20:00",
+      "management_address": null
+    },
+    "fxp0|0c:11:67:12:34:00": {
+      "local_interface": "fxp0",
+      "remote_system_name": "oob-sw-01",
+      "remote_port_id": "Gi1/0/14",
+      "remote_port_description": null,
+      "remote_chassis_id": "0c:11:67:12:34:00",
+      "management_address": null
+    }
+  }
+}

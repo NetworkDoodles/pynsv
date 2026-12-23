@@ -1,0 +1,20 @@
+{
+  "neighbors": {
+    "GigabitEthernet1|52:54:00:12:00:01": {
+      "local_interface": "GigabitEthernet1",
+      "remote_system_name": "r2.lab.example",
+      "remote_port_id": "Gi1",
+      "remote_port_description": "to r1 GigabitEthernet1",
+      "remote_chassis_id": "52:54:00:12:00:01",
+      "management_address": "192.0.2.42"
+    },
+    "GigabitEthernet3|00:1c:73:cc:dd:01": {
+      "local_interface": "GigabitEthernet3",
+      "remote_system_name": "leaf1",
+      "remote_port_id": "Ethernet7",
+      "remote_port_description": null,
+      "remote_chassis_id": "00:1c:73:cc:dd:01",
+      "management_address": "192.0.2.11"
+    }
+  }
+}

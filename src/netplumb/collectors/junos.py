@@ -1,0 +1,218 @@
+"""Juniper Junos collectors, read from ``| display json`` output.
+
+Junos wraps every value as a one-item list holding ``{"data": ...}``. ``val``
+and ``children`` hide that.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from ..models import (
+    BgpNeighbor,
+    BgpNeighbors,
+    Interface,
+    Interfaces,
+    LldpNeighbor,
+    LldpNeighbors,
+    NextHop,
+    OspfNeighbor,
+    OspfNeighbors,
+    Route,
+    Routes,
+)
+from . import collector
+from ._util import (
+    attached_default,
+    bgp_state,
+    blank_to_none,
+    load_json,
+    normalize_mac,
+    ospf_state,
+    to_int,
+)
+
+P = "junos"
+
+
+def children(node: Any, key: str) -> list[dict[str, Any]]:
+    found = node.get(key, []) if isinstance(node, dict) else []
+    return [c for c in found if isinstance(c, dict)]
+
+
+def val(node: Any, key: str) -> str | None:
+    for child in children(node, key):
+        if "data" in child:
+            return blank_to_none(child["data"])
+    return None
+
+
+def _vrf(table: str | None) -> str | None:
+    """'inet.0' -> default, 'CUST.inet.0' -> CUST, anything that isn't IPv4 unicast -> None."""
+    if table == "inet.0":
+        return "default"
+    if table and table.endswith(".inet.0"):
+        return table[: -len(".inet.0")]
+    return None
+
+
+def _speed_mbps(text: str | None) -> int | None:
+    m = re.fullmatch(r"(\d+)\s*([mg])bps", (text or "").strip().lower())
+    if not m:
+        return None
+    return int(m.group(1)) * (1000 if m.group(2) == "g" else 1)
+
+
+def _addresses(logical: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    for family in children(logical, "address-family"):
+        if val(family, "address-family-name") != "inet":
+            continue
+        for address in children(family, "interface-address"):
+            local = val(address, "ifa-local")
+            dest = val(address, "ifa-destination") or ""
+            if local:
+                out.append(f"{local}/{dest.rsplit('/', 1)[1] if '/' in dest else '32'}")
+    return out
+
+
+@collector(P, "interfaces", "show interfaces | display json")
+def interfaces(output: str) -> Interfaces:
+    data = load_json(output, "show interfaces")
+    out: dict[str, Interface] = {}
+    for info in children(data, "interface-information"):
+        for phys in children(info, "physical-interface"):
+            name = val(phys, "name")
+            if not name:
+                continue
+            admin_up = val(phys, "admin-status") == "up"
+            oper_up = val(phys, "oper-status") == "up"
+            errors_in = next(iter(children(phys, "input-error-list")), {})
+            errors_out = next(iter(children(phys, "output-error-list")), {})
+            out[name] = Interface(
+                name=name,
+                admin_up=admin_up,
+                oper_up=oper_up,
+                description=val(phys, "description"),
+                mtu=to_int(val(phys, "mtu")),
+                speed_mbps=_speed_mbps(val(phys, "speed")),
+                mac_address=normalize_mac(val(phys, "current-physical-address")),
+                in_errors=to_int(val(errors_in, "input-errors")),
+                out_errors=to_int(val(errors_out, "output-errors")),
+            )
+            # Units are interfaces in their own right: addresses live on them.
+            for logical in children(phys, "logical-interface"):
+                unit = val(logical, "name")
+                if not unit:
+                    continue
+                out[unit] = Interface(
+                    name=unit,
+                    admin_up=admin_up,
+                    oper_up=oper_up,
+                    description=val(logical, "description"),
+                    ipv4=_addresses(logical),
+                )
+    return Interfaces(interfaces=out)
+
+
+@collector(P, "bgp", "show bgp summary | display json")
+def bgp(output: str) -> BgpNeighbors:
+    data = load_json(output, "show bgp summary")
+    out: dict[str, BgpNeighbor] = {}
+    for info in children(data, "bgp-information"):
+        for peer in children(info, "bgp-peer"):
+            # The address carries the port once a session is up: 10.0.0.2+179.
+            address = (val(peer, "peer-address") or "").split("+")[0]
+            state = bgp_state(val(peer, "peer-state") or "")
+            vrf, received = "default", None
+            for rib in children(peer, "bgp-rib"):
+                rib_vrf = _vrf(val(rib, "name"))
+                if rib_vrf:
+                    vrf, received = rib_vrf, to_int(val(rib, "received-prefix-count"))
+                    break
+            out[f"{vrf}|{address}"] = BgpNeighbor(
+                vrf=vrf,
+                address=address,
+                remote_as=int(val(peer, "peer-as") or 0),
+                state=state,  # type: ignore[arg-type]
+                prefixes_received=received if state == "established" else None,
+            )
+    return BgpNeighbors(neighbors=out)
+
+
+@collector(P, "ospf", "show ospf neighbor | display json")
+def ospf(output: str) -> OspfNeighbors:
+    data = load_json(output, "show ospf neighbor")
+    out: dict[str, OspfNeighbor] = {}
+    for info in children(data, "ospf-neighbor-information"):
+        for row in children(info, "ospf-neighbor"):
+            neighbor_id = val(row, "neighbor-id") or ""
+            interface = val(row, "interface-name") or ""
+            out[f"default|{neighbor_id}|{interface}"] = OspfNeighbor(
+                neighbor_id=neighbor_id,
+                address=val(row, "neighbor-address") or "",
+                interface=interface,
+                state=ospf_state(val(row, "ospf-neighbor-state") or ""),  # type: ignore[arg-type]
+            )
+    return OspfNeighbors(neighbors=out)
+
+
+_PROTOCOLS = {
+    "direct": "connected", "local": "local", "static": "static", "bgp": "bgp", "ospf": "ospf",
+    "is-is": "isis", "rip": "rip",
+}
+
+
+@collector(P, "routes", "show route | display json")
+def routes(output: str) -> Routes:
+    data = load_json(output, "show route")
+    out: dict[str, Route] = {}
+    for info in children(data, "route-information"):
+        for table in children(info, "route-table"):
+            vrf = _vrf(val(table, "table-name"))
+            if vrf is None:
+                continue
+            for rt in children(table, "rt"):
+                prefix = val(rt, "rt-destination")
+                entries = children(rt, "rt-entry")
+                active = [e for e in entries if val(e, "active-tag") == "*"] or entries
+                if not prefix or not active:
+                    continue
+                entry = active[0]
+                hops = sorted(
+                    (NextHop(address=val(nh, "to"),
+                             interface=val(nh, "via") or val(nh, "nh-local-interface"))
+                     for nh in children(entry, "nh")),
+                    key=lambda h: (h.address or "", h.interface or ""),
+                )
+                protocol = _PROTOCOLS.get((val(entry, "protocol-name") or "").lower(), "other")
+                out[f"{vrf}|{prefix}"] = Route(
+                    vrf=vrf,
+                    prefix=prefix,
+                    protocol=protocol,  # type: ignore[arg-type]
+                    next_hops=hops,
+                    preference=attached_default(protocol, to_int(val(entry, "preference"))),
+                    metric=attached_default(protocol, to_int(val(entry, "metric"))),
+                )
+    return Routes(routes=out)
+
+
+@collector(P, "lldp", "show lldp neighbors | display json")
+def lldp(output: str) -> LldpNeighbors:
+    data = load_json(output, "show lldp neighbors")
+    out: dict[str, LldpNeighbor] = {}
+    for info in children(data, "lldp-neighbors-information"):
+        for row in children(info, "lldp-neighbor-information"):
+            # Older releases name the field lldp-local-interface.
+            local = val(row, "lldp-local-port-id") or val(row, "lldp-local-interface") or ""
+            raw_chassis = val(row, "lldp-remote-chassis-id")
+            chassis = normalize_mac(raw_chassis) or raw_chassis
+            name = val(row, "lldp-remote-system-name")
+            out[f"{local}|{chassis or name}"] = LldpNeighbor(
+                local_interface=local,
+                remote_system_name=name,
+                remote_port_id=val(row, "lldp-remote-port-id"),
+                remote_port_description=val(row, "lldp-remote-port-description"),
+                remote_chassis_id=chassis,
+            )
+    return LldpNeighbors(neighbors=out)

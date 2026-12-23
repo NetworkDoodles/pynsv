@@ -1,0 +1,44 @@
+{
+  "interfaces": {
+    "Ethernet5": {
+      "name": "Ethernet5",
+      "forwardingModel": "routed",
+      "lineProtocolStatus": "notPresent",
+      "interfaceStatus": "notconnect",
+      "hardware": "ethernet",
+      "interfaceAddress": [],
+      "physicalAddress": "00:1c:73:aa:bb:05",
+      "burnedInAddress": "00:1c:73:aa:bb:05",
+      "description": "",
+      "bandwidth": 0,
+      "mtu": 1500,
+      "l3MtuConfigured": false,
+      "l2Mru": 0,
+      "lastStatusChangeTimestamp": 1798000000.12,
+      "interfaceCounters": {
+        "inOctets": 123456,
+        "inUcastPkts": 1200,
+        "outOctets": 654321,
+        "outUcastPkts": 1300,
+        "inDiscards": 0,
+        "outDiscards": 0,
+        "totalInErrors": 0,
+        "totalOutErrors": 0,
+        "inputErrorsDetail": {
+          "runtFrames": 0,
+          "rxPause": 0,
+          "fcsErrors": 0,
+          "alignmentErrors": 0,
+          "giantFrames": 0,
+          "symbolErrors": 0
+        },
+        "outputErrorsDetail": {
+          "deferredTransmissions": 0,
+          "txPause": 0,
+          "collisions": 0,
+          "lateCollisions": 0
+        }
+      }
+    }
+  }
+}

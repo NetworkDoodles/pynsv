@@ -1,0 +1,68 @@
+{
+  "interfaces": {
+    "ge-0/0/0": {
+      "name": "ge-0/0/0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "to r2 ge-0/0/0",
+      "mtu": 1514,
+      "speed_mbps": 1000,
+      "mac_address": "2c:6b:f5:00:10:00",
+      "ipv4": [],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "ge-0/0/0.0": {
+      "name": "ge-0/0/0.0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": null,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.0.12.1/30"
+      ],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "ge-0/0/1": {
+      "name": "ge-0/0/1",
+      "admin_up": false,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1514,
+      "speed_mbps": 1000,
+      "mac_address": "2c:6b:f5:00:10:01",
+      "ipv4": [],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "lo0": {
+      "name": "lo0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": null,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "lo0.0": {
+      "name": "lo0.0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": null,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.255.0.1/32"
+      ],
+      "in_errors": null,
+      "out_errors": null
+    }
+  }
+}

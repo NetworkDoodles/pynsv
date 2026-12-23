@@ -1,0 +1,78 @@
+{
+  "TABLE_vrf": {
+    "ROW_vrf": [
+      {
+        "vrf-name-out": "default",
+        "vrf-router-id": "10.255.0.1",
+        "vrf-local-as": 65001,
+        "TABLE_af": {
+          "ROW_af": {
+            "af-id": 1,
+            "TABLE_saf": {
+              "ROW_saf": {
+                "safi": 1,
+                "af-name": "IPv4 Unicast",
+                "tableversion": 31,
+                "configuredpeers": 1,
+                "capablepeers": 1,
+                "totalnetworks": 9,
+                "totalpaths": 9,
+                "TABLE_neighbor": {
+                  "ROW_neighbor": {
+                    "neighborid": "10.0.12.2",
+                    "neighborversion": 4,
+                    "msgrecvd": 2101,
+                    "msgsent": 2100,
+                    "neighbortableversion": 31,
+                    "inq": 0,
+                    "outq": 0,
+                    "neighboras": 65002,
+                    "time": "1d02h",
+                    "state": "Established",
+                    "prefixreceived": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "vrf-name-out": "TENANT-A",
+        "vrf-router-id": "10.255.1.1",
+        "vrf-local-as": 65001,
+        "TABLE_af": {
+          "ROW_af": {
+            "af-id": 1,
+            "TABLE_saf": {
+              "ROW_saf": {
+                "safi": 1,
+                "af-name": "IPv4 Unicast",
+                "tableversion": 31,
+                "configuredpeers": 1,
+                "capablepeers": 1,
+                "totalnetworks": 9,
+                "totalpaths": 9,
+                "TABLE_neighbor": {
+                  "ROW_neighbor": {
+                    "neighborid": "172.16.0.2",
+                    "neighborversion": 4,
+                    "msgrecvd": 2101,
+                    "msgsent": 2100,
+                    "neighbortableversion": 31,
+                    "inq": 0,
+                    "outq": 0,
+                    "neighboras": 4200000001,
+                    "time": "1d02h",
+                    "state": "Active",
+                    "prefixreceived": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

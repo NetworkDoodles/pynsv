@@ -1,0 +1,73 @@
+import shutil
+
+from netplumb.pytest_plugin import make_factory
+from netplumb.snapshot import Snapshot, diff, learn, render
+
+
+def _learn(example, testbed, when, **kwargs):
+    return learn(testbed, make_factory(replay=str(example / "recordings" / when)), **kwargs)
+
+
+def test_learn_reads_every_feature(example, example_testbed):
+    snapshot = _learn(example, example_testbed, "before")
+    assert snapshot.error_count == 0
+    assert set(snapshot.devices) == {"leaf1", "r1"}
+    assert set(snapshot.devices["r1"].features) == {"interfaces", "bgp", "ospf", "routes", "lldp"}
+
+
+def test_snapshot_round_trips_through_a_file(example, example_testbed, tmp_path):
+    snapshot = _learn(example, example_testbed, "before")
+    snapshot.save(tmp_path / "s.json")
+    assert Snapshot.load(tmp_path / "s.json") == snapshot
+
+
+def test_diff_of_a_snapshot_with_itself_is_empty(example, example_testbed):
+    snapshot = _learn(example, example_testbed, "before")
+    assert diff(snapshot, snapshot) == []
+    assert render([]) == "No changes."
+
+
+def test_diff_finds_the_change_and_ignores_counters(example, example_testbed):
+    changes = diff(_learn(example, example_testbed, "before"),
+                   _learn(example, example_testbed, "after"))
+    found = {(c.device, c.feature, c.path[-1]): (c.before, c.after) for c in changes}
+    assert found == {
+        ("leaf1", "bgp", "state"): ("established", "idle"),
+        ("leaf1", "bgp", "prefixes_received"): (12, None),
+        ("leaf1", "interfaces", "oper_up"): (True, False),
+    }
+
+
+def test_diff_includes_counters_when_asked(example, example_testbed):
+    changes = diff(_learn(example, example_testbed, "before"),
+                   _learn(example, example_testbed, "after"), include_volatile=True)
+    counters = {(c.device, c.path[-2]) for c in changes if c.path[-1] == "in_errors"}
+    assert counters == {("leaf1", "Management1"), ("r1", "GigabitEthernet1")}
+
+
+def test_a_neighbour_that_disappears_is_one_removal(example, example_testbed):
+    before = _learn(example, example_testbed, "before", features=["lldp"])
+    after = before.model_copy(deep=True)
+    gone = next(iter(after.devices["leaf1"].features["lldp"]["neighbors"]))
+    del after.devices["leaf1"].features["lldp"]["neighbors"][gone]
+    (change,) = diff(before, after)
+    assert (change.kind, change.path) == ("removed", ("neighbors", gone))
+    assert str(change).startswith("leaf1  lldp  - neighbors / ")
+
+
+def test_a_command_that_was_not_recorded_is_an_error_not_an_empty_result(
+        example, example_testbed, tmp_path):
+    shutil.copytree(example / "recordings" / "before", tmp_path / "rec")
+    (tmp_path / "rec" / "r1" / "show_ip_bgp_summary.txt").unlink()
+    snapshot = learn(example_testbed, make_factory(replay=str(tmp_path / "rec")))
+    assert "bgp" not in snapshot.devices["r1"].features
+    assert "was not recorded" in snapshot.devices["r1"].errors["bgp"]
+    # ...and a diff against a full snapshot says the feature wasn't read, not that BGP is gone.
+    full = _learn(example, example_testbed, "before")
+    (change,) = diff(full, snapshot)
+    assert change.path == ("(not collected on one side)",)
+
+
+def test_a_device_that_cannot_be_reached_is_recorded(example_testbed, tmp_path):
+    snapshot = learn(example_testbed, make_factory(replay=str(tmp_path / "nothing-here")))
+    assert all("connect" in d.errors and not d.features for d in snapshot.devices.values())

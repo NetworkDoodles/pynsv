@@ -1,0 +1,12 @@
+BGP router identifier 10.255.0.1, local AS number 65001
+BGP table version is 14, main routing table version 14
+9 network entries using 2232 bytes of memory
+9 path entries using 1224 bytes of memory
+3/3 BGP path/bestpath attribute entries using 864 bytes of memory
+2 BGP AS-PATH entries using 48 bytes of memory
+BGP using 4368 total bytes of memory
+BGP activity 9/0 prefixes, 9/0 paths, scan interval 60 secs
+
+Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+10.0.12.2       4        65002    2101    2100       14    0    0 1d07h           9
+10.0.13.2       4        65003       0       0        1    0    0 never    Active

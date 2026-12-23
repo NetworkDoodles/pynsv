@@ -1,0 +1,5 @@
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+10.255.0.2        1   FULL/DR         00:00:36    10.0.12.2       GigabitEthernet1
+10.255.0.3        0   FULL/  -        00:00:33    10.0.13.2       Tunnel10
+10.255.0.4        1   2WAY/DROTHER    00:00:38    10.10.10.4      Vlan10

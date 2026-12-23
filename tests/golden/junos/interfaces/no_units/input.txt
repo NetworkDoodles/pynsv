@@ -1,0 +1,58 @@
+{
+  "interface-information": [
+    {
+      "physical-interface": [
+        {
+          "name": [
+            {
+              "data": "xe-0/0/2"
+            }
+          ],
+          "admin-status": [
+            {
+              "data": "up",
+              "attributes": {
+                "junos:format": "Enabled"
+              }
+            }
+          ],
+          "oper-status": [
+            {
+              "data": "down"
+            }
+          ],
+          "local-index": [
+            {
+              "data": "148"
+            }
+          ],
+          "snmp-index": [
+            {
+              "data": "526"
+            }
+          ],
+          "mtu": [
+            {
+              "data": "1514"
+            }
+          ],
+          "speed": [
+            {
+              "data": "10Gbps"
+            }
+          ],
+          "current-physical-address": [
+            {
+              "data": "2c:6b:f5:00:10:02"
+            }
+          ],
+          "hardware-physical-address": [
+            {
+              "data": "2c:6b:f5:00:10:02"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

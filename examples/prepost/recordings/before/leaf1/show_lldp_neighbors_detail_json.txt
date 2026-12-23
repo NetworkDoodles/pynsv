@@ -1,0 +1,46 @@
+{
+  "lldpNeighbors": {
+    "Ethernet1": {
+      "lldpNeighborInfo": [
+        {
+          "chassisIdType": "macAddress",
+          "chassisId": "001c.73cc.dd01",
+          "systemName": "spine1.lab.example",
+          "systemDescription": "Arista Networks EOS version 4.32.1F running on an Arista Networks cEOSLab",
+          "lastContactTime": 1798000001.0,
+          "neighborDiscoveryTime": 1797990000.0,
+          "lastChangeTime": 1797990000.0,
+          "ttl": 120,
+          "neighborInterfaceInfo": {
+            "interfaceIdType": "interfaceName",
+            "interfaceId": "\"Ethernet3\"",
+            "interfaceDescription": "to leaf1 Ethernet1",
+            "maxFrameSize": 9236
+          },
+          "managementAddresses": [
+            {
+              "addressType": "ipv4",
+              "address": "192.0.2.21",
+              "interfaceNumType": "ifIndex",
+              "interfaceNum": 999001
+            }
+          ]
+        }
+      ]
+    },
+    "Management1": {
+      "lldpNeighborInfo": [
+        {
+          "chassisIdType": "local",
+          "chassisId": "oob-sw-01",
+          "systemName": "oob-sw-01",
+          "neighborInterfaceInfo": {
+            "interfaceIdType": "local",
+            "interfaceId": "12"
+          },
+          "managementAddresses": []
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "TABLE_interface": {
+    "ROW_interface": [
+      {
+        "interface": "mgmt0",
+        "state": "up",
+        "admin_state": "up",
+        "eth_hw_desc": "GigabitEthernet",
+        "eth_hw_addr": "5254.0012.0000",
+        "eth_bia_addr": "5254.0012.0000",
+        "eth_ip_addr": "192.0.2.31",
+        "eth_ip_mask": 24,
+        "eth_ip_prefix": "192.0.2.0",
+        "eth_mtu": "1500",
+        "eth_bw": 1000000,
+        "eth_duplex": "full",
+        "eth_speed": "1000 Mb/s"
+      },
+      {
+        "interface": "Ethernet1/1",
+        "state": "up",
+        "admin_state": "up",
+        "share_state": "Dedicated",
+        "eth_hw_desc": "100/1000/10000 Ethernet",
+        "eth_hw_addr": "5254.0012.0101",
+        "eth_bia_addr": "5254.0012.0101",
+        "desc": "to n9k-2 Eth1/1",
+        "eth_ip_addr": "10.0.12.1",
+        "eth_ip_mask": 30,
+        "eth_ip_prefix": "10.0.12.0",
+        "eth_mtu": "9216",
+        "eth_bw": 1000000,
+        "eth_dly": 10,
+        "eth_duplex": "full",
+        "eth_speed": "1000 Mb/s",
+        "eth_inerr": 2,
+        "eth_outerr": 0,
+        "eth_inpkts": 1000,
+        "eth_outpkts": 1001
+      },
+      {
+        "interface": "Ethernet1/2",
+        "state": "down",
+        "state_rsn_desc": "Administratively down",
+        "admin_state": "down",
+        "eth_hw_desc": "100/1000/10000 Ethernet",
+        "eth_hw_addr": "5254.0012.0102",
+        "eth_bia_addr": "5254.0012.0102",
+        "eth_mtu": "1500",
+        "eth_bw": 10000000,
+        "eth_duplex": "auto",
+        "eth_speed": "auto-speed",
+        "eth_inerr": 0,
+        "eth_outerr": 0
+      },
+      {
+        "interface": "loopback0",
+        "state": "up",
+        "admin_state": "up",
+        "eth_hw_desc": "Loopback",
+        "desc": "router id",
+        "eth_ip_addr": "10.255.0.1",
+        "eth_ip_mask": 32,
+        "eth_ip_prefix": "10.255.0.1",
+        "eth_mtu": "1500",
+        "eth_bw": 8000000
+      },
+      {
+        "interface": "Vlan10",
+        "svi_admin_state": "up",
+        "svi_rsn_desc": "",
+        "svi_line_proto": "up",
+        "svi_mac": "5254.0012.1b08",
+        "svi_desc": "servers",
+        "svi_ip_addr": "10.10.10.1",
+        "svi_ip_mask": 24,
+        "svi_mtu": "1500",
+        "svi_bw": "1000000",
+        "svi_delay": 10
+      }
+    ]
+  }
+}

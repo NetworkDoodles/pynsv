@@ -1,0 +1,124 @@
+"""Helpers shared by the collectors."""
+from __future__ import annotations
+
+import ipaddress
+import json
+import re
+from typing import Any
+
+from . import ParseError
+
+# Abbreviations each platform uses in some outputs -> the name it uses in its config.
+_ABBREVIATIONS: dict[str, dict[str, str]] = {
+    "iosxe": {
+        "fa": "FastEthernet", "gi": "GigabitEthernet", "te": "TenGigabitEthernet",
+        "twe": "TwentyFiveGigE", "fo": "FortyGigabitEthernet", "hu": "HundredGigE",
+        "lo": "Loopback", "po": "Port-channel", "vl": "Vlan", "tu": "Tunnel",
+    },
+    "nxos": {"eth": "Ethernet", "lo": "loopback", "po": "port-channel", "vlan": "Vlan"},
+    "eos": {
+        "et": "Ethernet", "lo": "Loopback", "po": "Port-Channel", "ma": "Management",
+        "vl": "Vlan",
+    },
+}
+_NAME = re.compile(r"^([A-Za-z-]+?)(\d.*)$")
+
+
+def canonical_interface(name: str, platform: str) -> str:
+    """Expand an abbreviated interface name (Gi0/1 -> GigabitEthernet0/1); full names pass."""
+    name = name.strip()
+    m = _NAME.match(name)
+    if not m:
+        return name
+    full = _ABBREVIATIONS.get(platform, {}).get(m.group(1).lower())
+    return f"{full}{m.group(2)}" if full else name
+
+
+def normalize_mac(value: str | None) -> str | None:
+    """Any common MAC format -> aa:bb:cc:dd:ee:ff. None if it isn't a MAC."""
+    digits = re.sub(r"[^0-9a-fA-F]", "", value or "").lower()
+    if len(digits) != 12:
+        return None
+    return ":".join(digits[i:i + 2] for i in range(0, 12, 2))
+
+
+def to_int(value: Any) -> int | None:
+    """An int from device output, or None when it is blank or not a number."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    text = str(value).strip().replace(",", "")
+    return int(text) if re.fullmatch(r"-?\d+", text) else None
+
+
+def cidr(address: str, length_or_mask: Any) -> str:
+    """Address plus a prefix length or dotted mask -> 'address/length'."""
+    net = ipaddress.ip_interface(f"{address}/{length_or_mask}")
+    return f"{net.ip}/{net.network.prefixlen}"
+
+
+def blank_to_none(value: Any) -> str | None:
+    text = str(value).strip() if value is not None else ""
+    return text or None
+
+
+def load_json(output: str, command: str) -> dict[str, Any]:
+    """Parse a device's JSON output, tolerating text before the first brace (a prompt, a banner)."""
+    start = output.find("{")
+    if start < 0:
+        raise ParseError(f"'{command}' did not return JSON")
+    try:
+        data = json.loads(output[start:])
+    except json.JSONDecodeError as exc:
+        raise ParseError(f"'{command}' returned JSON that doesn't parse: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ParseError(f"'{command}' returned JSON that isn't an object")
+    return data
+
+
+_BGP_STATES = ("idle", "connect", "active", "opensent", "openconfirm", "established")
+
+
+def bgp_state(text: str) -> str:
+    """'Idle (Admin)', 'OpenSent', 'Estab' -> one of the six BGP states."""
+    word = re.sub(r"[^a-z]", "", text.split("(")[0].lower())
+    if word.startswith("estab"):
+        return "established"
+    if word in _BGP_STATES:
+        return word
+    raise ParseError(f"unknown BGP state '{text}'")
+
+
+_OSPF_STATES = {
+    "down": "down", "attempt": "attempt", "init": "init",
+    "2way": "2way", "2ways": "2way", "twoway": "2way",
+    "exstart": "exstart", "exchange": "exchange", "loading": "loading", "full": "full",
+}
+
+
+def ospf_state(text: str) -> str:
+    word = re.sub(r"[^a-z0-9]", "", text.lower())
+    if word in _OSPF_STATES:
+        return _OSPF_STATES[word]
+    raise ParseError(f"unknown OSPF state '{text}'")
+
+
+def ospf_role(text: str | None) -> str | None:
+    word = re.sub(r"[^a-z]", "", (text or "").lower())
+    return word if word in ("dr", "bdr", "drother") else None
+
+
+def dotted_area(value: Any) -> str | None:
+    """OSPF area as dotted quad: 0 -> 0.0.0.0, '0.0.0.10' unchanged."""
+    text = blank_to_none(value)
+    if text is None:
+        return None
+    if text.isdigit():
+        return str(ipaddress.IPv4Address(int(text)))
+    return text
+
+
+def attached_default(protocol: str, value: int | None) -> int | None:
+    """Preference or metric for a route: 0 for the device's own subnets when it prints none."""
+    return 0 if value is None and protocol in ("connected", "local") else value

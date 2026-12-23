@@ -1,0 +1,12 @@
+{
+  "neighbors": {
+    "Ethernet1/1|52:54:00:13:01:01": {
+      "local_interface": "Ethernet1/1",
+      "remote_system_name": "n9k-2",
+      "remote_port_id": "Ethernet1/1",
+      "remote_port_description": null,
+      "remote_chassis_id": "52:54:00:13:01:01",
+      "management_address": null
+    }
+  }
+}

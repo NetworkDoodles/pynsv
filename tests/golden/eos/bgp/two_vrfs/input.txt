@@ -1,0 +1,44 @@
+{
+  "vrfs": {
+    "default": {
+      "routerId": "10.255.0.1",
+      "asn": "65001",
+      "vrf": "default",
+      "peers": {
+        "10.0.12.2": {
+          "version": 4,
+          "msgReceived": 4321,
+          "msgSent": 4320,
+          "inMsgQueue": 0,
+          "outMsgQueue": 0,
+          "asn": "65002",
+          "prefixAccepted": 0,
+          "prefixReceived": 0,
+          "upDownTime": 1797990000.5,
+          "underMaintenance": false,
+          "peerState": "Established"
+        }
+      }
+    },
+    "PROD": {
+      "routerId": "10.255.1.1",
+      "asn": "65001",
+      "vrf": "PROD",
+      "peers": {
+        "172.16.0.2": {
+          "version": 4,
+          "msgReceived": 4321,
+          "msgSent": 4320,
+          "inMsgQueue": 0,
+          "outMsgQueue": 0,
+          "asn": "4200000001",
+          "prefixAccepted": 0,
+          "prefixReceived": 0,
+          "upDownTime": 1797990000.5,
+          "underMaintenance": false,
+          "peerState": "Idle"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,186 @@
+"""Cisco NX-OS collectors, read from ``| json`` output.
+
+NX-OS wraps every table as TABLE_x / ROW_x, and gives a single row as an object
+rather than a one-item list. ``rows`` hides that.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from ..models import (
+    BgpNeighbor,
+    BgpNeighbors,
+    Interface,
+    Interfaces,
+    LldpNeighbor,
+    LldpNeighbors,
+    NextHop,
+    OspfNeighbor,
+    OspfNeighbors,
+    Route,
+    Routes,
+)
+from . import collector
+from ._util import (
+    bgp_state,
+    blank_to_none,
+    canonical_interface,
+    cidr,
+    load_json,
+    normalize_mac,
+    ospf_role,
+    ospf_state,
+    to_int,
+)
+
+P = "nxos"
+
+
+def rows(parent: Any, name: str) -> list[dict[str, Any]]:
+    """The rows of TABLE_<name> under ``parent``, always as a list."""
+    if not isinstance(parent, dict):
+        return []
+    found = parent.get(f"TABLE_{name}", {})
+    found = found.get(f"ROW_{name}", []) if isinstance(found, dict) else []
+    return [found] if isinstance(found, dict) else list(found)
+
+
+def _first(row: dict[str, Any], *keys: str) -> Any:
+    for key in keys:
+        if row.get(key) not in (None, ""):
+            return row[key]
+    return None
+
+
+@collector(P, "interfaces", "show interface | json")
+def interfaces(output: str) -> Interfaces:
+    data = load_json(output, "show interface")
+    out: dict[str, Interface] = {}
+    for row in rows(data, "interface"):
+        name = canonical_interface(row["interface"], P)
+        # Physical ports and mgmt0 use eth_* keys, SVIs use svi_*.
+        admin = _first(row, "admin_state", "svi_admin_state")
+        oper = _first(row, "state", "svi_line_proto")
+        address = _first(row, "eth_ip_addr", "svi_ip_addr")
+        mask = _first(row, "eth_ip_mask", "svi_ip_mask")
+        speed = re.search(r"(\d+)\s*([MG])b", str(row.get("eth_speed", "")))
+        out[name] = Interface(
+            name=name,
+            admin_up=str(admin).lower() == "up" if admin is not None else str(oper) == "up",
+            oper_up=str(oper).lower() == "up",
+            description=blank_to_none(_first(row, "desc", "svi_desc")),
+            mtu=to_int(_first(row, "eth_mtu", "svi_mtu")),
+            speed_mbps=(int(speed.group(1)) * (1000 if speed.group(2) == "G" else 1)
+                        if speed else None),
+            mac_address=normalize_mac(_first(row, "eth_hw_addr", "svi_mac")),
+            ipv4=[cidr(address, mask)] if address and mask is not None else [],
+            in_errors=to_int(row.get("eth_inerr")),
+            out_errors=to_int(row.get("eth_outerr")),
+        )
+    return Interfaces(interfaces=out)
+
+
+@collector(P, "bgp", "show ip bgp summary vrf all | json")
+def bgp(output: str) -> BgpNeighbors:
+    data = load_json(output, "show ip bgp summary vrf all")
+    out: dict[str, BgpNeighbor] = {}
+    for vrf_row in rows(data, "vrf"):
+        vrf = vrf_row.get("vrf-name-out", "default")
+        for af in rows(vrf_row, "af"):
+            for saf in rows(af, "saf"):
+                for peer in rows(saf, "neighbor"):
+                    state = bgp_state(str(peer.get("state", "")))
+                    address = peer["neighborid"]
+                    out[f"{vrf}|{address}"] = BgpNeighbor(
+                        vrf=vrf,
+                        address=address,
+                        remote_as=int(peer["neighboras"]),
+                        state=state,  # type: ignore[arg-type]
+                        prefixes_received=(
+                            to_int(peer.get("prefixreceived")) if state == "established" else None
+                        ),
+                    )
+    return BgpNeighbors(neighbors=out)
+
+
+@collector(P, "ospf", "show ip ospf neighbors vrf all | json")
+def ospf(output: str) -> OspfNeighbors:
+    data = load_json(output, "show ip ospf neighbors vrf all")
+    out: dict[str, OspfNeighbor] = {}
+    for ctx in rows(data, "ctx"):
+        vrf = ctx.get("cname", "default")
+        for row in rows(ctx, "nbr"):
+            interface = canonical_interface(row["intf"], P)
+            out[f"{vrf}|{row['rid']}|{interface}"] = OspfNeighbor(
+                vrf=vrf,
+                neighbor_id=row["rid"],
+                address=row["addr"],
+                interface=interface,
+                state=ospf_state(row["state"]),  # type: ignore[arg-type]
+                role=ospf_role(row.get("drstate")),  # type: ignore[arg-type]
+            )
+    return OspfNeighbors(neighbors=out)
+
+
+def _protocol(client: str) -> str:
+    name = client.lower().split("-")[0]
+    return {
+        "direct": "connected", "local": "local", "static": "static", "bgp": "bgp",
+        "ospf": "ospf", "isis": "isis", "eigrp": "eigrp", "rip": "rip",
+    }.get(name, "other")
+
+
+@collector(P, "routes", "show ip route vrf all | json")
+def routes(output: str) -> Routes:
+    data = load_json(output, "show ip route vrf all")
+    out: dict[str, Route] = {}
+    for vrf_row in rows(data, "vrf"):
+        vrf = vrf_row.get("vrf-name-out", "default")
+        for addrf in rows(vrf_row, "addrf"):
+            for prefix_row in rows(addrf, "prefix"):
+                paths = rows(prefix_row, "path")
+                best = [p for p in paths if str(p.get("ubest", "true")).lower() == "true"] or paths
+                if not best:
+                    continue
+                protocol = _protocol(str(best[0].get("clientname", "")))
+                # For its own subnets NX-OS gives the interface address as the next hop.
+                attached = protocol in ("connected", "local")
+                hops = sorted(
+                    (NextHop(address=None if attached else blank_to_none(p.get("ipnexthop")),
+                             interface=(canonical_interface(p["ifname"], P)
+                                        if p.get("ifname") else None))
+                     for p in best),
+                    key=lambda h: (h.address or "", h.interface or ""),
+                )
+                prefix = prefix_row["ipprefix"]
+                out[f"{vrf}|{prefix}"] = Route(
+                    vrf=vrf,
+                    prefix=prefix,
+                    protocol=protocol,  # type: ignore[arg-type]
+                    next_hops=hops,
+                    preference=to_int(best[0].get("pref")),
+                    metric=to_int(best[0].get("metric")),
+                )
+    return Routes(routes=out)
+
+
+@collector(P, "lldp", "show lldp neighbors detail | json")
+def lldp(output: str) -> LldpNeighbors:
+    data = load_json(output, "show lldp neighbors detail")
+    out: dict[str, LldpNeighbor] = {}
+    for row in rows(data, "nbor_detail"):
+        local = canonical_interface(row["l_port_id"], P)
+        chassis = normalize_mac(row.get("chassis_id")) or blank_to_none(row.get("chassis_id"))
+        name = blank_to_none(row.get("sys_name"))
+        mgmt = blank_to_none(row.get("mgmt_addr"))
+        out[f"{local}|{chassis or name}"] = LldpNeighbor(
+            local_interface=local,
+            remote_system_name=name,
+            remote_port_id=blank_to_none(row.get("port_id")),
+            remote_port_description=blank_to_none(row.get("port_desc")),
+            remote_chassis_id=chassis,
+            # NX-OS prints the chassis MAC here when the neighbour advertises no address.
+            management_address=None if mgmt and normalize_mac(mgmt) else mgmt,
+        )
+    return LldpNeighbors(neighbors=out)

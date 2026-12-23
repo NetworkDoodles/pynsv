@@ -1,0 +1,30 @@
+{
+  "routes": {
+    "PROD|172.16.0.0/24": {
+      "vrf": "PROD",
+      "prefix": "172.16.0.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan100"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "PROD|172.16.9.0/24": {
+      "vrf": "PROD",
+      "prefix": "172.16.9.0/24",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "172.16.0.2",
+          "interface": "Vlan100"
+        }
+      ],
+      "preference": 200,
+      "metric": 0
+    }
+  }
+}

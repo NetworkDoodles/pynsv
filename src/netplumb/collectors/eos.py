@@ -1,0 +1,157 @@
+"""Arista EOS collectors. Everything is read from the device's own JSON output."""
+from __future__ import annotations
+
+from ..models import (
+    BgpNeighbor,
+    BgpNeighbors,
+    Interface,
+    Interfaces,
+    LldpNeighbor,
+    LldpNeighbors,
+    NextHop,
+    OspfNeighbor,
+    OspfNeighbors,
+    Route,
+    Routes,
+)
+from . import collector
+from ._util import (
+    bgp_state,
+    blank_to_none,
+    canonical_interface,
+    cidr,
+    dotted_area,
+    load_json,
+    normalize_mac,
+    ospf_role,
+    ospf_state,
+    to_int,
+)
+
+P = "eos"
+
+
+@collector(P, "interfaces", "show interfaces | json")
+def interfaces(output: str) -> Interfaces:
+    data = load_json(output, "show interfaces")
+    out: dict[str, Interface] = {}
+    for name, row in data.get("interfaces", {}).items():
+        ipv4: list[str] = []
+        for entry in row.get("interfaceAddress", []):
+            for ip in [entry.get("primaryIp", {}), *entry.get("secondaryIpsOrderedList", [])]:
+                if ip.get("address") and ip["address"] != "0.0.0.0":
+                    ipv4.append(cidr(ip["address"], ip.get("maskLen", 32)))
+        counters = row.get("interfaceCounters", {})
+        bandwidth = to_int(row.get("bandwidth"))
+        out[name] = Interface(
+            name=name,
+            admin_up=row.get("interfaceStatus") != "disabled",
+            oper_up=row.get("lineProtocolStatus") == "up",
+            description=blank_to_none(row.get("description")),
+            mtu=to_int(row.get("mtu")),
+            speed_mbps=bandwidth // 1_000_000 if bandwidth else None,
+            mac_address=normalize_mac(row.get("physicalAddress")),
+            ipv4=ipv4,
+            in_errors=to_int(counters.get("totalInErrors")),
+            out_errors=to_int(counters.get("totalOutErrors")),
+        )
+    return Interfaces(interfaces=out)
+
+
+@collector(P, "bgp", "show ip bgp summary vrf all | json")
+def bgp(output: str) -> BgpNeighbors:
+    data = load_json(output, "show ip bgp summary vrf all")
+    out: dict[str, BgpNeighbor] = {}
+    for vrf, body in data.get("vrfs", {}).items():
+        for address, peer in body.get("peers", {}).items():
+            state = bgp_state(peer.get("peerState", ""))
+            out[f"{vrf}|{address}"] = BgpNeighbor(
+                vrf=vrf,
+                address=address,
+                remote_as=int(peer["asn"]),
+                state=state,  # type: ignore[arg-type]
+                prefixes_received=(
+                    to_int(peer.get("prefixReceived")) if state == "established" else None
+                ),
+            )
+    return BgpNeighbors(neighbors=out)
+
+
+@collector(P, "ospf", "show ip ospf neighbor vrf all | json")
+def ospf(output: str) -> OspfNeighbors:
+    data = load_json(output, "show ip ospf neighbor vrf all")
+    out: dict[str, OspfNeighbor] = {}
+    for vrf, body in data.get("vrfs", {}).items():
+        for instance in body.get("instList", {}).values():
+            for row in instance.get("ospfNeighborEntries", []):
+                interface = canonical_interface(row["interfaceName"], P)
+                out[f"{vrf}|{row['routerId']}|{interface}"] = OspfNeighbor(
+                    vrf=vrf,
+                    neighbor_id=row["routerId"],
+                    address=row["interfaceAddress"],
+                    interface=interface,
+                    state=ospf_state(row["adjacencyState"]),  # type: ignore[arg-type]
+                    role=ospf_role(row.get("drState")),  # type: ignore[arg-type]
+                    area=dotted_area(row.get("details", {}).get("areaId")),
+                )
+    return OspfNeighbors(neighbors=out)
+
+
+_ROUTE_TYPES = {
+    "connected": "connected", "static": "static", "ebgp": "bgp", "ibgp": "bgp",
+    "isislevel1": "isis", "isislevel2": "isis", "rip": "rip",
+}
+
+
+def _protocol(route_type: str) -> str:
+    key = route_type.replace(" ", "").lower()
+    if key in _ROUTE_TYPES:
+        return _ROUTE_TYPES[key]
+    if key.startswith("ospf"):
+        return "ospf"
+    return "other"
+
+
+@collector(P, "routes", "show ip route vrf all | json")
+def routes(output: str) -> Routes:
+    data = load_json(output, "show ip route vrf all")
+    out: dict[str, Route] = {}
+    for vrf, body in data.get("vrfs", {}).items():
+        for prefix, row in body.get("routes", {}).items():
+            hops = sorted(
+                (NextHop(address=blank_to_none(via.get("nexthopAddr")),
+                         interface=blank_to_none(via.get("interface")))
+                 for via in row.get("vias", [])),
+                key=lambda h: (h.address or "", h.interface or ""),
+            )
+            out[f"{vrf}|{prefix}"] = Route(
+                vrf=vrf,
+                prefix=prefix,
+                protocol=_protocol(row.get("routeType", "")),  # type: ignore[arg-type]
+                next_hops=hops,
+                preference=to_int(row.get("preference")),
+                metric=to_int(row.get("metric")),
+            )
+    return Routes(routes=out)
+
+
+@collector(P, "lldp", "show lldp neighbors detail | json")
+def lldp(output: str) -> LldpNeighbors:
+    data = load_json(output, "show lldp neighbors detail")
+    out: dict[str, LldpNeighbor] = {}
+    for local, body in data.get("lldpNeighbors", {}).items():
+        for row in body.get("lldpNeighborInfo", []):
+            port = row.get("neighborInterfaceInfo", {})
+            mgmt = next((m.get("address") for m in row.get("managementAddresses", [])), None)
+            chassis = normalize_mac(row.get("chassisId")) or blank_to_none(row.get("chassisId"))
+            name = blank_to_none(row.get("systemName"))
+            out[f"{local}|{chassis or name}"] = LldpNeighbor(
+                local_interface=local,
+                remote_system_name=name,
+                # EOS wraps an interface-name port id in literal double quotes.
+                remote_port_id=blank_to_none(str(port.get("interfaceId", "")).strip('"')),
+                remote_port_description=blank_to_none(port.get("interfaceDescription")),
+                remote_chassis_id=chassis,
+                management_address=blank_to_none(mgmt),
+            )
+    return LldpNeighbors(neighbors=out)

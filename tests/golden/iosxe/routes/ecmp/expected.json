@@ -1,0 +1,34 @@
+{
+  "routes": {
+    "default|10.20.0.0/24": {
+      "vrf": "default",
+      "prefix": "10.20.0.0/24",
+      "protocol": "ospf",
+      "next_hops": [
+        {
+          "address": "10.0.12.2",
+          "interface": "GigabitEthernet1"
+        },
+        {
+          "address": "10.0.13.2",
+          "interface": "GigabitEthernet2"
+        }
+      ],
+      "preference": 110,
+      "metric": 3
+    },
+    "default|10.30.0.0/16": {
+      "vrf": "default",
+      "prefix": "10.30.0.0/16",
+      "protocol": "ospf",
+      "next_hops": [
+        {
+          "address": "10.0.12.2",
+          "interface": "GigabitEthernet1"
+        }
+      ],
+      "preference": 110,
+      "metric": 20
+    }
+  }
+}

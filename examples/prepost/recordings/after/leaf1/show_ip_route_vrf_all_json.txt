@@ -1,0 +1,79 @@
+{
+  "vrfs": {
+    "default": {
+      "routingDisabled": false,
+      "allRoutesProgrammedHardware": true,
+      "allRoutesProgrammedKernel": true,
+      "defaultRouteState": "notSet",
+      "routes": {
+        "10.0.12.0/30": {
+          "kernelProgrammed": true,
+          "directlyConnected": true,
+          "routeAction": "forward",
+          "routeLeaked": false,
+          "hardwareProgrammed": true,
+          "routeType": "connected",
+          "preference": 0,
+          "metric": 0,
+          "vias": [
+            {
+              "interface": "Ethernet1"
+            }
+          ]
+        },
+        "10.255.0.2/32": {
+          "kernelProgrammed": true,
+          "directlyConnected": false,
+          "routeAction": "forward",
+          "routeLeaked": false,
+          "hardwareProgrammed": true,
+          "routeType": "ospfIntraArea",
+          "preference": 110,
+          "metric": 20,
+          "vias": [
+            {
+              "nexthopAddr": "10.0.13.2",
+              "interface": "Ethernet2"
+            },
+            {
+              "nexthopAddr": "10.0.12.2",
+              "interface": "Ethernet1"
+            }
+          ]
+        },
+        "203.0.113.0/24": {
+          "kernelProgrammed": true,
+          "directlyConnected": false,
+          "routeAction": "forward",
+          "routeLeaked": false,
+          "hardwareProgrammed": true,
+          "routeType": "eBGP",
+          "preference": 200,
+          "metric": 0,
+          "vias": [
+            {
+              "nexthopAddr": "10.0.12.2",
+              "interface": "Ethernet1"
+            }
+          ]
+        },
+        "0.0.0.0/0": {
+          "kernelProgrammed": true,
+          "directlyConnected": false,
+          "routeAction": "forward",
+          "routeLeaked": false,
+          "hardwareProgrammed": true,
+          "routeType": "static",
+          "preference": 1,
+          "metric": 0,
+          "vias": [
+            {
+              "nexthopAddr": "192.0.2.1",
+              "interface": "Management1"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

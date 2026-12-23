@@ -1,0 +1,20 @@
+{
+  "neighbors": {
+    "Ethernet1|00:1c:73:cc:dd:01": {
+      "local_interface": "Ethernet1",
+      "remote_system_name": "spine1.lab.example",
+      "remote_port_id": "Ethernet3",
+      "remote_port_description": "to leaf1 Ethernet1",
+      "remote_chassis_id": "00:1c:73:cc:dd:01",
+      "management_address": "192.0.2.21"
+    },
+    "Management1|oob-sw-01": {
+      "local_interface": "Management1",
+      "remote_system_name": "oob-sw-01",
+      "remote_port_id": "12",
+      "remote_port_description": null,
+      "remote_chassis_id": "oob-sw-01",
+      "management_address": null
+    }
+  }
+}

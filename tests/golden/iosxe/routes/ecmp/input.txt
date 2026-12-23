@@ -1,0 +1,9 @@
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+
+Gateway of last resort is not set
+
+      10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks
+O IA     10.20.0.0/24 [110/3] via 10.0.13.2, 00:41:07, GigabitEthernet2
+                      [110/3] via 10.0.12.2, 00:41:07, GigabitEthernet1
+O E2     10.30.0.0/16 [110/20] via 10.0.12.2, 00:41:07, GigabitEthernet1

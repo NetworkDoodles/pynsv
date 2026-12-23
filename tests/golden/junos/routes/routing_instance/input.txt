@@ -1,0 +1,183 @@
+{
+  "route-information": [
+    {
+      "route-table": [
+        {
+          "table-name": [
+            {
+              "data": "CUST-A.inet.0"
+            }
+          ],
+          "rt": [
+            {
+              "rt-destination": [
+                {
+                  "data": "172.16.0.0/24"
+                }
+              ],
+              "rt-entry": [
+                {
+                  "current-active": [
+                    {
+                      "data": [
+                        null
+                      ]
+                    }
+                  ],
+                  "protocol-name": [
+                    {
+                      "data": "Direct"
+                    }
+                  ],
+                  "preference": [
+                    {
+                      "data": "0"
+                    }
+                  ],
+                  "age": [
+                    {
+                      "data": "1d 02:03:04",
+                      "attributes": {
+                        "junos:seconds": "93784"
+                      }
+                    }
+                  ],
+                  "nh": [
+                    {
+                      "via": [
+                        {
+                          "data": "ge-0/0/2.100"
+                        }
+                      ]
+                    }
+                  ],
+                  "active-tag": [
+                    {
+                      "data": "*"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "rt-destination": [
+                {
+                  "data": "172.16.9.0/24"
+                }
+              ],
+              "rt-entry": [
+                {
+                  "current-active": [
+                    {
+                      "data": [
+                        null
+                      ]
+                    }
+                  ],
+                  "protocol-name": [
+                    {
+                      "data": "IS-IS"
+                    }
+                  ],
+                  "preference": [
+                    {
+                      "data": "18"
+                    }
+                  ],
+                  "age": [
+                    {
+                      "data": "1d 02:03:04",
+                      "attributes": {
+                        "junos:seconds": "93784"
+                      }
+                    }
+                  ],
+                  "nh": [
+                    {
+                      "to": [
+                        {
+                          "data": "172.16.0.2"
+                        }
+                      ],
+                      "via": [
+                        {
+                          "data": "ge-0/0/2.100"
+                        }
+                      ]
+                    }
+                  ],
+                  "active-tag": [
+                    {
+                      "data": "*"
+                    }
+                  ],
+                  "metric": [
+                    {
+                      "data": "20"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "table-name": [
+            {
+              "data": "mpls.0"
+            }
+          ],
+          "rt": [
+            {
+              "rt-destination": [
+                {
+                  "data": "0"
+                }
+              ],
+              "rt-entry": [
+                {
+                  "current-active": [
+                    {
+                      "data": [
+                        null
+                      ]
+                    }
+                  ],
+                  "protocol-name": [
+                    {
+                      "data": "MPLS"
+                    }
+                  ],
+                  "preference": [
+                    {
+                      "data": "0"
+                    }
+                  ],
+                  "age": [
+                    {
+                      "data": "1d 02:03:04",
+                      "attributes": {
+                        "junos:seconds": "93784"
+                      }
+                    }
+                  ],
+                  "nh": [],
+                  "active-tag": [
+                    {
+                      "data": "*"
+                    }
+                  ],
+                  "metric": [
+                    {
+                      "data": "1"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

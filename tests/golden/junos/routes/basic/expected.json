@@ -1,0 +1,55 @@
+{
+  "routes": {
+    "default|10.0.12.0/30": {
+      "vrf": "default",
+      "prefix": "10.0.12.0/30",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "ge-0/0/0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.0.12.1/32": {
+      "vrf": "default",
+      "prefix": "10.0.12.1/32",
+      "protocol": "local",
+      "next_hops": [],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.255.0.2/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.2/32",
+      "protocol": "ospf",
+      "next_hops": [
+        {
+          "address": "10.0.12.2",
+          "interface": "ge-0/0/0.0"
+        },
+        {
+          "address": "10.0.13.2",
+          "interface": "ge-0/0/1.0"
+        }
+      ],
+      "preference": 10,
+      "metric": 2
+    },
+    "default|203.0.113.0/24": {
+      "vrf": "default",
+      "prefix": "203.0.113.0/24",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "10.0.12.2",
+          "interface": "ge-0/0/0.0"
+        }
+      ],
+      "preference": 170,
+      "metric": null
+    }
+  }
+}

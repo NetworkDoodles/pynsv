@@ -1,0 +1,120 @@
+{
+  "TABLE_vrf": {
+    "ROW_vrf": {
+      "vrf-name-out": "default",
+      "TABLE_addrf": {
+        "ROW_addrf": {
+          "addrf": "ipv4",
+          "TABLE_prefix": {
+            "ROW_prefix": [
+              {
+                "ipprefix": "10.0.12.0/30",
+                "ucast-nhops": 1,
+                "mcast-nhops": 0,
+                "attached": "true",
+                "TABLE_path": {
+                  "ROW_path": {
+                    "uptime": "P1DT2H3M4S",
+                    "pref": 0,
+                    "metric": 0,
+                    "clientname": "direct",
+                    "ubest": "true",
+                    "ipnexthop": "10.0.12.1",
+                    "ifname": "Eth1/1"
+                  }
+                }
+              },
+              {
+                "ipprefix": "10.0.12.1/32",
+                "ucast-nhops": 1,
+                "mcast-nhops": 0,
+                "attached": "true",
+                "TABLE_path": {
+                  "ROW_path": {
+                    "uptime": "P1DT2H3M4S",
+                    "pref": 0,
+                    "metric": 0,
+                    "clientname": "local",
+                    "ubest": "true",
+                    "ipnexthop": "10.0.12.1",
+                    "ifname": "Eth1/1"
+                  }
+                }
+              },
+              {
+                "ipprefix": "10.255.0.2/32",
+                "ucast-nhops": 2,
+                "mcast-nhops": 0,
+                "attached": "false",
+                "TABLE_path": {
+                  "ROW_path": [
+                    {
+                      "uptime": "P1DT2H3M4S",
+                      "pref": 110,
+                      "metric": 41,
+                      "clientname": "ospf-UNDERLAY",
+                      "ubest": "true",
+                      "ipnexthop": "10.0.13.2",
+                      "ifname": "Eth1/3"
+                    },
+                    {
+                      "uptime": "P1DT2H3M4S",
+                      "pref": 110,
+                      "metric": 41,
+                      "clientname": "ospf-UNDERLAY",
+                      "ubest": "true",
+                      "ipnexthop": "10.0.12.2",
+                      "ifname": "Eth1/1"
+                    }
+                  ]
+                }
+              },
+              {
+                "ipprefix": "203.0.113.0/24",
+                "ucast-nhops": 1,
+                "mcast-nhops": 0,
+                "attached": "false",
+                "TABLE_path": {
+                  "ROW_path": {
+                    "uptime": "P1DT2H3M4S",
+                    "pref": 20,
+                    "metric": 0,
+                    "clientname": "bgp-65001",
+                    "ubest": "true",
+                    "ipnexthop": "10.0.12.2"
+                  }
+                }
+              },
+              {
+                "ipprefix": "0.0.0.0/0",
+                "ucast-nhops": 2,
+                "mcast-nhops": 0,
+                "attached": "false",
+                "TABLE_path": {
+                  "ROW_path": [
+                    {
+                      "uptime": "P1DT2H3M4S",
+                      "pref": 1,
+                      "metric": 0,
+                      "clientname": "static",
+                      "ubest": "true",
+                      "ipnexthop": "10.0.12.2"
+                    },
+                    {
+                      "uptime": "P1DT2H3M4S",
+                      "pref": 250,
+                      "metric": 0,
+                      "clientname": "static",
+                      "ubest": "false",
+                      "ipnexthop": "10.0.13.2"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

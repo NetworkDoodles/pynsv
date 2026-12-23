@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "netplumb"
+version = "0.1.0.dev0"
+description = "Multi-vendor network state testing: collect, normalize, snapshot and diff, driven from pytest"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.7,<3",
+    "PyYAML>=6",
+    # Two major bumps in six months moved field names; bump deliberately.
+    "ntc-templates>=9.4,<10",
+]
+
+[project.optional-dependencies]
+ssh = ["scrapli>=2026.10"]
+
+[project.scripts]
+netplumb = "netplumb.cli:main"
+
+[project.entry-points.pytest11]
+netplumb = "netplumb.pytest_plugin"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff", "pyright"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/netplumb"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p pytester"
+markers = ["live: needs real devices; runs only with --testbed and without --replay"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"

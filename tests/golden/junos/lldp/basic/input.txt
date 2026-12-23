@@ -1,0 +1,77 @@
+{
+  "lldp-neighbors-information": [
+    {
+      "lldp-neighbor-information": [
+        {
+          "lldp-local-port-id": [
+            {
+              "data": "ge-0/0/0"
+            }
+          ],
+          "lldp-local-parent-interface-name": [
+            {
+              "data": "-"
+            }
+          ],
+          "lldp-remote-chassis-id-subtype": [
+            {
+              "data": "Mac address"
+            }
+          ],
+          "lldp-remote-chassis-id": [
+            {
+              "data": "2c:6b:f5:00:20:00"
+            }
+          ],
+          "lldp-remote-system-name": [
+            {
+              "data": "r2.lab.example"
+            }
+          ],
+          "lldp-remote-port-id": [
+            {
+              "data": "ge-0/0/0"
+            }
+          ],
+          "lldp-remote-port-description": [
+            {
+              "data": "to r1 ge-0/0/0"
+            }
+          ]
+        },
+        {
+          "lldp-local-port-id": [
+            {
+              "data": "fxp0"
+            }
+          ],
+          "lldp-local-parent-interface-name": [
+            {
+              "data": "-"
+            }
+          ],
+          "lldp-remote-chassis-id-subtype": [
+            {
+              "data": "Mac address"
+            }
+          ],
+          "lldp-remote-chassis-id": [
+            {
+              "data": "0c:11:67:12:34:00"
+            }
+          ],
+          "lldp-remote-system-name": [
+            {
+              "data": "oob-sw-01"
+            }
+          ],
+          "lldp-remote-port-id": [
+            {
+              "data": "Gi1/0/14"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

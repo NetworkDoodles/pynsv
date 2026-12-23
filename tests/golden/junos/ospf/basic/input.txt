@@ -1,0 +1,72 @@
+{
+  "ospf-neighbor-information": [
+    {
+      "ospf-neighbor": [
+        {
+          "neighbor-address": [
+            {
+              "data": "10.0.12.2"
+            }
+          ],
+          "interface-name": [
+            {
+              "data": "ge-0/0/0.0"
+            }
+          ],
+          "ospf-neighbor-state": [
+            {
+              "data": "Full"
+            }
+          ],
+          "neighbor-id": [
+            {
+              "data": "10.255.0.2"
+            }
+          ],
+          "neighbor-priority": [
+            {
+              "data": "128"
+            }
+          ],
+          "activity-timer": [
+            {
+              "data": "36"
+            }
+          ]
+        },
+        {
+          "neighbor-address": [
+            {
+              "data": "10.0.13.2"
+            }
+          ],
+          "interface-name": [
+            {
+              "data": "ge-0/0/1.0"
+            }
+          ],
+          "ospf-neighbor-state": [
+            {
+              "data": "ExStart"
+            }
+          ],
+          "neighbor-id": [
+            {
+              "data": "10.255.0.3"
+            }
+          ],
+          "neighbor-priority": [
+            {
+              "data": "128"
+            }
+          ],
+          "activity-timer": [
+            {
+              "data": "36"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

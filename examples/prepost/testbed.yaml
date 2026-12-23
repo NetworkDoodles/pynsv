@@ -1,0 +1,8 @@
+# Two devices, answered from the recordings next to this file.
+devices:
+  leaf1:
+    host: 192.0.2.11
+    platform: eos
+  r1:
+    host: 192.0.2.41
+    platform: iosxe

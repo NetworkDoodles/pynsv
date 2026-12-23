@@ -1,0 +1,148 @@
+{
+  "bgp-information": [
+    {
+      "group-count": [
+        {
+          "data": "1"
+        }
+      ],
+      "peer-count": [
+        {
+          "data": "2"
+        }
+      ],
+      "down-peer-count": [
+        {
+          "data": "1"
+        }
+      ],
+      "bgp-peer": [
+        {
+          "peer-address": [
+            {
+              "data": "10.0.12.2+179"
+            }
+          ],
+          "peer-as": [
+            {
+              "data": "65002"
+            }
+          ],
+          "input-messages": [
+            {
+              "data": "2301"
+            }
+          ],
+          "output-messages": [
+            {
+              "data": "2299"
+            }
+          ],
+          "route-queue-count": [
+            {
+              "data": "0"
+            }
+          ],
+          "flap-count": [
+            {
+              "data": "1"
+            }
+          ],
+          "elapsed-time": [
+            {
+              "data": "1d 2:03:04",
+              "attributes": {
+                "junos:seconds": "93784"
+              }
+            }
+          ],
+          "peer-state": [
+            {
+              "data": "Established",
+              "attributes": {
+                "junos:format": "Establ"
+              }
+            }
+          ],
+          "bgp-rib": [
+            {
+              "name": [
+                {
+                  "data": "inet.0"
+                }
+              ],
+              "active-prefix-count": [
+                {
+                  "data": "7"
+                }
+              ],
+              "received-prefix-count": [
+                {
+                  "data": "7"
+                }
+              ],
+              "accepted-prefix-count": [
+                {
+                  "data": "7"
+                }
+              ],
+              "suppressed-prefix-count": [
+                {
+                  "data": "0"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "peer-address": [
+            {
+              "data": "10.0.13.2"
+            }
+          ],
+          "peer-as": [
+            {
+              "data": "65003"
+            }
+          ],
+          "input-messages": [
+            {
+              "data": "2301"
+            }
+          ],
+          "output-messages": [
+            {
+              "data": "2299"
+            }
+          ],
+          "route-queue-count": [
+            {
+              "data": "0"
+            }
+          ],
+          "flap-count": [
+            {
+              "data": "1"
+            }
+          ],
+          "elapsed-time": [
+            {
+              "data": "1d 2:03:04",
+              "attributes": {
+                "junos:seconds": "93784"
+              }
+            }
+          ],
+          "peer-state": [
+            {
+              "data": "Active",
+              "attributes": {
+                "junos:format": "Active"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

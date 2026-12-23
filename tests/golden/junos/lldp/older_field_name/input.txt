@@ -1,0 +1,40 @@
+{
+  "lldp-neighbors-information": [
+    {
+      "lldp-neighbor-information": [
+        {
+          "lldp-local-interface": [
+            {
+              "data": "xe-0/0/2"
+            }
+          ],
+          "lldp-local-parent-interface-name": [
+            {
+              "data": "-"
+            }
+          ],
+          "lldp-remote-chassis-id-subtype": [
+            {
+              "data": "Mac address"
+            }
+          ],
+          "lldp-remote-chassis-id": [
+            {
+              "data": "2c:6b:f5:00:30:00"
+            }
+          ],
+          "lldp-remote-system-name": [
+            {
+              "data": "sw3"
+            }
+          ],
+          "lldp-remote-port-description": [
+            {
+              "data": "xe-0/0/2"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

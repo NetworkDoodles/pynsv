@@ -1,0 +1,11 @@
+{
+  "neighbors": {
+    "CUST-A|172.16.0.2": {
+      "vrf": "CUST-A",
+      "address": "172.16.0.2",
+      "remote_as": 4200000001,
+      "state": "established",
+      "prefixes_received": 3
+    }
+  }
+}

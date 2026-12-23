@@ -1,0 +1,32 @@
+{
+  "interfaces": {
+    "GigabitEthernet1": {
+      "name": "GigabitEthernet1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "to r2 GigabitEthernet1",
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "52:54:00:11:00:01",
+      "ipv4": [
+        "10.0.12.1/30"
+      ],
+      "in_errors": 3,
+      "out_errors": 0
+    },
+    "Loopback0": {
+      "name": "Loopback0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "router id",
+      "mtu": 1514,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.255.0.1/32"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    }
+  }
+}

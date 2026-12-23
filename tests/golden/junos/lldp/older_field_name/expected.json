@@ -1,0 +1,12 @@
+{
+  "neighbors": {
+    "xe-0/0/2|2c:6b:f5:00:30:00": {
+      "local_interface": "xe-0/0/2",
+      "remote_system_name": "sw3",
+      "remote_port_id": null,
+      "remote_port_description": "xe-0/0/2",
+      "remote_chassis_id": "2c:6b:f5:00:30:00",
+      "management_address": null
+    }
+  }
+}

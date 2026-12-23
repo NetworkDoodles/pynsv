@@ -1,0 +1,16 @@
+{
+  "interfaces": {
+    "xe-0/0/2": {
+      "name": "xe-0/0/2",
+      "admin_up": true,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1514,
+      "speed_mbps": 10000,
+      "mac_address": "2c:6b:f5:00:10:02",
+      "ipv4": [],
+      "in_errors": null,
+      "out_errors": null
+    }
+  }
+}

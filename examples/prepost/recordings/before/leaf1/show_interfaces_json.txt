@@ -1,0 +1,185 @@
+{
+  "interfaces": {
+    "Ethernet1": {
+      "name": "Ethernet1",
+      "forwardingModel": "routed",
+      "lineProtocolStatus": "up",
+      "interfaceStatus": "connected",
+      "hardware": "ethernet",
+      "interfaceAddress": [
+        {
+          "primaryIp": {
+            "address": "10.0.12.1",
+            "maskLen": 30
+          },
+          "secondaryIps": {},
+          "secondaryIpsOrderedList": [],
+          "virtualIp": {
+            "address": "0.0.0.0",
+            "maskLen": 0
+          },
+          "broadcastAddress": "255.255.255.255",
+          "dhcp": false
+        }
+      ],
+      "physicalAddress": "00:1c:73:aa:bb:01",
+      "burnedInAddress": "00:1c:73:aa:bb:01",
+      "description": "to spine1 Ethernet3",
+      "bandwidth": 1000000000,
+      "mtu": 9214,
+      "l3MtuConfigured": false,
+      "l2Mru": 0,
+      "lastStatusChangeTimestamp": 1798000000.12,
+      "interfaceCounters": {
+        "inOctets": 123456,
+        "inUcastPkts": 1200,
+        "outOctets": 654321,
+        "outUcastPkts": 1300,
+        "inDiscards": 0,
+        "outDiscards": 0,
+        "totalInErrors": 4,
+        "totalOutErrors": 0,
+        "inputErrorsDetail": {
+          "runtFrames": 0,
+          "rxPause": 0,
+          "fcsErrors": 4,
+          "alignmentErrors": 0,
+          "giantFrames": 0,
+          "symbolErrors": 0
+        },
+        "outputErrorsDetail": {
+          "deferredTransmissions": 0,
+          "txPause": 0,
+          "collisions": 0,
+          "lateCollisions": 0
+        }
+      }
+    },
+    "Ethernet2": {
+      "name": "Ethernet2",
+      "forwardingModel": "routed",
+      "lineProtocolStatus": "down",
+      "interfaceStatus": "disabled",
+      "hardware": "ethernet",
+      "interfaceAddress": [],
+      "physicalAddress": "00:1c:73:aa:bb:02",
+      "burnedInAddress": "00:1c:73:aa:bb:02",
+      "description": "",
+      "bandwidth": 1000000000,
+      "mtu": 1500,
+      "l3MtuConfigured": false,
+      "l2Mru": 0,
+      "lastStatusChangeTimestamp": 1798000000.12,
+      "interfaceCounters": {
+        "inOctets": 123456,
+        "inUcastPkts": 1200,
+        "outOctets": 654321,
+        "outUcastPkts": 1300,
+        "inDiscards": 0,
+        "outDiscards": 0,
+        "totalInErrors": 0,
+        "totalOutErrors": 0,
+        "inputErrorsDetail": {
+          "runtFrames": 0,
+          "rxPause": 0,
+          "fcsErrors": 0,
+          "alignmentErrors": 0,
+          "giantFrames": 0,
+          "symbolErrors": 0
+        },
+        "outputErrorsDetail": {
+          "deferredTransmissions": 0,
+          "txPause": 0,
+          "collisions": 0,
+          "lateCollisions": 0
+        }
+      }
+    },
+    "Loopback0": {
+      "name": "Loopback0",
+      "forwardingModel": "routed",
+      "lineProtocolStatus": "up",
+      "interfaceStatus": "connected",
+      "hardware": "loopback",
+      "interfaceAddress": [
+        {
+          "primaryIp": {
+            "address": "10.255.0.1",
+            "maskLen": 32
+          },
+          "secondaryIps": {},
+          "secondaryIpsOrderedList": [],
+          "virtualIp": {
+            "address": "0.0.0.0",
+            "maskLen": 0
+          },
+          "broadcastAddress": "255.255.255.255",
+          "dhcp": false
+        }
+      ],
+      "physicalAddress": "",
+      "burnedInAddress": "",
+      "description": "router id",
+      "bandwidth": 0,
+      "mtu": 65535,
+      "l3MtuConfigured": false,
+      "l2Mru": 0,
+      "lastStatusChangeTimestamp": 1798000000.12
+    },
+    "Management1": {
+      "name": "Management1",
+      "forwardingModel": "routed",
+      "lineProtocolStatus": "up",
+      "interfaceStatus": "connected",
+      "hardware": "ethernet",
+      "interfaceAddress": [
+        {
+          "primaryIp": {
+            "address": "192.0.2.11",
+            "maskLen": 24
+          },
+          "secondaryIps": {},
+          "secondaryIpsOrderedList": [],
+          "virtualIp": {
+            "address": "0.0.0.0",
+            "maskLen": 0
+          },
+          "broadcastAddress": "255.255.255.255",
+          "dhcp": false
+        }
+      ],
+      "physicalAddress": "00:1c:73:aa:bb:00",
+      "burnedInAddress": "00:1c:73:aa:bb:00",
+      "description": "",
+      "bandwidth": 1000000000,
+      "mtu": 1500,
+      "l3MtuConfigured": false,
+      "l2Mru": 0,
+      "lastStatusChangeTimestamp": 1798000000.12,
+      "interfaceCounters": {
+        "inOctets": 123456,
+        "inUcastPkts": 1200,
+        "outOctets": 654321,
+        "outUcastPkts": 1300,
+        "inDiscards": 0,
+        "outDiscards": 0,
+        "totalInErrors": 0,
+        "totalOutErrors": 0,
+        "inputErrorsDetail": {
+          "runtFrames": 0,
+          "rxPause": 0,
+          "fcsErrors": 0,
+          "alignmentErrors": 0,
+          "giantFrames": 0,
+          "symbolErrors": 0
+        },
+        "outputErrorsDetail": {
+          "deferredTransmissions": 0,
+          "txPause": 0,
+          "collisions": 0,
+          "lateCollisions": 0
+        }
+      }
+    }
+  }
+}
