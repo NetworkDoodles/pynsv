@@ -6,3 +6,5 @@ dist/
 .ruff_cache/
 *.snapshot.json
 lab.yaml
+.uv-cache/
+junit.xml

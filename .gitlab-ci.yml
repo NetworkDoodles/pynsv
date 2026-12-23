@@ -1,0 +1,25 @@
+# Lint, types and tests on every supported Python. No network devices needed:
+# the tests run on recorded output.
+stages: [test]
+
+test:
+  stage: test
+  image: ghcr.io/astral-sh/uv:python${PYTHON}-bookworm-slim
+  parallel:
+    matrix:
+      - PYTHON: ["3.11", "3.12", "3.13", "3.14"]
+  variables:
+    UV_LINK_MODE: copy
+    UV_CACHE_DIR: .uv-cache
+  cache:
+    key: uv-$PYTHON
+    paths: [.uv-cache]
+  script:
+    - uv sync
+    - uv run ruff check .
+    - uv run pyright
+    - uv run pytest --junitxml=junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: junit.xml
