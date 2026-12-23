@@ -8,3 +8,5 @@ dist/
 lab.yaml
 .uv-cache/
 junit.xml
+lab*.yaml
+lab-recordings/
