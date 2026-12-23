@@ -7,10 +7,11 @@ every platform, and lets you snapshot it, diff it, and assert on it from pytest.
 It is open source all the way down: no compiled core, and every parser is a
 short function you can read and fix.
 
-> **Status: early.** IOS-XE has been run against real hardware (a Catalyst 9300,
-> a Catalyst 9800 controller and a 2960X on IOS 15.2), and its test cases include
-> output captured from them. NX-OS, EOS and Junos still rest on hand-written sample output in
-> each platform's documented format and have not met a real device yet.
+> **Status: early.** IOS-XE, NX-OS and EOS have been run against real devices and
+> lab images (Catalyst 9300, Catalyst 9800, 2960X on IOS 15.2, IOSv, IOL,
+> Nexus 9000v 9.3 and cEOS 4.37), with live BGP, OSPF and LLDP, and their test
+> cases include output captured from them. Junos still rests on hand-written
+> sample output in its documented format and has not met a real device yet.
 
 ## What it reads
 
@@ -87,6 +88,8 @@ Two things real networks need:
 - **Old switches.** IOS 15 and older only offer SHA-1 key exchange and `ssh-rsa`
   host keys. Add `legacy_ssh: true` to that device in the testbed; it applies to
   that device only.
+- **Lab nodes that are rebuilt often.** Their host keys change every time, so set
+  `check_host_key: false` for them. Leave it on for anything real.
 - **Features a device doesn't have.** A switch with no BGP in its image answers
   `% Invalid input`. That is reported as "not supported" in the snapshot and is
   not a failure.

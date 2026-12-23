@@ -1,0 +1,40 @@
+{
+  "neighbors": {
+    "default|10.255.0.3|GigabitEthernet0/2": {
+      "vrf": "default",
+      "neighbor_id": "10.255.0.3",
+      "address": "10.1.14.2",
+      "interface": "GigabitEthernet0/2",
+      "state": "full",
+      "role": "bdr",
+      "area": null
+    },
+    "default|10.255.0.1|GigabitEthernet0/1": {
+      "vrf": "default",
+      "neighbor_id": "10.255.0.1",
+      "address": "10.1.0.1",
+      "interface": "GigabitEthernet0/1",
+      "state": "full",
+      "role": "drother",
+      "area": null
+    },
+    "default|10.255.0.2|GigabitEthernet0/1": {
+      "vrf": "default",
+      "neighbor_id": "10.255.0.2",
+      "address": "10.1.0.2",
+      "interface": "GigabitEthernet0/1",
+      "state": "full",
+      "role": "drother",
+      "area": null
+    },
+    "default|10.255.0.3|GigabitEthernet0/1": {
+      "vrf": "default",
+      "neighbor_id": "10.255.0.3",
+      "address": "10.1.0.3",
+      "interface": "GigabitEthernet0/1",
+      "state": "full",
+      "role": "bdr",
+      "area": null
+    }
+  }
+}

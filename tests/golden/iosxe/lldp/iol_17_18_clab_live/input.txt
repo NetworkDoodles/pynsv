@@ -1,0 +1,104 @@
+------------------------------------------------
+Local Intf: Et0/0
+Local Intf service instance: -
+Chassis id: 001c.7383.b40a
+Port id: Management0
+Port Description - not advertised
+System Name: ceos1
+
+System Description:
+Arista Networks EOS version 4.37.0F-51574443.4370F.1 (engineering build) running on an Arista cEOSLab
+
+Time remaining: 95 seconds
+System Capabilities: B,R
+Enabled Capabilities: B,R
+Management Addresses:
+    IP: 10.255.0.1
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+Peer Source MAC: 001c.7383.b409
+
+------------------------------------------------
+Local Intf: Et0/0
+Local Intf service instance: -
+Chassis id: aabb.cc00.0500
+Port id: Et0/0
+Port Description: clab-mgmt
+System Name: sw1.lab
+
+System Description:
+Cisco IOS Software [IOSXE], Linux Software (X86_64BI_LINUX_L2-ADVENTERPRISEK9-M), Version 17.18.2, RELEASE SOFTWARE (fc3)
+Technical Support: http://www.cisco.com/techsupport
+Copyright (c) 1986-2025 by Cisco Systems, Inc.
+Compiled Fri 19-Dec-25 03:28 by mc
+
+Time remaining: 94 seconds
+System Capabilities: B,R
+Enabled Capabilities: B,R
+Management Addresses:
+    IP: 172.20.20.6
+    IPV6: 3FFF:172:20:20::6
+Auto Negotiation - supported, enabled
+Physical media capabilities:
+    1000baseT(FD)
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+Peer Source MAC: aabb.cc00.0500
+
+------------------------------------------------
+Local Intf: Et0/1
+Local Intf service instance: -
+Chassis id: aabb.cc00.0500
+Port id: Et0/2
+Port Description: to r2
+System Name: sw1.lab
+
+System Description:
+Cisco IOS Software [IOSXE], Linux Software (X86_64BI_LINUX_L2-ADVENTERPRISEK9-M), Version 17.18.2, RELEASE SOFTWARE (fc3)
+Technical Support: http://www.cisco.com/techsupport
+Copyright (c) 1986-2025 by Cisco Systems, Inc.
+Compiled Fri 19-Dec-25 03:28 by mc
+
+Time remaining: 95 seconds
+System Capabilities: B,R
+Enabled Capabilities: B,R
+Management Addresses:
+    IP: 10.1.0.5
+    IPV6: 3FFF:172:20:20::6
+Auto Negotiation - supported, enabled
+Physical media capabilities:
+    1000baseT(FD)
+Media Attachment Unit type - not advertised
+Vlan ID: 1
+Peer Source MAC: aabb.cc00.0520
+
+------------------------------------------------
+Local Intf: Et0/0
+Local Intf service instance: -
+Chassis id: 0c00.6b41.1500
+Port id: Gi0/0
+Port Description: clab-mgmt
+System Name: r1.lab
+
+System Description:
+Cisco IOS Software, IOSv Software (VIOS-ADVENTERPRISEK9-M), Version 15.9(3)M12, RELEASE SOFTWARE (fc1)
+Technical Support: http://www.cisco.com/techsupport
+Copyright (c) 1986-2025 by Cisco Systems, Inc.
+Compiled Fri 19-Sep-25 07:49 by mcpre
+
+Time remaining: 113 seconds
+System Capabilities: B,R
+Enabled Capabilities: R
+Management Addresses:
+    IP: 172.20.20.4
+    IPV6: 3FFF:172:20:20::4
+Auto Negotiation - not supported
+Physical media capabilities - not advertised
+Media Attachment Unit type - not advertised
+Vlan ID: - not advertised
+Peer Source MAC: 0c00.6b41.1500
+
+
+Total entries displayed: 4

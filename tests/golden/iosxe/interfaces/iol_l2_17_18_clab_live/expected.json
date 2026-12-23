@@ -1,0 +1,116 @@
+{
+  "interfaces": {
+    "Ethernet0/0": {
+      "name": "Ethernet0/0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "clab-mgmt",
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "aa:bb:cc:00:05:00",
+      "ipv4": [
+        "172.20.20.6/24"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Ethernet0/1": {
+      "name": "Ethernet0/1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "to ceos1",
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "aa:bb:cc:00:05:10",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Ethernet0/2": {
+      "name": "Ethernet0/2",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "to r2",
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "aa:bb:cc:00:05:20",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Ethernet0/3": {
+      "name": "Ethernet0/3",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "to nx1",
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "aa:bb:cc:00:05:30",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Ethernet1/0": {
+      "name": "Ethernet1/0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "to r1",
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "aa:bb:cc:00:05:01",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Ethernet1/1": {
+      "name": "Ethernet1/1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "aa:bb:cc:00:05:11",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Ethernet1/2": {
+      "name": "Ethernet1/2",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "aa:bb:cc:00:05:21",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Ethernet1/3": {
+      "name": "Ethernet1/3",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "aa:bb:cc:00:05:31",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Vlan1": {
+      "name": "Vlan1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "aa:bb:cc:80:05:00",
+      "ipv4": [
+        "10.1.0.5/24"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    }
+  }
+}

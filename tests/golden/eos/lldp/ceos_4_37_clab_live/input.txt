@@ -1,0 +1,194 @@
+{
+    "lldpNeighbors": {
+        "Ethernet1": {
+            "lldpNeighborInfo": [
+                {
+                    "chassisIdType": "macAddress",
+                    "chassisId": "aabb.cc00.0500",
+                    "systemName": "sw1.lab",
+                    "systemDescription": "Cisco IOS Software [IOSXE], Linux Software (X86_64BI_LINUX_L2-ADVENTERPRISEK9-M), Version 17.18.2, RELEASE SOFTWARE (fc3)\\x0aTechnical Support: http://www.cisco.com/techsupport\\x0aCopyright (c) 1986-2025 by Cisco Systems, Inc.\\x0aCompiled Fri 19-Dec-25 03:28 by mc",
+                    "systemCapabilities": {
+                        "bridge": true,
+                        "router": true
+                    },
+                    "lastContactTime": 1798065416.4334333,
+                    "neighborDiscoveryTime": 1798065267.1464713,
+                    "lastChangeTime": 1798065267.1464713,
+                    "ttl": 120,
+                    "managementAddresses": [
+                        {
+                            "addressType": "ipv4",
+                            "address": "10.1.0.5",
+                            "interfaceNumType": "systemPortNumber",
+                            "interfaceNum": 10,
+                            "oidString": ""
+                        },
+                        {
+                            "addressType": "ipv6",
+                            "address": "3fff:172:20:20::6",
+                            "interfaceNumType": "systemPortNumber",
+                            "interfaceNum": 1,
+                            "oidString": ""
+                        }
+                    ],
+                    "neighborInterfaceInfo": {
+                        "interfaceIdType": "interfaceName",
+                        "interfaceId": "\"Et0/1\"",
+                        "interfaceId_v2": "Et0/1",
+                        "interfaceDescription": "to ceos1",
+                        "portVlanId": 1,
+                        "vlanNames": {},
+                        "unknownOrgDefinedTlvs": [],
+                        "ztpBootVlan": 0,
+                        "portAndProtocolVlanSupported": {},
+                        "portAndProtocolVlanEnabled": {},
+                        "protocolIdentityInfo": [],
+                        "autoNegCapability": "capableAndEnabled",
+                        "autoNegAdvertisedCapabilities": [],
+                        "operMauType": "Unknown",
+                        "unknownTlvs": []
+                    }
+                }
+            ]
+        },
+        "Management0": {
+            "lldpNeighborInfo": [
+                {
+                    "chassisIdType": "macAddress",
+                    "chassisId": "aabb.cc00.0400",
+                    "systemName": "r2.lab",
+                    "systemDescription": "Cisco IOS Software [IOSXE], Linux Software (X86_64BI_LINUX-ADVENTERPRISEK9-M), Version 17.18.2, RELEASE SOFTWARE (fc3)\\x0aTechnical Support: http://www.cisco.com/techsupport\\x0aCopyright (c) 1986-2025 by Cisco Systems, Inc.\\x0aCompiled Fri 19-Dec-25 03:28 by mcpre",
+                    "systemCapabilities": {
+                        "bridge": false,
+                        "router": true
+                    },
+                    "lastContactTime": 1798065423.6315486,
+                    "neighborDiscoveryTime": 1798065244.7999487,
+                    "lastChangeTime": 1798065244.7999487,
+                    "ttl": 120,
+                    "managementAddresses": [
+                        {
+                            "addressType": "ipv4",
+                            "address": "172.20.20.5",
+                            "interfaceNumType": "systemPortNumber",
+                            "interfaceNum": 1,
+                            "oidString": ""
+                        },
+                        {
+                            "addressType": "ipv6",
+                            "address": "3fff:172:20:20::5",
+                            "interfaceNumType": "systemPortNumber",
+                            "interfaceNum": 1,
+                            "oidString": ""
+                        }
+                    ],
+                    "neighborInterfaceInfo": {
+                        "interfaceIdType": "interfaceName",
+                        "interfaceId": "\"Et0/0\"",
+                        "interfaceId_v2": "Et0/0",
+                        "interfaceDescription": "clab-mgmt",
+                        "vlanNames": {},
+                        "unknownOrgDefinedTlvs": [],
+                        "ztpBootVlan": 0,
+                        "portAndProtocolVlanSupported": {},
+                        "portAndProtocolVlanEnabled": {},
+                        "protocolIdentityInfo": [],
+                        "autoNegAdvertisedCapabilities": [],
+                        "unknownTlvs": []
+                    }
+                },
+                {
+                    "chassisIdType": "macAddress",
+                    "chassisId": "0c00.6b41.1500",
+                    "systemName": "r1.lab",
+                    "systemDescription": "Cisco IOS Software, IOSv Software (VIOS-ADVENTERPRISEK9-M), Version 15.9(3)M12, RELEASE SOFTWARE (fc1)\\x0aTechnical Support: http://www.cisco.com/techsupport\\x0aCopyright (c) 1986-2025 by Cisco Systems, Inc.\\x0aCompiled Fri 19-Sep-25 07:49 by mcpre",
+                    "systemCapabilities": {
+                        "bridge": false,
+                        "router": true
+                    },
+                    "lastContactTime": 1798065404.0911548,
+                    "neighborDiscoveryTime": 1798065253.027886,
+                    "lastChangeTime": 1798065253.027886,
+                    "ttl": 120,
+                    "managementAddresses": [
+                        {
+                            "addressType": "ipv4",
+                            "address": "172.20.20.4",
+                            "interfaceNumType": "ifIndex",
+                            "interfaceNum": 1,
+                            "oidString": ""
+                        },
+                        {
+                            "addressType": "ipv6",
+                            "address": "3fff:172:20:20::4",
+                            "interfaceNumType": "ifIndex",
+                            "interfaceNum": 1,
+                            "oidString": ""
+                        }
+                    ],
+                    "neighborInterfaceInfo": {
+                        "interfaceIdType": "interfaceName",
+                        "interfaceId": "\"Gi0/0\"",
+                        "interfaceId_v2": "Gi0/0",
+                        "interfaceDescription": "clab-mgmt",
+                        "vlanNames": {},
+                        "unknownOrgDefinedTlvs": [],
+                        "ztpBootVlan": 0,
+                        "portAndProtocolVlanSupported": {},
+                        "portAndProtocolVlanEnabled": {},
+                        "protocolIdentityInfo": [],
+                        "autoNegAdvertisedCapabilities": [],
+                        "unknownTlvs": []
+                    }
+                },
+                {
+                    "chassisIdType": "macAddress",
+                    "chassisId": "aabb.cc00.0500",
+                    "systemName": "sw1.lab",
+                    "systemDescription": "Cisco IOS Software [IOSXE], Linux Software (X86_64BI_LINUX_L2-ADVENTERPRISEK9-M), Version 17.18.2, RELEASE SOFTWARE (fc3)\\x0aTechnical Support: http://www.cisco.com/techsupport\\x0aCopyright (c) 1986-2025 by Cisco Systems, Inc.\\x0aCompiled Fri 19-Dec-25 03:28 by mc",
+                    "systemCapabilities": {
+                        "bridge": true,
+                        "router": true
+                    },
+                    "lastContactTime": 1798065415.6750236,
+                    "neighborDiscoveryTime": 1798065266.5722353,
+                    "lastChangeTime": 1798065266.5722353,
+                    "ttl": 120,
+                    "managementAddresses": [
+                        {
+                            "addressType": "ipv4",
+                            "address": "172.20.20.6",
+                            "interfaceNumType": "systemPortNumber",
+                            "interfaceNum": 1,
+                            "oidString": ""
+                        },
+                        {
+                            "addressType": "ipv6",
+                            "address": "3fff:172:20:20::6",
+                            "interfaceNumType": "systemPortNumber",
+                            "interfaceNum": 1,
+                            "oidString": ""
+                        }
+                    ],
+                    "neighborInterfaceInfo": {
+                        "interfaceIdType": "interfaceName",
+                        "interfaceId": "\"Et0/0\"",
+                        "interfaceId_v2": "Et0/0",
+                        "interfaceDescription": "clab-mgmt",
+                        "vlanNames": {},
+                        "unknownOrgDefinedTlvs": [],
+                        "ztpBootVlan": 0,
+                        "portAndProtocolVlanSupported": {},
+                        "portAndProtocolVlanEnabled": {},
+                        "protocolIdentityInfo": [],
+                        "autoNegCapability": "capableAndEnabled",
+                        "autoNegAdvertisedCapabilities": [],
+                        "operMauType": "Unknown",
+                        "unknownTlvs": []
+                    }
+                }
+            ]
+        }
+    },
+    "lldpSwagMemberDetail": {}
+}

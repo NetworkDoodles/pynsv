@@ -57,3 +57,4 @@ def test_legacy_ssh_is_off_unless_asked_for(tmp_path):
     devices = load_testbed(path).devices
     assert devices["new"].legacy_ssh is False
     assert devices["old"].legacy_ssh is True
+    assert devices["new"].check_host_key is True

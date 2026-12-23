@@ -1,0 +1,60 @@
+{
+  "neighbors": {
+    "Ethernet0/1|00:1c:73:83:b4:0a": {
+      "local_interface": "Ethernet0/1",
+      "remote_system_name": "ceos1",
+      "remote_port_id": "Ethernet1",
+      "remote_port_description": "LAN to sw1",
+      "remote_chassis_id": "00:1c:73:83:b4:0a",
+      "management_address": "10.255.0.1"
+    },
+    "Ethernet0/0|00:1c:73:83:b4:0a": {
+      "local_interface": "Ethernet0/0",
+      "remote_system_name": "ceos1",
+      "remote_port_id": "Management0",
+      "remote_port_description": null,
+      "remote_chassis_id": "00:1c:73:83:b4:0a",
+      "management_address": "10.255.0.1"
+    },
+    "Ethernet0/2|aa:bb:cc:00:04:00": {
+      "local_interface": "Ethernet0/2",
+      "remote_system_name": "r2.lab",
+      "remote_port_id": "Et0/1",
+      "remote_port_description": "LAN to sw1",
+      "remote_chassis_id": "aa:bb:cc:00:04:00",
+      "management_address": "10.1.0.2"
+    },
+    "Ethernet0/0|aa:bb:cc:00:04:00": {
+      "local_interface": "Ethernet0/0",
+      "remote_system_name": "r2.lab",
+      "remote_port_id": "Et0/0",
+      "remote_port_description": "clab-mgmt",
+      "remote_chassis_id": "aa:bb:cc:00:04:00",
+      "management_address": "172.20.20.5"
+    },
+    "Ethernet0/3|0c:6b:00:00:01:01": {
+      "local_interface": "Ethernet0/3",
+      "remote_system_name": "nx1",
+      "remote_port_id": "Ethernet1/1",
+      "remote_port_description": "LAN to sw1",
+      "remote_chassis_id": "0c:6b:00:00:01:01",
+      "management_address": "10.0.0.15"
+    },
+    "Ethernet0/0|0c:00:6b:41:15:00": {
+      "local_interface": "Ethernet0/0",
+      "remote_system_name": "r1.lab",
+      "remote_port_id": "Gi0/0",
+      "remote_port_description": "clab-mgmt",
+      "remote_chassis_id": "0c:00:6b:41:15:00",
+      "management_address": "172.20.20.4"
+    },
+    "Ethernet1/0|0c:00:6b:41:15:00": {
+      "local_interface": "Ethernet1/0",
+      "remote_system_name": "r1.lab",
+      "remote_port_id": "Gi0/1",
+      "remote_port_description": "LAN to sw1",
+      "remote_chassis_id": "0c:00:6b:41:15:00",
+      "management_address": "10.1.0.4"
+    }
+  }
+}

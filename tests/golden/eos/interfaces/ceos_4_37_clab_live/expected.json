@@ -1,0 +1,46 @@
+{
+  "interfaces": {
+    "Ethernet1": {
+      "name": "Ethernet1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "LAN to sw1",
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "aa:c1:ab:c2:d8:b8",
+      "ipv4": [
+        "10.1.0.1/24"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Management0": {
+      "name": "Management0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "00:1c:73:83:b4:09",
+      "ipv4": [
+        "172.20.20.2/24"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Loopback0": {
+      "name": "Loopback0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 65535,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.255.0.1/32"
+      ],
+      "in_errors": null,
+      "out_errors": null
+    }
+  }
+}

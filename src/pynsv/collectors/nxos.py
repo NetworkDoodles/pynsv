@@ -81,9 +81,10 @@ def interfaces(output: str) -> Interfaces:
     return Interfaces(interfaces=out)
 
 
-@collector(P, "bgp", "show ip bgp summary vrf all | json")
+# Not "show ip bgp summary": NX-OS 9.3 has no JSON output for that form.
+@collector(P, "bgp", "show bgp vrf all ipv4 unicast summary | json")
 def bgp(output: str) -> BgpNeighbors:
-    data = load_json(output, "show ip bgp summary vrf all")
+    data = load_json(output, "show bgp vrf all ipv4 unicast summary")
     out: dict[str, BgpNeighbor] = {}
     for vrf_row in rows(data, "vrf"):
         vrf = vrf_row.get("vrf-name-out", "default")

@@ -1,0 +1,72 @@
+{
+  "interfaces": {
+    "mgmt0": {
+      "name": "mgmt0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "0c:00:16:6b:00:00",
+      "ipv4": [
+        "10.0.0.15/24"
+      ],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "Ethernet1/1": {
+      "name": "Ethernet1/1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "LAN to sw1",
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "0c:6b:00:00:1b:08",
+      "ipv4": [
+        "10.1.0.3/24"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Ethernet1/2": {
+      "name": "Ethernet1/2",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "p2p to r1",
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "0c:6b:00:00:1b:08",
+      "ipv4": [
+        "10.1.14.2/30"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Ethernet1/3": {
+      "name": "Ethernet1/3",
+      "admin_up": true,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": "0c:6b:00:00:01:03",
+      "ipv4": [],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "loopback0": {
+      "name": "loopback0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.255.0.3/32"
+      ],
+      "in_errors": null,
+      "out_errors": null
+    }
+  }
+}

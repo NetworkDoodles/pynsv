@@ -1,0 +1,36 @@
+{
+  "neighbors": {
+    "Ethernet1|aa:bb:cc:00:05:00": {
+      "local_interface": "Ethernet1",
+      "remote_system_name": "sw1.lab",
+      "remote_port_id": "Et0/1",
+      "remote_port_description": "to ceos1",
+      "remote_chassis_id": "aa:bb:cc:00:05:00",
+      "management_address": "10.1.0.5"
+    },
+    "Management0|aa:bb:cc:00:04:00": {
+      "local_interface": "Management0",
+      "remote_system_name": "r2.lab",
+      "remote_port_id": "Et0/0",
+      "remote_port_description": "clab-mgmt",
+      "remote_chassis_id": "aa:bb:cc:00:04:00",
+      "management_address": "172.20.20.5"
+    },
+    "Management0|0c:00:6b:41:15:00": {
+      "local_interface": "Management0",
+      "remote_system_name": "r1.lab",
+      "remote_port_id": "Gi0/0",
+      "remote_port_description": "clab-mgmt",
+      "remote_chassis_id": "0c:00:6b:41:15:00",
+      "management_address": "172.20.20.4"
+    },
+    "Management0|aa:bb:cc:00:05:00": {
+      "local_interface": "Management0",
+      "remote_system_name": "sw1.lab",
+      "remote_port_id": "Et0/0",
+      "remote_port_description": "clab-mgmt",
+      "remote_chassis_id": "aa:bb:cc:00:05:00",
+      "management_address": "172.20.20.6"
+    }
+  }
+}

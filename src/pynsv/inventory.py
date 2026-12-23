@@ -25,6 +25,8 @@ class Device(BaseModel):
     # Old switches that only offer SHA-1 key exchange and ssh-rsa host keys. Off unless
     # asked for: these algorithms are weak, so allow them per device, not everywhere.
     legacy_ssh: bool = False
+    # Lab nodes that are rebuilt with new host keys each time. Leave on for real devices.
+    check_host_key: bool = True
     # Names of the environment variables that hold the login, not the login itself.
     username_env: str = "PYNSV_USERNAME"
     password_env: str = "PYNSV_PASSWORD"

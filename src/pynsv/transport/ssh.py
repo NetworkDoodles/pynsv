@@ -13,6 +13,11 @@ _LEGACY_SSH_ARGS = [
     "-o", "PubkeyAcceptedAlgorithms=+ssh-rsa",
 ]
 
+_NO_HOST_KEY_CHECK_ARGS = [
+    "-o", "StrictHostKeyChecking=no",
+    "-o", "UserKnownHostsFile=/dev/null",
+]
+
 _DEFINITIONS = {
     "iosxe": "cisco_iosxe", "nxos": "cisco_nxos", "eos": "arista_eos", "junos": "juniper_junos",
 }
@@ -29,14 +34,15 @@ class SshTransport:
         except ImportError as exc:
             raise TransportError("SSH needs Scrapli: pip install 'pynsv[ssh]'") from exc
         username, password = self.device.credentials()
+        extra = (_LEGACY_SSH_ARGS if self.device.legacy_ssh else []) + (
+            [] if self.device.check_host_key else _NO_HOST_KEY_CHECK_ARGS)
         try:
             self._cli = Cli(
                 self.device.host,
                 port=self.device.port,
                 definition_file_or_name=_DEFINITIONS[self.device.platform],
                 auth_options=AuthOptions(username=username, password=password),
-                transport_options=(TransportBinOptions(extra_open_args=_LEGACY_SSH_ARGS)
-                                   if self.device.legacy_ssh else None),
+                transport_options=TransportBinOptions(extra_open_args=extra) if extra else None,
             )
             self._cli.open()
         except Exception as exc:    # Scrapli raises its own family plus OS errors

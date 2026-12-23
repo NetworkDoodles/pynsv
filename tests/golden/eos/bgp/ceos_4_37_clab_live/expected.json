@@ -1,0 +1,25 @@
+{
+  "neighbors": {
+    "default|10.1.0.2": {
+      "vrf": "default",
+      "address": "10.1.0.2",
+      "remote_as": 65002,
+      "state": "established",
+      "prefixes_received": 2
+    },
+    "default|10.1.0.3": {
+      "vrf": "default",
+      "address": "10.1.0.3",
+      "remote_as": 65003,
+      "state": "established",
+      "prefixes_received": 2
+    },
+    "default|10.1.0.99": {
+      "vrf": "default",
+      "address": "10.1.0.99",
+      "remote_as": 65099,
+      "state": "active",
+      "prefixes_received": null
+    }
+  }
+}

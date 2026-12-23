@@ -11,7 +11,7 @@ from . import ParseError
 # Abbreviations each platform uses in some outputs -> the name it uses in its config.
 _ABBREVIATIONS: dict[str, dict[str, str]] = {
     "iosxe": {
-        "fa": "FastEthernet", "gi": "GigabitEthernet", "te": "TenGigabitEthernet",
+        "et": "Ethernet", "fa": "FastEthernet", "gi": "GigabitEthernet", "te": "TenGigabitEthernet",
         "twe": "TwentyFiveGigE", "fo": "FortyGigabitEthernet", "hu": "HundredGigE",
         "lo": "Loopback", "po": "Port-channel", "vl": "Vlan", "tu": "Tunnel",
     },

@@ -1,0 +1,44 @@
+{
+  "neighbors": {
+    "GigabitEthernet0/1|aa:bb:cc:00:05:00": {
+      "local_interface": "GigabitEthernet0/1",
+      "remote_system_name": "sw1.lab",
+      "remote_port_id": "Et1/0",
+      "remote_port_description": "to r1",
+      "remote_chassis_id": "aa:bb:cc:00:05:00",
+      "management_address": "10.1.0.5"
+    },
+    "GigabitEthernet0/0|aa:bb:cc:00:04:00": {
+      "local_interface": "GigabitEthernet0/0",
+      "remote_system_name": "r2.lab",
+      "remote_port_id": "Et0/0",
+      "remote_port_description": "clab-mgmt",
+      "remote_chassis_id": "aa:bb:cc:00:04:00",
+      "management_address": "172.20.20.5"
+    },
+    "GigabitEthernet0/0|aa:bb:cc:00:05:00": {
+      "local_interface": "GigabitEthernet0/0",
+      "remote_system_name": "sw1.lab",
+      "remote_port_id": "Et0/0",
+      "remote_port_description": "clab-mgmt",
+      "remote_chassis_id": "aa:bb:cc:00:05:00",
+      "management_address": "172.20.20.6"
+    },
+    "GigabitEthernet0/2|0c:6b:00:00:01:02": {
+      "local_interface": "GigabitEthernet0/2",
+      "remote_system_name": "nx1",
+      "remote_port_id": "Ethernet1/2",
+      "remote_port_description": "p2p to r1",
+      "remote_chassis_id": "0c:6b:00:00:01:02",
+      "management_address": "10.0.0.15"
+    },
+    "GigabitEthernet0/0|00:1c:73:83:b4:0a": {
+      "local_interface": "GigabitEthernet0/0",
+      "remote_system_name": "ceos1",
+      "remote_port_id": "Management0",
+      "remote_port_description": null,
+      "remote_chassis_id": "00:1c:73:83:b4:0a",
+      "management_address": "10.255.0.1"
+    }
+  }
+}
