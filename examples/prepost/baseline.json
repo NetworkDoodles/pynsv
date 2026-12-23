@@ -1,6 +1,6 @@
 {
   "pynsv_version": "0.1.0.dev0",
-  "created": "2026-12-23T20:44:43+00:00",
+  "created": "2026-12-23T22:11:05+00:00",
   "devices": {
     "leaf1": {
       "platform": "eos",
@@ -184,7 +184,8 @@
           }
         }
       },
-      "errors": {}
+      "errors": {},
+      "unsupported": {}
     },
     "r1": {
       "platform": "iosxe",
@@ -386,7 +387,8 @@
           }
         }
       },
-      "errors": {}
+      "errors": {},
+      "unsupported": {}
     }
   }
 }

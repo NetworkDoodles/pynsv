@@ -7,9 +7,9 @@ every platform, and lets you snapshot it, diff it, and assert on it from pytest.
 It is open source all the way down: no compiled core, and every parser is a
 short function you can read and fix.
 
-> **Status: early.** IOS-XE has been run against real hardware (a Catalyst 9300
-> and a Catalyst 9800 controller), and its test cases include output captured
-> from them. NX-OS, EOS and Junos still rest on hand-written sample output in
+> **Status: early.** IOS-XE has been run against real hardware (a Catalyst 9300,
+> a Catalyst 9800 controller and a 2960X on IOS 15.2), and its test cases include
+> output captured from them. NX-OS, EOS and Junos still rest on hand-written sample output in
 > each platform's documented format and have not met a real device yet.
 
 ## What it reads
@@ -81,6 +81,15 @@ Passwords are read from the environment and are not accepted in the testbed
 file. `--record` saves what each device said, with passwords and keys removed,
 so the run can be replayed later or turned into a test case. Read a recording
 before you share it: the scrubbing is a safety net, not a guarantee.
+
+Two things real networks need:
+
+- **Old switches.** IOS 15 and older only offer SHA-1 key exchange and `ssh-rsa`
+  host keys. Add `legacy_ssh: true` to that device in the testbed; it applies to
+  that device only.
+- **Features a device doesn't have.** A switch with no BGP in its image answers
+  `% Invalid input`. That is reported as "not supported" in the snapshot and is
+  not a failure.
 
 ## Writing tests
 

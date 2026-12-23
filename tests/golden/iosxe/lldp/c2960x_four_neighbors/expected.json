@@ -1,0 +1,36 @@
+{
+  "neighbors": {
+    "GigabitEthernet1/0/15|02:00:5e:01:00:07": {
+      "local_interface": "GigabitEthernet1/0/15",
+      "remote_system_name": "neighbor1",
+      "remote_port_id": "Gi0",
+      "remote_port_description": "GigabitEthernet0",
+      "remote_chassis_id": "02:00:5e:01:00:07",
+      "management_address": "10.99.4.111"
+    },
+    "GigabitEthernet1/0/23|02:00:5e:01:00:08": {
+      "local_interface": "GigabitEthernet1/0/23",
+      "remote_system_name": "neighbor2",
+      "remote_port_id": "0",
+      "remote_port_description": "internet port 0",
+      "remote_chassis_id": "02:00:5e:01:00:08",
+      "management_address": null
+    },
+    "GigabitEthernet1/0/22|02:00:5e:01:00:09": {
+      "local_interface": "GigabitEthernet1/0/22",
+      "remote_system_name": "neighbor3",
+      "remote_port_id": "Gi1/0/23",
+      "remote_port_description": "GigabitEthernet1/0/23",
+      "remote_chassis_id": "02:00:5e:01:00:09",
+      "management_address": "10.99.0.5"
+    },
+    "GigabitEthernet1/0/24|02:00:5e:01:00:09": {
+      "local_interface": "GigabitEthernet1/0/24",
+      "remote_system_name": "neighbor3",
+      "remote_port_id": "Gi1/0/24",
+      "remote_port_description": "GigabitEthernet1/0/24",
+      "remote_chassis_id": "02:00:5e:01:00:09",
+      "management_address": "10.99.0.5"
+    }
+  }
+}

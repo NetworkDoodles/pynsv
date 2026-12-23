@@ -1,0 +1,173 @@
+{
+  "routes": {
+    "default|0.0.0.0/0": {
+      "vrf": "default",
+      "prefix": "0.0.0.0/0",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": "10.99.0.1",
+          "interface": null
+        }
+      ],
+      "preference": 1,
+      "metric": 0
+    },
+    "default|10.99.0.0/24": {
+      "vrf": "default",
+      "prefix": "10.99.0.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan1"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.99.0.3/32": {
+      "vrf": "default",
+      "prefix": "10.99.0.3/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan1"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.99.2.0/24": {
+      "vrf": "default",
+      "prefix": "10.99.2.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan2"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.99.2.1/32": {
+      "vrf": "default",
+      "prefix": "10.99.2.1/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan2"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.99.3.0/24": {
+      "vrf": "default",
+      "prefix": "10.99.3.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan8"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.99.3.1/32": {
+      "vrf": "default",
+      "prefix": "10.99.3.1/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan8"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.99.4.0/24": {
+      "vrf": "default",
+      "prefix": "10.99.4.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan4"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.99.4.1/32": {
+      "vrf": "default",
+      "prefix": "10.99.4.1/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan4"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.99.6.0/24": {
+      "vrf": "default",
+      "prefix": "10.99.6.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan6"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.99.6.1/32": {
+      "vrf": "default",
+      "prefix": "10.99.6.1/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan6"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.98.16.0/22": {
+      "vrf": "default",
+      "prefix": "10.98.16.0/22",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan16"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.98.16.1/32": {
+      "vrf": "default",
+      "prefix": "10.98.16.1/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Vlan16"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    }
+  }
+}

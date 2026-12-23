@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..inventory import Device
-from . import TransportError, ensure_read_only
+from . import CommandNotSupported, TransportError, ensure_read_only, unknown_command_reply
 
 # What OpenSSH no longer offers by default but IOS 15 and older still require.
 _LEGACY_SSH_ARGS = [
@@ -54,8 +54,12 @@ class SshTransport:
             result = self._cli.send_input(command)
         except Exception as exc:
             raise TransportError(f"{self.device.name}: '{command}' failed: {exc}") from exc
+        text = str(result.result)
+        unknown = unknown_command_reply(text)
+        if unknown:
+            raise CommandNotSupported(f"{unknown}\n")
         if result.failed:
-            said = next((line.strip() for line in str(result.result).splitlines()
+            said = next((line.strip() for line in text.splitlines()
                          if line.strip().startswith("%")), "")
             detail = f": {said}" if said else ""
             raise TransportError(f"{self.device.name}: the device rejected '{command}'{detail}")

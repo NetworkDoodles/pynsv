@@ -68,3 +68,44 @@ def test_record_then_replay(tmp_path):
 def test_replay_without_a_recording_fails_on_open(tmp_path):
     with pytest.raises(TransportError, match="no recording"):
         ReplayTransport(tmp_path, "nobody").open()
+
+
+class _NoBgp:
+    """A switch whose image has no BGP, like a LAN Base 2960X."""
+
+    def open(self) -> None: ...
+    def close(self) -> None: ...
+
+    def send(self, command: str) -> str:
+        from pynsv.transport import CommandNotSupported
+
+        if "bgp" in command:
+            raise CommandNotSupported("% Invalid input detected at '^' marker.\n")
+        return ""
+
+
+def test_unknown_command_is_not_supported_live_and_on_replay(tmp_path):
+    from pynsv.inventory import Device, Testbed
+    from pynsv.replay import RecordingTransport, ReplayTransport
+    from pynsv.snapshot import learn
+
+    testbed = Testbed(devices={"sw1": Device(name="sw1", host="192.0.2.1", platform="iosxe")})
+    live = learn(testbed, lambda d: RecordingTransport(_NoBgp(), tmp_path, d.name),
+                 ["bgp", "ospf"])
+    again = learn(testbed, lambda d: ReplayTransport(tmp_path, d.name), ["bgp", "ospf"])
+    for snapshot in (live, again):
+        device = snapshot.devices["sw1"]
+        assert device.unsupported == {"bgp": "% Invalid input detected at '^' marker."}
+        assert device.errors == {}
+        assert "ospf" in device.features
+        assert snapshot.error_count == 0
+
+
+def test_unknown_command_wording_per_platform():
+    from pynsv.transport import unknown_command_reply
+
+    assert unknown_command_reply("        ^\n% Invalid input detected at '^' marker.\n")
+    assert unknown_command_reply("% Invalid command at '^' marker.\n")
+    assert unknown_command_reply("syntax error, expecting <command>.\n")
+    assert unknown_command_reply("% BGP not active\n") is None
+    assert unknown_command_reply('{"interfaces": {}}') is None

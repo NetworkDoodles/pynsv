@@ -51,6 +51,8 @@ def main(argv: list[str] | None = None) -> int:
             snapshot.save(args.output)
             print(f"{len(snapshot.devices)} device(s) written to {args.output}")
             for name, device in snapshot.devices.items():
+                for what, said in device.unsupported.items():
+                    print(f"  not supported: {name} {what}: {said}", file=sys.stderr)
                 for what, why in device.errors.items():
                     print(f"  not read: {name} {what}: {why}", file=sys.stderr)
             return 2 if snapshot.error_count else 0

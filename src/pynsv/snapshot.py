@@ -13,7 +13,7 @@ from . import __version__, collectors
 from .collectors import ParseError
 from .inventory import Device, InventoryError, Testbed
 from .models import FEATURES, MODELS, FeatureModel
-from .transport import Transport, TransportError, TransportFactory
+from .transport import CommandNotSupported, Transport, TransportError, TransportFactory
 
 
 class DeviceSnapshot(BaseModel):
@@ -22,6 +22,7 @@ class DeviceSnapshot(BaseModel):
     platform: str
     features: dict[str, dict[str, Any]] = {}
     errors: dict[str, str] = {}     # feature (or "connect") -> why it couldn't be read
+    unsupported: dict[str, str] = {}    # feature -> what the device said; its image lacks it
 
 
 class Snapshot(BaseModel):
@@ -71,6 +72,8 @@ def learn(testbed: Testbed, factory: TransportFactory,
                 try:
                     entry.features[feature] = collect(device, feature, transport).model_dump(
                         mode="json")
+                except CommandNotSupported as exc:
+                    entry.unsupported[feature] = str(exc).strip()
                 except (TransportError, ParseError, LookupError) as exc:
                     entry.errors[feature] = str(exc)
         finally:
