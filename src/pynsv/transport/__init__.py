@@ -18,7 +18,7 @@ class CommandNotSupported(TransportError):
 
 # How each CLI says "I don't have that command": IOS-XE/NX-OS/EOS, then Junos.
 _UNKNOWN_COMMAND = re.compile(
-    r"^\s*(% ?(Invalid|Incomplete|Unknown) (input|command).*|syntax error.*|unknown command.*)$",
+    r"^\s*(% ?(Invalid|Incomplete|Unknown) (input|command).*|(?:error: )?syntax error.*|(?:error: )?unknown command.*)$",
     re.IGNORECASE | re.MULTILINE,
 )
 

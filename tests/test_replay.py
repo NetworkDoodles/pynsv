@@ -107,5 +107,6 @@ def test_unknown_command_wording_per_platform():
     assert unknown_command_reply("        ^\n% Invalid input detected at '^' marker.\n")
     assert unknown_command_reply("% Invalid command at '^' marker.\n")
     assert unknown_command_reply("syntax error, expecting <command>.\n")
+    assert unknown_command_reply("error: syntax error: lldp\n")
     assert unknown_command_reply("% BGP not active\n") is None
     assert unknown_command_reply('{"interfaces": {}}') is None
