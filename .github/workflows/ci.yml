@@ -16,7 +16,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python }}
-      - run: uv sync
+      - run: uv sync --extra ssh
       - run: uv run ruff check .
       - run: uv run pyright
       - run: uv run pytest

@@ -18,7 +18,7 @@ test:
     # pyright runs on node, which needs libatomic; the slim image doesn't ship it.
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends libatomic1 >/dev/null
   script:
-    - uv sync
+    - uv sync --extra ssh
     - uv run ruff check .
     - uv run pyright
     - uv run pytest --junitxml=junit.xml
