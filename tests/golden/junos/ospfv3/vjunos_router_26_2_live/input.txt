@@ -1,0 +1,59 @@
+{
+    "ospf3-neighbor-information-all" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/junos/26.2R0/junos-routing"},
+        "ospf3-instance-neighbor" : [
+        {
+            "ospf-instance-name" : [
+            {
+                "data" : "master"
+            }
+            ],
+            "ospf3-realm-neighbor" : [
+            {
+                "ospf3-realm-name" : [
+                {
+                    "data" : "ipv6-unicast"
+                }
+                ],
+                "ospf3-neighbor" : [
+                {
+                    "interface-name" : [
+                    {
+                        "data" : "ge-0/0/0.0"
+                    }
+                    ],
+                    "ospf-neighbor-state" : [
+                    {
+                        "data" : "Full"
+                    }
+                    ],
+                    "neighbor-id" : [
+                    {
+                        "data" : "10.20.255.2"
+                    }
+                    ],
+                    "neighbor-priority" : [
+                    {
+                        "data" : "128"
+                    }
+                    ],
+                    "activity-timer" : [
+                    {
+                        "data" : "33"
+                    }
+                    ],
+                    "neighbor-address" : [
+                    {
+                        "data" : "fe80::5254:ff:fe5e:201"
+                    }
+                    ]
+                }
+                ]
+            }
+            ]
+        }
+        ]
+    }
+    ]
+}

@@ -10,7 +10,7 @@ What each platform has been run against, and what it can't tell you. Run
 | `iosxe` | Catalyst 9300 (17.9), Catalyst 9800 controller, 2960X (IOS 15.2), IOSv 15.9, IOL 17.18 | Classic IOS works under the same platform name |
 | `nxos` | Nexus 9000v 9.3 | |
 | `eos` | cEOS 4.37 | |
-| `junos` | Junos OS Evolved 26.2 (vJunosEvolved) | Classic Junos has not been tested |
+| `junos` | Junos OS Evolved 26.2 (vJunosEvolved), Junos 26.2 (vJunos-router) | SRX and EX have not been tested |
 
 BGP, OSPF and LLDP were up on all four when the test cases under
 `tests/golden/*/*/*live*` were captured. IPv6 routes and IPv6 BGP sessions were
@@ -55,7 +55,10 @@ captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved.
 
 - The IPv6 table includes link-local and multicast entries (`fe80::.../128`,
   `ff02::2/128`), which the other platforms don't list.
-
+- Classic Junos sends a number as the LLDP port ID (`528`), not the interface
+  name, so `remote_port_id` can't be matched against interface names there.
+- Classic Junos lists its internal `.local.` interface and its units along with
+  the real ports.
 - No OSPF role: `show ospf neighbor` doesn't give one.
 - `show interfaces extensive` is large. Expect a few megabytes on a chassis with
   hundreds of ports.

@@ -1,0 +1,579 @@
+{
+    "lldp-neighbors-information" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/junos/26.2R0/lldp-mtx",
+                        "junos:style" : "detail"
+                       },
+        "lldp-neighbor-information" : [
+        {
+            "lldp-local-interface" : [
+            {
+                "data" : "ge-0/0/0"
+            }
+            ],
+            "lldp-index" : [
+            {
+                "data" : "2"
+            }
+            ],
+            "lldp-ttl" : [
+            {
+                "data" : "120"
+            }
+            ],
+            "lldp-timemark" : [
+            {
+                "data" : "Thu Dec 24 20:40:48 2026"
+            }
+            ],
+            "lldp-age" : [
+            {
+                "data" : "22"
+            }
+            ],
+            "lldp-local-parent-interface-name" : [
+            {
+                "data" : "-"
+            }
+            ],
+            "lldp-local-port-id" : [
+            {
+                "data" : "528"
+            }
+            ],
+            "lldp-local-port-ageout-count" : [
+            {
+                "data" : "0"
+            }
+            ],
+            "lldp-remote-chassis-id" : [
+            {
+                "data" : "2c:6b:f5:05:cf:c0"
+            }
+            ],
+            "lldp-remote-chassis-id-subtype" : [
+            {
+                "data" : "Mac address"
+            }
+            ],
+            "lldp-remote-port-id-subtype" : [
+            {
+                "data" : "Locally assigned"
+            }
+            ],
+            "lldp-remote-port-id" : [
+            {
+                "data" : "528"
+            }
+            ],
+            "lldp-remote-port-description" : [
+            {
+                "data" : "to vjr1 ge-0/0/0"
+            }
+            ],
+            "lldp-remote-system-name" : [
+            {
+                "data" : "vjr2"
+            }
+            ],
+            "lldp-system-description" : [
+            {
+                "lldp-remote-system-description" : [
+                {
+                    "data" : "Juniper Networks, Inc. vmx internet router, kernel JUNOS 26.2R1.7, Build date: 2026-06-19 19:10:22 UTC Copyright (c) 1996-2026 Juniper Networks, Inc."
+                }
+                ]
+            }
+            ],
+            "lldp-remote-system-capabilities-supported" : [
+            {
+                "data" : "Bridge Router "
+            }
+            ],
+            "lldp-remote-system-capabilities-enabled" : [
+            {
+                "data" : "Bridge Router "
+            }
+            ],
+            "lldp-remote-management-address-info" : [
+            {
+                "lldp-remote-management-address" : [
+                {
+                    "data" : "10.0.2.15"
+                }
+                ],
+                "lldp-remote-management-address-type" : [
+                {
+                    "data" : "IPv4(1)"
+                }
+                ],
+                "lldp-remote-management-address-port-id" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "lldp-remote-management-address-interface-subtype" : [
+                {
+                    "data" : "ifIndex(2)"
+                }
+                ],
+                "lldp-remote-management-addr-oid" : [
+                {
+                    "data" : "1.3.6.1.2.1.31.1.1.1.1.1."
+                }
+                ]
+            }
+            ],
+            "lldp-org-specific-tlv" : [
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "lldp-remote-oui-802-3" : [
+                {
+                    "data" : "00120f"
+                }
+                ],
+                "lldp-remote-subtype-mac" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "lldp-remote-subtype-mac-autonegotiation" : [
+                {
+                    "data" : "not supported, disabled (0x0)"
+                }
+                ],
+                "lldp-remote-subtype-mac-pmd" : [
+                {
+                    "data" : "6c1d"
+                }
+                ],
+                "lldp-remote-subtype-mac-mau" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "2"
+                }
+                ],
+                "lldp-remote-oui-802-3" : [
+                {
+                    "data" : "00120f"
+                }
+                ],
+                "lldp-remote-subtype-lag" : [
+                {
+                    "data" : "3"
+                }
+                ],
+                "lldp-remote-subtype-lag-status" : [
+                {
+                    "data" : "supported, disabled (0x1)"
+                }
+                ],
+                "lldp-remote-subtype-lag-portid" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "3"
+                }
+                ],
+                "lldp-remote-oui-802-3" : [
+                {
+                    "data" : "00120f"
+                }
+                ],
+                "lldp-remote-subtype-mtu" : [
+                {
+                    "data" : "4"
+                }
+                ],
+                "lldp-remote-subtype-mtu-size" : [
+                {
+                    "data" : "1514"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "4"
+                }
+                ],
+                "lldp-remote-oui-802-1" : [
+                {
+                    "data" : "0080c2"
+                }
+                ],
+                "lldp-remote-subtype-link-aggregation-8021" : [
+                {
+                    "data" : "7"
+                }
+                ],
+                "lldp-remote-subtype-link-aggregation-8021-status" : [
+                {
+                    "data" : "supported, disabled, Aggregator Port (0x1)"
+                }
+                ],
+                "lldp-remote-subtype-link-aggregation-8021-portid" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "5"
+                }
+                ],
+                "lldp-remote-oui-juniper" : [
+                {
+                    "data" : "009069"
+                }
+                ],
+                "lldp-remote-subtype-serial" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "lldp-remote-subtype-slot-serial" : [
+                {
+                    "data" : "VM6B2D801935"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "6"
+                }
+                ],
+                "lldp-remote-oui-juniper" : [
+                {
+                    "data" : "009069"
+                }
+                ],
+                "lldp-remote-subtype-cloud-connect-event" : [
+                {
+                    "data" : "12"
+                }
+                ],
+                "lldp-remote-subtype-cloud-connect-event-info" : [
+                {
+                    "data" : "Boot complete"
+                }
+                ],
+                "lldp-remote-cc-state" : [
+                {
+                    "data" : "101"
+                }
+                ],
+                "lldp-remote-cc-error-code" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        },
+        {
+            "lldp-local-interface" : [
+            {
+                "data" : "ge-0/0/1"
+            }
+            ],
+            "lldp-index" : [
+            {
+                "data" : "1"
+            }
+            ],
+            "lldp-ttl" : [
+            {
+                "data" : "120"
+            }
+            ],
+            "lldp-timemark" : [
+            {
+                "data" : "Thu Dec 24 20:40:57 2026"
+            }
+            ],
+            "lldp-age" : [
+            {
+                "data" : "13"
+            }
+            ],
+            "lldp-local-parent-interface-name" : [
+            {
+                "data" : "-"
+            }
+            ],
+            "lldp-local-port-id" : [
+            {
+                "data" : "529"
+            }
+            ],
+            "lldp-local-port-ageout-count" : [
+            {
+                "data" : "0"
+            }
+            ],
+            "lldp-remote-chassis-id" : [
+            {
+                "data" : "2c:6b:f5:05:cf:c0"
+            }
+            ],
+            "lldp-remote-chassis-id-subtype" : [
+            {
+                "data" : "Mac address"
+            }
+            ],
+            "lldp-remote-port-id-subtype" : [
+            {
+                "data" : "Locally assigned"
+            }
+            ],
+            "lldp-remote-port-id" : [
+            {
+                "data" : "529"
+            }
+            ],
+            "lldp-remote-port-description" : [
+            {
+                "data" : "to vjr1 ge-0/0/1 (RED)"
+            }
+            ],
+            "lldp-remote-system-name" : [
+            {
+                "data" : "vjr2"
+            }
+            ],
+            "lldp-system-description" : [
+            {
+                "lldp-remote-system-description" : [
+                {
+                    "data" : "Juniper Networks, Inc. vmx internet router, kernel JUNOS 26.2R1.7, Build date: 2026-06-19 19:10:22 UTC Copyright (c) 1996-2026 Juniper Networks, Inc."
+                }
+                ]
+            }
+            ],
+            "lldp-remote-system-capabilities-supported" : [
+            {
+                "data" : "Bridge Router "
+            }
+            ],
+            "lldp-remote-system-capabilities-enabled" : [
+            {
+                "data" : "Bridge Router "
+            }
+            ],
+            "lldp-remote-management-address-info" : [
+            {
+                "lldp-remote-management-address" : [
+                {
+                    "data" : "10.0.2.15"
+                }
+                ],
+                "lldp-remote-management-address-type" : [
+                {
+                    "data" : "IPv4(1)"
+                }
+                ],
+                "lldp-remote-management-address-port-id" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "lldp-remote-management-address-interface-subtype" : [
+                {
+                    "data" : "ifIndex(2)"
+                }
+                ],
+                "lldp-remote-management-addr-oid" : [
+                {
+                    "data" : "1.3.6.1.2.1.31.1.1.1.1.1."
+                }
+                ]
+            }
+            ],
+            "lldp-org-specific-tlv" : [
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "lldp-remote-oui-802-3" : [
+                {
+                    "data" : "00120f"
+                }
+                ],
+                "lldp-remote-subtype-mac" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "lldp-remote-subtype-mac-autonegotiation" : [
+                {
+                    "data" : "not supported, disabled (0x0)"
+                }
+                ],
+                "lldp-remote-subtype-mac-pmd" : [
+                {
+                    "data" : "6c1d"
+                }
+                ],
+                "lldp-remote-subtype-mac-mau" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "2"
+                }
+                ],
+                "lldp-remote-oui-802-3" : [
+                {
+                    "data" : "00120f"
+                }
+                ],
+                "lldp-remote-subtype-lag" : [
+                {
+                    "data" : "3"
+                }
+                ],
+                "lldp-remote-subtype-lag-status" : [
+                {
+                    "data" : "supported, disabled (0x1)"
+                }
+                ],
+                "lldp-remote-subtype-lag-portid" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "3"
+                }
+                ],
+                "lldp-remote-oui-802-3" : [
+                {
+                    "data" : "00120f"
+                }
+                ],
+                "lldp-remote-subtype-mtu" : [
+                {
+                    "data" : "4"
+                }
+                ],
+                "lldp-remote-subtype-mtu-size" : [
+                {
+                    "data" : "1514"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "4"
+                }
+                ],
+                "lldp-remote-oui-802-1" : [
+                {
+                    "data" : "0080c2"
+                }
+                ],
+                "lldp-remote-subtype-link-aggregation-8021" : [
+                {
+                    "data" : "7"
+                }
+                ],
+                "lldp-remote-subtype-link-aggregation-8021-status" : [
+                {
+                    "data" : "supported, disabled, Aggregator Port (0x1)"
+                }
+                ],
+                "lldp-remote-subtype-link-aggregation-8021-portid" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "5"
+                }
+                ],
+                "lldp-remote-oui-juniper" : [
+                {
+                    "data" : "009069"
+                }
+                ],
+                "lldp-remote-subtype-serial" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "lldp-remote-subtype-slot-serial" : [
+                {
+                    "data" : "VM6B2D801935"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "6"
+                }
+                ],
+                "lldp-remote-oui-juniper" : [
+                {
+                    "data" : "009069"
+                }
+                ],
+                "lldp-remote-subtype-cloud-connect-event" : [
+                {
+                    "data" : "12"
+                }
+                ],
+                "lldp-remote-subtype-cloud-connect-event-info" : [
+                {
+                    "data" : "Boot complete"
+                }
+                ],
+                "lldp-remote-cc-state" : [
+                {
+                    "data" : "101"
+                }
+                ],
+                "lldp-remote-cc-error-code" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }
+        ]
+    }
+    ]
+}

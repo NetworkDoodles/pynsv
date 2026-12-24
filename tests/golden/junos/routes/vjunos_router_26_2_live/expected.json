@@ -1,0 +1,299 @@
+{
+  "routes": {
+    "default|0.0.0.0/0": {
+      "vrf": "default",
+      "prefix": "0.0.0.0/0",
+      "protocol": "other",
+      "next_hops": [
+        {
+          "address": "10.0.2.2",
+          "interface": "fxp0.0"
+        }
+      ],
+      "preference": 12,
+      "metric": 0
+    },
+    "default|10.0.2.0/24": {
+      "vrf": "default",
+      "prefix": "10.0.2.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "fxp0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.0.2.15/32": {
+      "vrf": "default",
+      "prefix": "10.0.2.15/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "fxp0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.20.0.0/30": {
+      "vrf": "default",
+      "prefix": "10.20.0.0/30",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "ge-0/0/0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.20.0.1/32": {
+      "vrf": "default",
+      "prefix": "10.20.0.1/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "ge-0/0/0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.20.255.1/32": {
+      "vrf": "default",
+      "prefix": "10.20.255.1/32",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "lo0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.20.255.2/32": {
+      "vrf": "default",
+      "prefix": "10.20.255.2/32",
+      "protocol": "ospf",
+      "next_hops": [
+        {
+          "address": "10.20.0.2",
+          "interface": "ge-0/0/0.0"
+        }
+      ],
+      "preference": 10,
+      "metric": 1
+    },
+    "default|192.0.2.0/24": {
+      "vrf": "default",
+      "prefix": "192.0.2.0/24",
+      "protocol": "static",
+      "next_hops": [],
+      "preference": 5,
+      "metric": null
+    },
+    "default|224.0.0.5/32": {
+      "vrf": "default",
+      "prefix": "224.0.0.5/32",
+      "protocol": "ospf",
+      "next_hops": [],
+      "preference": 10,
+      "metric": 1
+    },
+    "RED|10.21.0.0/30": {
+      "vrf": "RED",
+      "prefix": "10.21.0.0/30",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "ge-0/0/1.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "RED|10.21.0.1/32": {
+      "vrf": "RED",
+      "prefix": "10.21.0.1/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "ge-0/0/1.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "RED|10.21.255.1/32": {
+      "vrf": "RED",
+      "prefix": "10.21.255.1/32",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "lo0.1"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "RED|10.99.99.0/24": {
+      "vrf": "RED",
+      "prefix": "10.99.99.0/24",
+      "protocol": "static",
+      "next_hops": [],
+      "preference": 5,
+      "metric": null
+    },
+    "RED|224.0.0.5/32": {
+      "vrf": "RED",
+      "prefix": "224.0.0.5/32",
+      "protocol": "ospf",
+      "next_hops": [],
+      "preference": 10,
+      "metric": 1
+    },
+    "default|::/0": {
+      "vrf": "default",
+      "prefix": "::/0",
+      "protocol": "other",
+      "next_hops": [
+        {
+          "address": "fe80::2",
+          "interface": "fxp0.0"
+        }
+      ],
+      "preference": 12,
+      "metric": null
+    },
+    "default|2001:db8:20::/64": {
+      "vrf": "default",
+      "prefix": "2001:db8:20::/64",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "ge-0/0/0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|2001:db8:20::1/128": {
+      "vrf": "default",
+      "prefix": "2001:db8:20::1/128",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "ge-0/0/0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|2001:db8:20:ff::1/128": {
+      "vrf": "default",
+      "prefix": "2001:db8:20:ff::1/128",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "lo0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|2001:db8:20:ff::2/128": {
+      "vrf": "default",
+      "prefix": "2001:db8:20:ff::2/128",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "2001:db8:20::2",
+          "interface": "ge-0/0/0.0"
+        }
+      ],
+      "preference": 170,
+      "metric": null
+    },
+    "default|fe80::5254:f:fc5e:100/128": {
+      "vrf": "default",
+      "prefix": "fe80::5254:f:fc5e:100/128",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "lo0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|fe80::5254:ff:fe5e:100/128": {
+      "vrf": "default",
+      "prefix": "fe80::5254:ff:fe5e:100/128",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "fxp0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|fe80::5254:ff:fe5e:101/128": {
+      "vrf": "default",
+      "prefix": "fe80::5254:ff:fe5e:101/128",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "ge-0/0/0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|fec0::/64": {
+      "vrf": "default",
+      "prefix": "fec0::/64",
+      "protocol": "other",
+      "next_hops": [
+        {
+          "address": "fe80::2",
+          "interface": "fxp0.0"
+        }
+      ],
+      "preference": 12,
+      "metric": null
+    },
+    "default|ff02::2/128": {
+      "vrf": "default",
+      "prefix": "ff02::2/128",
+      "protocol": "other",
+      "next_hops": [],
+      "preference": 0,
+      "metric": null
+    },
+    "default|ff02::5/128": {
+      "vrf": "default",
+      "prefix": "ff02::5/128",
+      "protocol": "other",
+      "next_hops": [],
+      "preference": 10,
+      "metric": 1
+    }
+  }
+}

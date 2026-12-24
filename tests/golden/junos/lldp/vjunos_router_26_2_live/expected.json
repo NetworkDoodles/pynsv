@@ -1,0 +1,20 @@
+{
+  "neighbors": {
+    "ge-0/0/0|2c:6b:f5:05:cf:c0": {
+      "local_interface": "ge-0/0/0",
+      "remote_system_name": "vjr2",
+      "remote_port_id": "528",
+      "remote_port_description": "to vjr1 ge-0/0/0",
+      "remote_chassis_id": "2c:6b:f5:05:cf:c0",
+      "management_address": "10.0.2.15"
+    },
+    "ge-0/0/1|2c:6b:f5:05:cf:c0": {
+      "local_interface": "ge-0/0/1",
+      "remote_system_name": "vjr2",
+      "remote_port_id": "529",
+      "remote_port_description": "to vjr1 ge-0/0/1 (RED)",
+      "remote_chassis_id": "2c:6b:f5:05:cf:c0",
+      "management_address": "10.0.2.15"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "neighbors": {
+    "default|10.20.255.2|ge-0/0/0.0": {
+      "vrf": "default",
+      "neighbor_id": "10.20.255.2",
+      "address": "10.20.0.2",
+      "interface": "ge-0/0/0.0",
+      "state": "full",
+      "role": null,
+      "area": null
+    },
+    "RED|10.21.255.2|ge-0/0/1.0": {
+      "vrf": "RED",
+      "neighbor_id": "10.21.255.2",
+      "address": "10.21.0.2",
+      "interface": "ge-0/0/1.0",
+      "state": "full",
+      "role": null,
+      "area": null
+    }
+  }
+}

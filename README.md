@@ -11,7 +11,8 @@ short function you can read and fix.
 > images, with live BGP, OSPF and LLDP, and their test cases include output
 > captured from them: IOS-XE (Catalyst 9300, Catalyst 9800, 2960X on IOS 15.2,
 > IOSv, IOL), NX-OS (Nexus 9000v 9.3), EOS (cEOS 4.37) and Junos (Junos OS
-> Evolved 26.2 on vJunosEvolved). Classic Junos has not been tested.
+> Evolved 26.2 on vJunosEvolved, Junos 26.2 on vJunos-router). SRX and EX have
+> not been tested.
 
 ## What it reads
 
