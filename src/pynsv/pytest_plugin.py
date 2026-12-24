@@ -52,7 +52,8 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         return
     skip = pytest.mark.skip(reason="live test: needs --testbed and no --replay")
     for item in items:
-        if "live" in item.keywords:
+        # Not `"live" in item.keywords`: that also matches a folder or file named "live".
+        if item.get_closest_marker("live"):
             item.add_marker(skip)
 
 

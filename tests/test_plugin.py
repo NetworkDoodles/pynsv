@@ -50,3 +50,12 @@ def test_a_bad_testbed_is_a_usage_error(project):
     result = project.runpytest("--testbed", "missing.yaml")
     assert result.ret == pytest.ExitCode.USAGE_ERROR
     result.stderr.fnmatch_lines(["*testbed file not found*"])
+
+
+def test_a_folder_named_live_does_not_make_its_tests_live(project):
+    folder = project.mkdir("live")
+    shutil.copy(project.path / "test_change.py", folder / "test_change.py")
+    shutil.copy(project.path / "baseline.json", folder / "baseline.json")
+    result = project.runpytest("live", "--testbed", "testbed.yaml",
+                               "--replay", "recordings/before")
+    result.assert_outcomes(passed=4)
