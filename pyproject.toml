@@ -4,13 +4,31 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pynsv"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Multi-vendor network state testing: collect, normalize, snapshot and diff, driven from pytest"
 readme = "README.md"
 license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
+authors = [{ name = "David Henderson", email = "dhenderson@networkdoodles.com" }]
+keywords = ["network", "testing", "pytest", "network automation", "cisco", "arista", "juniper"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Pytest",
+    "Intended Audience :: System Administrators",
+    "Intended Audience :: Telecommunications Industry",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: System :: Networking",
+    "Topic :: Software Development :: Testing",
+]
 dependencies = [
     "pydantic>=2.7,<3",
+    # pyNSV is a pytest plugin, and the CLI shares the plugin's transport setup.
+    "pytest>=8",
     "PyYAML>=6",
     # Two major bumps in six months moved field names; bump deliberately.
     "ntc-templates>=9.4,<10",
@@ -20,6 +38,11 @@ dependencies = [
 ssh = ["scrapli>=2026.10"]
 # Genie's open parser library, plus two packages its modules import but don't declare.
 genie = ["genie.libs.parser>=26.11", "packaging", "netaddr"]
+
+[project.urls]
+Documentation = "https://pynsv.readthedocs.io"
+Source = "https://gitlab.com/networkdoodles/pynsv"
+Issues = "https://gitlab.com/networkdoodles/pynsv/-/issues"
 
 [project.scripts]
 pynsv = "pynsv.cli:main"

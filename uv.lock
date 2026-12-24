@@ -251,11 +251,12 @@ wheels = [
 
 [[package]]
 name = "pynsv"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "ntc-templates" },
     { name = "pydantic" },
+    { name = "pytest" },
     { name = "pyyaml" },
 ]
 
@@ -283,6 +284,7 @@ requires-dist = [
     { name = "ntc-templates", specifier = ">=9.4,<10" },
     { name = "packaging", marker = "extra == 'genie'" },
     { name = "pydantic", specifier = ">=2.7,<3" },
+    { name = "pytest", specifier = ">=8" },
     { name = "pyyaml", specifier = ">=6" },
     { name = "scrapli", marker = "extra == 'ssh'", specifier = ">=2026.10" },
 ]
