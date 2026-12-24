@@ -25,7 +25,9 @@ short function you can read and fix.
 
 IOS-XE text is parsed with [ntc-templates](https://github.com/networktocode/ntc-templates).
 The others use the device's own JSON. `pynsv collectors` lists the exact
-command each one sends. [docs/models.md](docs/models.md) describes every field.
+command each one sends. [docs/models.md](docs/models.md) describes every field, and
+[docs/platforms.md](docs/platforms.md) lists what each platform was tested on
+and what it can't report.
 
 pyNSV only reads. It refuses to send anything that isn't a single `show`
 command, and it never enters config mode.

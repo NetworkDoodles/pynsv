@@ -9,8 +9,8 @@
       "speed_mbps": 400000,
       "mac_address": "86:1c:7c:74:ff:ff",
       "ipv4": [],
-      "in_errors": null,
-      "out_errors": null
+      "in_errors": 0,
+      "out_errors": 0
     },
     "et-0/0/0.0": {
       "name": "et-0/0/0.0",
@@ -35,8 +35,8 @@
       "speed_mbps": 400000,
       "mac_address": "86:1c:7c:75:00:09",
       "ipv4": [],
-      "in_errors": null,
-      "out_errors": null
+      "in_errors": 0,
+      "out_errors": 0
     },
     "et-0/0/1.0": {
       "name": "et-0/0/1.0",
@@ -61,8 +61,8 @@
       "speed_mbps": 100000,
       "mac_address": "86:1c:7c:75:00:31",
       "ipv4": [],
-      "in_errors": null,
-      "out_errors": null
+      "in_errors": 0,
+      "out_errors": 0
     },
     "et-0/0/5.16386": {
       "name": "et-0/0/5.16386",
@@ -85,8 +85,8 @@
       "speed_mbps": 1000,
       "mac_address": "0c:00:29:82:a7:00",
       "ipv4": [],
-      "in_errors": null,
-      "out_errors": null
+      "in_errors": 0,
+      "out_errors": 0
     },
     "re0:mgmt-0.0": {
       "name": "re0:mgmt-0.0",
@@ -111,8 +111,8 @@
       "speed_mbps": null,
       "mac_address": null,
       "ipv4": [],
-      "in_errors": null,
-      "out_errors": null
+      "in_errors": 0,
+      "out_errors": 0
     },
     "lo0.0": {
       "name": "lo0.0",

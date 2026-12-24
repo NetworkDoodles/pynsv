@@ -1,7 +1,9 @@
 {
     "lldp-neighbors-information" : [
     {
-        "attributes" : {"junos:style" : "brief"},
+        "attributes" : {"xmlns" : "http://xml.juniper.net/junos/26.2R0/lldp-mtx",
+                        "junos:style" : "detail"
+                       },
         "lldp-neighbor-information" : [
         {
             "lldp-local-interface" : [
@@ -9,14 +11,39 @@
                 "data" : "et-0/0/0"
             }
             ],
-            "lldp-local-port-id" : [
+            "lldp-index" : [
             {
-                "data" : "et-0/0/0"
+                "data" : "2"
+            }
+            ],
+            "lldp-ttl" : [
+            {
+                "data" : "120"
+            }
+            ],
+            "lldp-timemark" : [
+            {
+                "data" : "Thu Dec 24 03:50:56 2026"
+            }
+            ],
+            "lldp-age" : [
+            {
+                "data" : "8"
             }
             ],
             "lldp-local-parent-interface-name" : [
             {
                 "data" : "-"
+            }
+            ],
+            "lldp-local-port-id" : [
+            {
+                "data" : "525"
+            }
+            ],
+            "lldp-local-port-ageout-count" : [
+            {
+                "data" : "0"
             }
             ],
             "lldp-remote-chassis-id" : [
@@ -27,6 +54,16 @@
             "lldp-remote-chassis-id-subtype" : [
             {
                 "data" : "Mac address"
+            }
+            ],
+            "lldp-remote-port-id-subtype" : [
+            {
+                "data" : "Interface name"
+            }
+            ],
+            "lldp-remote-port-id" : [
+            {
+                "data" : "Ethernet1"
             }
             ],
             "lldp-remote-port-description" : [
@@ -38,6 +75,148 @@
             {
                 "data" : "ceos2"
             }
+            ],
+            "lldp-system-description" : [
+            {
+                "lldp-remote-system-description" : [
+                {
+                    "data" : "Arista Networks EOS version 4.37.0F-51574443.4370F.1 (engineering build) running on an Arista cEOSLab"
+                }
+                ]
+            }
+            ],
+            "lldp-remote-system-capabilities-supported" : [
+            {
+                "data" : "Bridge Router "
+            }
+            ],
+            "lldp-remote-system-capabilities-enabled" : [
+            {
+                "data" : "Bridge Router "
+            }
+            ],
+            "lldp-remote-management-address-info" : [
+            {
+                "lldp-remote-management-address" : [
+                {
+                    "data" : "10.255.1.2"
+                }
+                ],
+                "lldp-remote-management-address-type" : [
+                {
+                    "data" : "IPv4(1)"
+                }
+                ],
+                "lldp-remote-management-address-port-id" : [
+                {
+                    "data" : "5000000"
+                }
+                ],
+                "lldp-remote-management-address-interface-subtype" : [
+                {
+                    "data" : "ifIndex(2)"
+                }
+                ],
+                "lldp-remote-management-addr-oid" : [
+                {
+                }
+                ]
+            }
+            ],
+            "lldp-org-specific-tlv" : [
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "lldp-remote-oui-802-1" : [
+                {
+                    "data" : "0080c2"
+                }
+                ],
+                "lldp-remote-subtype-port-vid" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "lldp-remote-subtype-vlan-id" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "2"
+                }
+                ],
+                "lldp-remote-oui-802-3" : [
+                {
+                    "data" : "00120f"
+                }
+                ],
+                "lldp-remote-subtype-lag" : [
+                {
+                    "data" : "3"
+                }
+                ],
+                "lldp-remote-subtype-lag-status" : [
+                {
+                    "data" : "supported, disabled (0x1)"
+                }
+                ],
+                "lldp-remote-subtype-lag-portid" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "3"
+                }
+                ],
+                "lldp-remote-oui-802-3" : [
+                {
+                    "data" : "00120f"
+                }
+                ],
+                "lldp-remote-subtype-mtu" : [
+                {
+                    "data" : "4"
+                }
+                ],
+                "lldp-remote-subtype-mtu-size" : [
+                {
+                    "data" : "9236"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "4"
+                }
+                ],
+                "lldp-remote-oui-tia" : [
+                {
+                    "data" : "0012bb"
+                }
+                ],
+                "lldp-remote-subtype" : [
+                {
+                    "data" : "(8)"
+                }
+                ],
+                "lldp-remote-value" : [
+                {
+                    "data" : "3533323839464238373739423041303337433346364433333332343045304432"
+                }
+                ]
+            }
             ]
         },
         {
@@ -46,14 +225,39 @@
                 "data" : "et-0/0/1"
             }
             ],
-            "lldp-local-port-id" : [
+            "lldp-index" : [
             {
-                "data" : "et-0/0/1"
+                "data" : "1"
+            }
+            ],
+            "lldp-ttl" : [
+            {
+                "data" : "120"
+            }
+            ],
+            "lldp-timemark" : [
+            {
+                "data" : "Thu Dec 24 03:50:56 2026"
+            }
+            ],
+            "lldp-age" : [
+            {
+                "data" : "8"
             }
             ],
             "lldp-local-parent-interface-name" : [
             {
                 "data" : "-"
+            }
+            ],
+            "lldp-local-port-id" : [
+            {
+                "data" : "527"
+            }
+            ],
+            "lldp-local-port-ageout-count" : [
+            {
+                "data" : "0"
             }
             ],
             "lldp-remote-chassis-id" : [
@@ -66,6 +270,16 @@
                 "data" : "Mac address"
             }
             ],
+            "lldp-remote-port-id-subtype" : [
+            {
+                "data" : "Interface name"
+            }
+            ],
+            "lldp-remote-port-id" : [
+            {
+                "data" : "Ethernet2"
+            }
+            ],
             "lldp-remote-port-description" : [
             {
                 "data" : "to vj1 ge-0/0/1 RED"
@@ -74,6 +288,148 @@
             "lldp-remote-system-name" : [
             {
                 "data" : "ceos2"
+            }
+            ],
+            "lldp-system-description" : [
+            {
+                "lldp-remote-system-description" : [
+                {
+                    "data" : "Arista Networks EOS version 4.37.0F-51574443.4370F.1 (engineering build) running on an Arista cEOSLab"
+                }
+                ]
+            }
+            ],
+            "lldp-remote-system-capabilities-supported" : [
+            {
+                "data" : "Bridge Router "
+            }
+            ],
+            "lldp-remote-system-capabilities-enabled" : [
+            {
+                "data" : "Bridge Router "
+            }
+            ],
+            "lldp-remote-management-address-info" : [
+            {
+                "lldp-remote-management-address" : [
+                {
+                    "data" : "10.255.1.2"
+                }
+                ],
+                "lldp-remote-management-address-type" : [
+                {
+                    "data" : "IPv4(1)"
+                }
+                ],
+                "lldp-remote-management-address-port-id" : [
+                {
+                    "data" : "5000000"
+                }
+                ],
+                "lldp-remote-management-address-interface-subtype" : [
+                {
+                    "data" : "ifIndex(2)"
+                }
+                ],
+                "lldp-remote-management-addr-oid" : [
+                {
+                }
+                ]
+            }
+            ],
+            "lldp-org-specific-tlv" : [
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "lldp-remote-oui-802-1" : [
+                {
+                    "data" : "0080c2"
+                }
+                ],
+                "lldp-remote-subtype-port-vid" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "lldp-remote-subtype-vlan-id" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "2"
+                }
+                ],
+                "lldp-remote-oui-802-3" : [
+                {
+                    "data" : "00120f"
+                }
+                ],
+                "lldp-remote-subtype-lag" : [
+                {
+                    "data" : "3"
+                }
+                ],
+                "lldp-remote-subtype-lag-status" : [
+                {
+                    "data" : "supported, disabled (0x1)"
+                }
+                ],
+                "lldp-remote-subtype-lag-portid" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "3"
+                }
+                ],
+                "lldp-remote-oui-802-3" : [
+                {
+                    "data" : "00120f"
+                }
+                ],
+                "lldp-remote-subtype-mtu" : [
+                {
+                    "data" : "4"
+                }
+                ],
+                "lldp-remote-subtype-mtu-size" : [
+                {
+                    "data" : "9236"
+                }
+                ]
+            },
+            {
+                "lldp-remote-index" : [
+                {
+                    "data" : "4"
+                }
+                ],
+                "lldp-remote-oui-tia" : [
+                {
+                    "data" : "0012bb"
+                }
+                ],
+                "lldp-remote-subtype" : [
+                {
+                    "data" : "(8)"
+                }
+                ],
+                "lldp-remote-value" : [
+                {
+                    "data" : "3533323839464238373739423041303337433346364433333332343045304432"
+                }
+                ]
             }
             ]
         }

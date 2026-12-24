@@ -35,6 +35,11 @@
        "data": "525"
       }
      ],
+     "generation": [
+      {
+       "data": "635655161107"
+      }
+     ],
      "description": [
       {
        "data": "to ceos2 eth1"
@@ -154,6 +159,46 @@
        ]
       }
      ],
+     "up-hold-time": [
+      {
+       "data": "0"
+      }
+     ],
+     "down-hold-time": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-half-life": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-max-suppress": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-reuse-level": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-suppress-level": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-suppress-state": [
+      {
+       "data": "unsuppressed"
+      }
+     ],
+     "time-to-reuse": [
+      {
+       "data": "0"
+      }
+     ],
      "current-physical-address": [
       {
        "data": "86:1c:7c:74:ff:ff"
@@ -166,35 +211,364 @@
      ],
      "interface-flapped": [
       {
-       "data": "2026-12-24 03:29:50 UTC (00:01:29 ago)",
+       "data": "2026-12-24 03:29:50 UTC (00:21:11 ago)",
        "attributes": {
-        "junos:seconds": "89"
+        "junos:seconds": "1271"
        }
+      }
+     ],
+     "statistics-cleared": [
+      {
+       "data": "Never"
       }
      ],
      "traffic-statistics": [
       {
        "attributes": {
-        "junos:style": "brief"
+        "junos:style": "verbose"
        },
-       "input-bps": [
+       "input-bytes": [
         {
-         "data": "264"
+         "data": "42781"
         }
        ],
-       "input-pps": [
+       "input-bps": [
         {
-         "data": "1"
+         "data": "0"
+        }
+       ],
+       "output-bytes": [
+        {
+         "data": "41207"
         }
        ],
        "output-bps": [
         {
-         "data": "312"
+         "data": "0"
+        }
+       ],
+       "input-packets": [
+        {
+         "data": "410"
+        }
+       ],
+       "input-pps": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-packets": [
+        {
+         "data": "307"
         }
        ],
        "output-pps": [
         {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "input-error-list": [
+      {
+       "input-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-drops": [
+        {
+         "data": "0"
+        }
+       ],
+       "framing-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-runts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-discards": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-l3-incompletes": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-l2-channel-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-l2-mismatch-timeouts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-fifo-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-resource-errors": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "output-error-list": [
+      {
+       "carrier-transitions": [
+        {
          "data": "1"
+        }
+       ],
+       "output-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-drops": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-collisions": [
+        {
+         "data": "0"
+        }
+       ],
+       "aged-packets": [
+        {
+         "data": "0"
+        }
+       ],
+       "hs-link-crc-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-fifo-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "mtu-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-resource-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "ecn-marked-packets": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "queue-counters": [
+      {
+       "attributes": {
+        "junos:style": "brief"
+       },
+       "interface-cos-short-summary": [
+        {
+         "intf-cos-forwarding-classes-supported": [
+          {
+           "data": "16"
+          }
+         ],
+         "intf-cos-forwarding-classes-in-use": [
+          {
+           "data": "4"
+          }
+         ],
+         "intf-cos-queue-type": [
+          {
+           "data": "Egress queues"
+          }
+         ],
+         "intf-cos-num-queues-supported": [
+          {
+           "data": "8"
+          }
+         ],
+         "intf-cos-num-queues-in-use": [
+          {
+           "data": "4"
+          }
+         ]
+        }
+       ],
+       "queue": [
+        {
+         "queue-number": [
+          {
+           "data": "0"
+          }
+         ],
+         "forwarding-class-name": [
+          {
+           "data": "best-effort"
+          }
+         ],
+         "queue-counters-queued-packets": [
+          {
+           "data": "2"
+          }
+         ],
+         "queue-counters-trans-packets": [
+          {
+           "data": "2"
+          }
+         ],
+         "queue-counters-total-drop-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        },
+        {
+         "queue-number": [
+          {
+           "data": "1"
+          }
+         ],
+         "forwarding-class-name": [
+          {
+           "data": "expedited-forwarding"
+          }
+         ],
+         "queue-counters-queued-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-trans-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-total-drop-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        },
+        {
+         "queue-number": [
+          {
+           "data": "2"
+          }
+         ],
+         "forwarding-class-name": [
+          {
+           "data": "assured-forwarding"
+          }
+         ],
+         "queue-counters-queued-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-trans-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-total-drop-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        },
+        {
+         "queue-number": [
+          {
+           "data": "3"
+          }
+         ],
+         "forwarding-class-name": [
+          {
+           "data": "network-control"
+          }
+         ],
+         "queue-counters-queued-packets": [
+          {
+           "data": "305"
+          }
+         ],
+         "queue-counters-trans-packets": [
+          {
+           "data": "305"
+          }
+         ],
+         "queue-counters-total-drop-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "queue-num-forwarding-class-name-map": [
+      {
+       "queue-number": [
+        {
+         "data": "0"
+        }
+       ],
+       "forwarding-class-name": [
+        {
+         "data": "best-effort"
+        }
+       ]
+      },
+      {
+       "queue-number": [
+        {
+         "data": "1"
+        }
+       ],
+       "forwarding-class-name": [
+        {
+         "data": "expedited-forwarding"
+        }
+       ]
+      },
+      {
+       "queue-number": [
+        {
+         "data": "2"
+        }
+       ],
+       "forwarding-class-name": [
+        {
+         "data": "assured-forwarding"
+        }
+       ]
+      },
+      {
+       "queue-number": [
+        {
+         "data": "3"
+        }
+       ],
+       "forwarding-class-name": [
+        {
+         "data": "network-control"
         }
        ]
       }
@@ -246,6 +620,341 @@
        ]
       }
      ],
+     "ethernet-mac-statistics": [
+      {
+       "attributes": {
+        "junos:style": "verbose"
+       },
+       "input-bytes": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-bytes": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-packets": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-packets": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-unicasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-unicasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-broadcasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-broadcasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-multicasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-multicasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-crc-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-crc-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-fifo-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-fifo-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-mac-control-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-mac-control-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-mac-pause-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-mac-pause-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-oversized-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-jabber-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-fragment-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-vlan-tagged-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-code-violations": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-total-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-total-errors": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "ethernet-filter-statistics": [
+      {
+       "attributes": {
+        "junos:style": "verbose"
+       },
+       "input-packets": [
+        {
+         "data": "410"
+        }
+       ],
+       "input-reject-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-reject-destination-address-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-reject-source-address-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-packets": [
+        {
+         "data": "307"
+        }
+       ],
+       "output-packet-pad-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-packet-error-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "cam-destination-filter-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "cam-source-filter-count": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "pfe-information": [
+      {}
+     ],
+     "cos-header": [
+      {
+       "data": [
+        null
+       ]
+      }
+     ],
+     "cos-information": [
+      {
+       "cos-stream-information": [
+        {
+         "cos-direction": [
+          {
+           "data": "Output"
+          }
+         ],
+         "cos-queue-configuration": [
+          {
+           "cos-queue-number": [
+            {
+             "data": "0"
+            }
+           ],
+           "cos-queue-forwarding-class": [
+            {
+             "data": "best-effort"
+            }
+           ],
+           "cos-queue-bandwidth-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-bandwidth-bps-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-bandwidth": [
+            {
+             "data": "95"
+            }
+           ],
+           "cos-queue-bandwidth-bps": [
+            {
+             "data": "380000000000"
+            }
+           ],
+           "cos-queue-buffer-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-buffer": [
+            {
+             "data": "95"
+            }
+           ],
+           "cos-queue-buffer-bytes": [
+            {
+             "data": "0"
+            }
+           ],
+           "cos-queue-priority": [
+            {
+             "data": "low"
+            }
+           ],
+           "cos-queue-limit": [
+            {
+             "data": "none"
+            }
+           ]
+          },
+          {
+           "cos-queue-number": [
+            {
+             "data": "3"
+            }
+           ],
+           "cos-queue-forwarding-class": [
+            {
+             "data": "network-control"
+            }
+           ],
+           "cos-queue-bandwidth-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-bandwidth-bps-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-bandwidth": [
+            {
+             "data": "5"
+            }
+           ],
+           "cos-queue-bandwidth-bps": [
+            {
+             "data": "20000000000"
+            }
+           ],
+           "cos-queue-buffer-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-buffer": [
+            {
+             "data": "5"
+            }
+           ],
+           "cos-queue-buffer-bytes": [
+            {
+             "data": "0"
+            }
+           ],
+           "cos-queue-priority": [
+            {
+             "data": "low"
+            }
+           ],
+           "cos-queue-limit": [
+            {
+             "data": "none"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
      "ethernet-prbs-mode": [
       {
        "attributes": {
@@ -289,6 +998,11 @@
          "data": "526"
         }
        ],
+       "generation": [
+        {
+         "data": "635655161111"
+        }
+       ],
        "if-config-flags": [
         {
          "iff-snmp-traps": [
@@ -326,22 +1040,106 @@
          ]
         }
        ],
+       "policer-overhead": [
+        {}
+       ],
        "traffic-statistics": [
         {
          "attributes": {
-          "junos:style": "brief"
+          "junos:style": "verbose"
          },
+         "input-bytes": [
+          {
+           "data": "26659"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "38484"
+          }
+         ],
          "input-packets": [
           {
-           "data": "43"
+           "data": "291"
           }
          ],
          "output-packets": [
           {
-           "data": "41"
+           "data": "308"
           }
          ]
         }
+       ],
+       "local-traffic-statistics": [
+        {
+         "input-bytes": [
+          {
+           "data": "27281"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "38555"
+          }
+         ],
+         "input-packets": [
+          {
+           "data": "291"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "309"
+          }
+         ]
+        }
+       ],
+       "transit-traffic-statistics": [
+        {
+         "input-bytes": [
+          {
+           "data": "0"
+          }
+         ],
+         "input-bps": [
+          {
+           "data": "408"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-bps": [
+          {
+           "data": "0"
+          }
+         ],
+         "input-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "input-pps": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-pps": [
+          {
+           "data": "0"
+          }
+         ]
+        }
+       ],
+       "filter-information": [
+        {}
        ],
        "address-family": [
         {
@@ -385,6 +1183,16 @@
            "data": "1500"
           }
          ],
+         "generation": [
+          {
+           "data": "635655161113"
+          }
+         ],
+         "route-table": [
+          {
+           "data": "0"
+          }
+         ],
          "address-family-flags": [
           {
            "ifff-sendbcast-pkt-to-re": [
@@ -395,6 +1203,12 @@
             }
            ]
           }
+         ],
+         "filter-information": [
+          {}
+         ],
+         "policer-information": [
+          {}
          ],
          "interface-address": [
           {
@@ -416,19 +1230,24 @@
              ]
             }
            ],
-           "ifa-local": [
-            {
-             "data": "10.2.12.1"
-            }
-           ],
            "ifa-destination": [
             {
              "data": "10.2.12.0/30"
             }
            ],
+           "ifa-local": [
+            {
+             "data": "10.2.12.1"
+            }
+           ],
            "ifa-broadcast": [
             {
              "data": "10.2.12.3"
+            }
+           ],
+           "generation": [
+            {
+             "data": "635655161118"
             }
            ]
           }
@@ -445,6 +1264,16 @@
            "data": "Unlimited"
           }
          ],
+         "generation": [
+          {
+           "data": "635655161117"
+          }
+         ],
+         "route-table": [
+          {
+           "data": "0"
+          }
+         ],
          "address-family-flags": [
           {
            "ifff-is-primary": [
@@ -455,6 +1284,9 @@
             }
            ]
           }
+         ],
+         "filter-information": [
+          {}
          ]
         }
        ]
@@ -488,6 +1320,11 @@
      "snmp-index": [
       {
        "data": "527"
+      }
+     ],
+     "generation": [
+      {
+       "data": "635655161108"
       }
      ],
      "description": [
@@ -609,6 +1446,46 @@
        ]
       }
      ],
+     "up-hold-time": [
+      {
+       "data": "0"
+      }
+     ],
+     "down-hold-time": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-half-life": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-max-suppress": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-reuse-level": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-suppress-level": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-suppress-state": [
+      {
+       "data": "unsuppressed"
+      }
+     ],
+     "time-to-reuse": [
+      {
+       "data": "0"
+      }
+     ],
      "current-physical-address": [
       {
        "data": "86:1c:7c:75:00:09"
@@ -621,20 +1498,45 @@
      ],
      "interface-flapped": [
       {
-       "data": "2026-12-24 03:29:50 UTC (00:01:29 ago)",
+       "data": "2026-12-24 03:29:50 UTC (00:21:11 ago)",
        "attributes": {
-        "junos:seconds": "89"
+        "junos:seconds": "1271"
        }
+      }
+     ],
+     "statistics-cleared": [
+      {
+       "data": "Never"
       }
      ],
      "traffic-statistics": [
       {
        "attributes": {
-        "junos:style": "brief"
+        "junos:style": "verbose"
        },
+       "input-bytes": [
+        {
+         "data": "37044"
+        }
+       ],
        "input-bps": [
         {
          "data": "112"
+        }
+       ],
+       "output-bytes": [
+        {
+         "data": "41484"
+        }
+       ],
+       "output-bps": [
+        {
+         "data": "128"
+        }
+       ],
+       "input-packets": [
+        {
+         "data": "342"
         }
        ],
        "input-pps": [
@@ -642,14 +1544,318 @@
          "data": "0"
         }
        ],
-       "output-bps": [
+       "output-packets": [
         {
-         "data": "144"
+         "data": "312"
         }
        ],
        "output-pps": [
         {
          "data": "0"
+        }
+       ]
+      }
+     ],
+     "input-error-list": [
+      {
+       "input-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-drops": [
+        {
+         "data": "0"
+        }
+       ],
+       "framing-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-runts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-discards": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-l3-incompletes": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-l2-channel-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-l2-mismatch-timeouts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-fifo-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-resource-errors": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "output-error-list": [
+      {
+       "carrier-transitions": [
+        {
+         "data": "1"
+        }
+       ],
+       "output-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-drops": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-collisions": [
+        {
+         "data": "0"
+        }
+       ],
+       "aged-packets": [
+        {
+         "data": "0"
+        }
+       ],
+       "hs-link-crc-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-fifo-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "mtu-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-resource-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "ecn-marked-packets": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "queue-counters": [
+      {
+       "attributes": {
+        "junos:style": "brief"
+       },
+       "interface-cos-short-summary": [
+        {
+         "intf-cos-forwarding-classes-supported": [
+          {
+           "data": "16"
+          }
+         ],
+         "intf-cos-forwarding-classes-in-use": [
+          {
+           "data": "4"
+          }
+         ],
+         "intf-cos-queue-type": [
+          {
+           "data": "Egress queues"
+          }
+         ],
+         "intf-cos-num-queues-supported": [
+          {
+           "data": "8"
+          }
+         ],
+         "intf-cos-num-queues-in-use": [
+          {
+           "data": "4"
+          }
+         ]
+        }
+       ],
+       "queue": [
+        {
+         "queue-number": [
+          {
+           "data": "0"
+          }
+         ],
+         "forwarding-class-name": [
+          {
+           "data": "best-effort"
+          }
+         ],
+         "queue-counters-queued-packets": [
+          {
+           "data": "3"
+          }
+         ],
+         "queue-counters-trans-packets": [
+          {
+           "data": "3"
+          }
+         ],
+         "queue-counters-total-drop-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        },
+        {
+         "queue-number": [
+          {
+           "data": "1"
+          }
+         ],
+         "forwarding-class-name": [
+          {
+           "data": "expedited-forwarding"
+          }
+         ],
+         "queue-counters-queued-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-trans-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-total-drop-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        },
+        {
+         "queue-number": [
+          {
+           "data": "2"
+          }
+         ],
+         "forwarding-class-name": [
+          {
+           "data": "assured-forwarding"
+          }
+         ],
+         "queue-counters-queued-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-trans-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-total-drop-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        },
+        {
+         "queue-number": [
+          {
+           "data": "3"
+          }
+         ],
+         "forwarding-class-name": [
+          {
+           "data": "network-control"
+          }
+         ],
+         "queue-counters-queued-packets": [
+          {
+           "data": "308"
+          }
+         ],
+         "queue-counters-trans-packets": [
+          {
+           "data": "308"
+          }
+         ],
+         "queue-counters-total-drop-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "queue-num-forwarding-class-name-map": [
+      {
+       "queue-number": [
+        {
+         "data": "0"
+        }
+       ],
+       "forwarding-class-name": [
+        {
+         "data": "best-effort"
+        }
+       ]
+      },
+      {
+       "queue-number": [
+        {
+         "data": "1"
+        }
+       ],
+       "forwarding-class-name": [
+        {
+         "data": "expedited-forwarding"
+        }
+       ]
+      },
+      {
+       "queue-number": [
+        {
+         "data": "2"
+        }
+       ],
+       "forwarding-class-name": [
+        {
+         "data": "assured-forwarding"
+        }
+       ]
+      },
+      {
+       "queue-number": [
+        {
+         "data": "3"
+        }
+       ],
+       "forwarding-class-name": [
+        {
+         "data": "network-control"
         }
        ]
       }
@@ -701,6 +1907,341 @@
        ]
       }
      ],
+     "ethernet-mac-statistics": [
+      {
+       "attributes": {
+        "junos:style": "verbose"
+       },
+       "input-bytes": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-bytes": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-packets": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-packets": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-unicasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-unicasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-broadcasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-broadcasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-multicasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-multicasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-crc-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-crc-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-fifo-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-fifo-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-mac-control-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-mac-control-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-mac-pause-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-mac-pause-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-oversized-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-jabber-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-fragment-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-vlan-tagged-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-code-violations": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-total-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-total-errors": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "ethernet-filter-statistics": [
+      {
+       "attributes": {
+        "junos:style": "verbose"
+       },
+       "input-packets": [
+        {
+         "data": "342"
+        }
+       ],
+       "input-reject-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-reject-destination-address-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-reject-source-address-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-packets": [
+        {
+         "data": "312"
+        }
+       ],
+       "output-packet-pad-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-packet-error-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "cam-destination-filter-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "cam-source-filter-count": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "pfe-information": [
+      {}
+     ],
+     "cos-header": [
+      {
+       "data": [
+        null
+       ]
+      }
+     ],
+     "cos-information": [
+      {
+       "cos-stream-information": [
+        {
+         "cos-direction": [
+          {
+           "data": "Output"
+          }
+         ],
+         "cos-queue-configuration": [
+          {
+           "cos-queue-number": [
+            {
+             "data": "0"
+            }
+           ],
+           "cos-queue-forwarding-class": [
+            {
+             "data": "best-effort"
+            }
+           ],
+           "cos-queue-bandwidth-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-bandwidth-bps-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-bandwidth": [
+            {
+             "data": "95"
+            }
+           ],
+           "cos-queue-bandwidth-bps": [
+            {
+             "data": "380000000000"
+            }
+           ],
+           "cos-queue-buffer-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-buffer": [
+            {
+             "data": "95"
+            }
+           ],
+           "cos-queue-buffer-bytes": [
+            {
+             "data": "0"
+            }
+           ],
+           "cos-queue-priority": [
+            {
+             "data": "low"
+            }
+           ],
+           "cos-queue-limit": [
+            {
+             "data": "none"
+            }
+           ]
+          },
+          {
+           "cos-queue-number": [
+            {
+             "data": "3"
+            }
+           ],
+           "cos-queue-forwarding-class": [
+            {
+             "data": "network-control"
+            }
+           ],
+           "cos-queue-bandwidth-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-bandwidth-bps-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-bandwidth": [
+            {
+             "data": "5"
+            }
+           ],
+           "cos-queue-bandwidth-bps": [
+            {
+             "data": "20000000000"
+            }
+           ],
+           "cos-queue-buffer-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-buffer": [
+            {
+             "data": "5"
+            }
+           ],
+           "cos-queue-buffer-bytes": [
+            {
+             "data": "0"
+            }
+           ],
+           "cos-queue-priority": [
+            {
+             "data": "low"
+            }
+           ],
+           "cos-queue-limit": [
+            {
+             "data": "none"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
      "ethernet-prbs-mode": [
       {
        "attributes": {
@@ -744,6 +2285,11 @@
          "data": "529"
         }
        ],
+       "generation": [
+        {
+         "data": "635655161112"
+        }
+       ],
        "if-config-flags": [
         {
          "iff-snmp-traps": [
@@ -781,22 +2327,106 @@
          ]
         }
        ],
+       "policer-overhead": [
+        {}
+       ],
        "traffic-statistics": [
         {
          "attributes": {
-          "junos:style": "brief"
+          "junos:style": "verbose"
          },
+         "input-bytes": [
+          {
+           "data": "26625"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "38601"
+          }
+         ],
          "input-packets": [
           {
-           "data": "36"
+           "data": "287"
           }
          ],
          "output-packets": [
           {
-           "data": "41"
+           "data": "312"
           }
          ]
         }
+       ],
+       "local-traffic-statistics": [
+        {
+         "input-bytes": [
+          {
+           "data": "27277"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "38601"
+          }
+         ],
+         "input-packets": [
+          {
+           "data": "287"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "312"
+          }
+         ]
+        }
+       ],
+       "transit-traffic-statistics": [
+        {
+         "input-bytes": [
+          {
+           "data": "0"
+          }
+         ],
+         "input-bps": [
+          {
+           "data": "320"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-bps": [
+          {
+           "data": "0"
+          }
+         ],
+         "input-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "input-pps": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-pps": [
+          {
+           "data": "0"
+          }
+         ]
+        }
+       ],
+       "filter-information": [
+        {}
        ],
        "address-family": [
         {
@@ -840,6 +2470,16 @@
            "data": "1500"
           }
          ],
+         "generation": [
+          {
+           "data": "635655161115"
+          }
+         ],
+         "route-table": [
+          {
+           "data": "53"
+          }
+         ],
          "address-family-flags": [
           {
            "ifff-sendbcast-pkt-to-re": [
@@ -857,6 +2497,12 @@
             }
            ]
           }
+         ],
+         "filter-information": [
+          {}
+         ],
+         "policer-information": [
+          {}
          ],
          "interface-address": [
           {
@@ -878,19 +2524,24 @@
              ]
             }
            ],
-           "ifa-local": [
-            {
-             "data": "10.2.21.1"
-            }
-           ],
            "ifa-destination": [
             {
              "data": "10.2.21.0/30"
             }
            ],
+           "ifa-local": [
+            {
+             "data": "10.2.21.1"
+            }
+           ],
            "ifa-broadcast": [
             {
              "data": "10.2.21.3"
+            }
+           ],
+           "generation": [
+            {
+             "data": "635655161128"
             }
            ]
           }
@@ -907,6 +2558,16 @@
            "data": "Unlimited"
           }
          ],
+         "generation": [
+          {
+           "data": "635655161127"
+          }
+         ],
+         "route-table": [
+          {
+           "data": "0"
+          }
+         ],
          "address-family-flags": [
           {
            "ifff-none": [
@@ -917,6 +2578,9 @@
             }
            ]
           }
+         ],
+         "filter-information": [
+          {}
          ]
         }
        ]
@@ -950,6 +2614,11 @@
      "snmp-index": [
       {
        "data": "520"
+      }
+     ],
+     "generation": [
+      {
+       "data": "635655161102"
       }
      ],
      "link-level-type": [
@@ -1066,6 +2735,46 @@
        ]
       }
      ],
+     "up-hold-time": [
+      {
+       "data": "0"
+      }
+     ],
+     "down-hold-time": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-half-life": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-max-suppress": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-reuse-level": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-suppress-level": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-suppress-state": [
+      {
+       "data": "unsuppressed"
+      }
+     ],
+     "time-to-reuse": [
+      {
+       "data": "0"
+      }
+     ],
      "current-physical-address": [
       {
        "data": "86:1c:7c:75:00:31"
@@ -1078,18 +2787,43 @@
      ],
      "interface-flapped": [
       {
-       "data": "2026-12-24 03:29:49 UTC (00:01:30 ago)",
+       "data": "2026-12-24 03:29:49 UTC (00:21:12 ago)",
        "attributes": {
-        "junos:seconds": "90"
+        "junos:seconds": "1272"
        }
+      }
+     ],
+     "statistics-cleared": [
+      {
+       "data": "Never"
       }
      ],
      "traffic-statistics": [
       {
        "attributes": {
-        "junos:style": "brief"
+        "junos:style": "verbose"
        },
+       "input-bytes": [
+        {
+         "data": "0"
+        }
+       ],
        "input-bps": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-bytes": [
+        {
+         "data": "16836"
+        }
+       ],
+       "output-bps": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-packets": [
         {
          "data": "0"
         }
@@ -1099,14 +2833,318 @@
          "data": "0"
         }
        ],
-       "output-bps": [
+       "output-packets": [
         {
-         "data": "0"
+         "data": "46"
         }
        ],
        "output-pps": [
         {
          "data": "0"
+        }
+       ]
+      }
+     ],
+     "input-error-list": [
+      {
+       "input-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-drops": [
+        {
+         "data": "0"
+        }
+       ],
+       "framing-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-runts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-discards": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-l3-incompletes": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-l2-channel-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-l2-mismatch-timeouts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-fifo-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-resource-errors": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "output-error-list": [
+      {
+       "carrier-transitions": [
+        {
+         "data": "1"
+        }
+       ],
+       "output-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-drops": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-collisions": [
+        {
+         "data": "0"
+        }
+       ],
+       "aged-packets": [
+        {
+         "data": "0"
+        }
+       ],
+       "hs-link-crc-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-fifo-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "mtu-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-resource-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "ecn-marked-packets": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "queue-counters": [
+      {
+       "attributes": {
+        "junos:style": "brief"
+       },
+       "interface-cos-short-summary": [
+        {
+         "intf-cos-forwarding-classes-supported": [
+          {
+           "data": "16"
+          }
+         ],
+         "intf-cos-forwarding-classes-in-use": [
+          {
+           "data": "4"
+          }
+         ],
+         "intf-cos-queue-type": [
+          {
+           "data": "Egress queues"
+          }
+         ],
+         "intf-cos-num-queues-supported": [
+          {
+           "data": "8"
+          }
+         ],
+         "intf-cos-num-queues-in-use": [
+          {
+           "data": "4"
+          }
+         ]
+        }
+       ],
+       "queue": [
+        {
+         "queue-number": [
+          {
+           "data": "0"
+          }
+         ],
+         "forwarding-class-name": [
+          {
+           "data": "best-effort"
+          }
+         ],
+         "queue-counters-queued-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-trans-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-total-drop-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        },
+        {
+         "queue-number": [
+          {
+           "data": "1"
+          }
+         ],
+         "forwarding-class-name": [
+          {
+           "data": "expedited-forwarding"
+          }
+         ],
+         "queue-counters-queued-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-trans-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-total-drop-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        },
+        {
+         "queue-number": [
+          {
+           "data": "2"
+          }
+         ],
+         "forwarding-class-name": [
+          {
+           "data": "assured-forwarding"
+          }
+         ],
+         "queue-counters-queued-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-trans-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "queue-counters-total-drop-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        },
+        {
+         "queue-number": [
+          {
+           "data": "3"
+          }
+         ],
+         "forwarding-class-name": [
+          {
+           "data": "network-control"
+          }
+         ],
+         "queue-counters-queued-packets": [
+          {
+           "data": "46"
+          }
+         ],
+         "queue-counters-trans-packets": [
+          {
+           "data": "46"
+          }
+         ],
+         "queue-counters-total-drop-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "queue-num-forwarding-class-name-map": [
+      {
+       "queue-number": [
+        {
+         "data": "0"
+        }
+       ],
+       "forwarding-class-name": [
+        {
+         "data": "best-effort"
+        }
+       ]
+      },
+      {
+       "queue-number": [
+        {
+         "data": "1"
+        }
+       ],
+       "forwarding-class-name": [
+        {
+         "data": "expedited-forwarding"
+        }
+       ]
+      },
+      {
+       "queue-number": [
+        {
+         "data": "2"
+        }
+       ],
+       "forwarding-class-name": [
+        {
+         "data": "assured-forwarding"
+        }
+       ]
+      },
+      {
+       "queue-number": [
+        {
+         "data": "3"
+        }
+       ],
+       "forwarding-class-name": [
+        {
+         "data": "network-control"
         }
        ]
       }
@@ -1158,6 +3196,341 @@
        ]
       }
      ],
+     "ethernet-mac-statistics": [
+      {
+       "attributes": {
+        "junos:style": "verbose"
+       },
+       "input-bytes": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-bytes": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-packets": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-packets": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-unicasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-unicasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-broadcasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-broadcasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-multicasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-multicasts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-crc-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-crc-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-fifo-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-fifo-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-mac-control-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-mac-control-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-mac-pause-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-mac-pause-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-oversized-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-jabber-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-fragment-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-vlan-tagged-frames": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-code-violations": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-total-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-total-errors": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "ethernet-filter-statistics": [
+      {
+       "attributes": {
+        "junos:style": "verbose"
+       },
+       "input-packets": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-reject-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-reject-destination-address-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-reject-source-address-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-packets": [
+        {
+         "data": "46"
+        }
+       ],
+       "output-packet-pad-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-packet-error-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "cam-destination-filter-count": [
+        {
+         "data": "0"
+        }
+       ],
+       "cam-source-filter-count": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "pfe-information": [
+      {}
+     ],
+     "cos-header": [
+      {
+       "data": [
+        null
+       ]
+      }
+     ],
+     "cos-information": [
+      {
+       "cos-stream-information": [
+        {
+         "cos-direction": [
+          {
+           "data": "Output"
+          }
+         ],
+         "cos-queue-configuration": [
+          {
+           "cos-queue-number": [
+            {
+             "data": "0"
+            }
+           ],
+           "cos-queue-forwarding-class": [
+            {
+             "data": "best-effort"
+            }
+           ],
+           "cos-queue-bandwidth-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-bandwidth-bps-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-bandwidth": [
+            {
+             "data": "95"
+            }
+           ],
+           "cos-queue-bandwidth-bps": [
+            {
+             "data": "95000000000"
+            }
+           ],
+           "cos-queue-buffer-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-buffer": [
+            {
+             "data": "95"
+            }
+           ],
+           "cos-queue-buffer-bytes": [
+            {
+             "data": "0"
+            }
+           ],
+           "cos-queue-priority": [
+            {
+             "data": "low"
+            }
+           ],
+           "cos-queue-limit": [
+            {
+             "data": "none"
+            }
+           ]
+          },
+          {
+           "cos-queue-number": [
+            {
+             "data": "3"
+            }
+           ],
+           "cos-queue-forwarding-class": [
+            {
+             "data": "network-control"
+            }
+           ],
+           "cos-queue-bandwidth-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-bandwidth-bps-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-bandwidth": [
+            {
+             "data": "5"
+            }
+           ],
+           "cos-queue-bandwidth-bps": [
+            {
+             "data": "5000000000"
+            }
+           ],
+           "cos-queue-buffer-remainder": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "cos-queue-buffer": [
+            {
+             "data": "5"
+            }
+           ],
+           "cos-queue-buffer-bytes": [
+            {
+             "data": "0"
+            }
+           ],
+           "cos-queue-priority": [
+            {
+             "data": "low"
+            }
+           ],
+           "cos-queue-limit": [
+            {
+             "data": "none"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
      "ethernet-prbs-mode": [
       {
        "attributes": {
@@ -1201,6 +3574,11 @@
          "data": "534"
         }
        ],
+       "generation": [
+        {
+         "data": "635655161154"
+        }
+       ],
        "if-config-flags": [
         {
          "iff-snmp-traps": [
@@ -1238,11 +3616,24 @@
          ]
         }
        ],
+       "policer-overhead": [
+        {}
+       ],
        "traffic-statistics": [
         {
          "attributes": {
-          "junos:style": "brief"
+          "junos:style": "verbose"
          },
+         "input-bytes": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "16652"
+          }
+         ],
          "input-packets": [
           {
            "data": "0"
@@ -1250,10 +3641,81 @@
          ],
          "output-packets": [
           {
-           "data": "3"
+           "data": "46"
           }
          ]
         }
+       ],
+       "local-traffic-statistics": [
+        {
+         "input-bytes": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "16652"
+          }
+         ],
+         "input-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "46"
+          }
+         ]
+        }
+       ],
+       "transit-traffic-statistics": [
+        {
+         "input-bytes": [
+          {
+           "data": "0"
+          }
+         ],
+         "input-bps": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-bps": [
+          {
+           "data": "0"
+          }
+         ],
+         "input-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "input-pps": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-pps": [
+          {
+           "data": "0"
+          }
+         ]
+        }
+       ],
+       "filter-information": [
+        {}
        ],
        "address-family": [
         {
@@ -1267,6 +3729,16 @@
            "data": "Unlimited"
           }
          ],
+         "generation": [
+          {
+           "data": "635655161156"
+          }
+         ],
+         "route-table": [
+          {
+           "data": "0"
+          }
+         ],
          "address-family-flags": [
           {
            "ifff-none": [
@@ -1277,6 +3749,9 @@
             }
            ]
           }
+         ],
+         "filter-information": [
+          {}
          ]
         }
        ]
@@ -1312,6 +3787,11 @@
        "data": "193"
       }
      ],
+     "generation": [
+      {
+       "data": "635655161020"
+      }
+     ],
      "if-type": [
       {
        "data": "Ethernet"
@@ -1335,6 +3815,11 @@
      "if-auto-negotiation": [
       {
        "data": "enabled"
+      }
+     ],
+     "clocking": [
+      {
+       "data": "Unspecified"
       }
      ],
      "if-device-flags": [
@@ -1376,8 +3861,53 @@
        ]
       }
      ],
+     "link-type": [
+      {
+       "data": "Full-Duplex"
+      }
+     ],
      "if-media-flags": [
       {}
+     ],
+     "physical-information": [
+      {
+       "data": "Unspecified"
+      }
+     ],
+     "up-hold-time": [
+      {
+       "data": "0"
+      }
+     ],
+     "down-hold-time": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-half-life": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-max-suppress": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-reuse-level": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-suppress-level": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-suppress-state": [
+      {
+       "data": "unsuppressed"
+      }
      ],
      "current-physical-address": [
       {
@@ -1395,35 +3925,142 @@
        }
       }
      ],
+     "alternate-physical-address": [
+      {
+       "data": "Unspecified"
+      }
+     ],
      "interface-flapped": [
       {
-       "data": "2026-12-24 03:27:41 UTC (00:03:38 ago)",
+       "data": "2026-12-24 03:27:41 UTC (00:23:20 ago)",
        "attributes": {
-        "junos:seconds": "218"
+        "junos:seconds": "1400"
        }
+      }
+     ],
+     "statistics-cleared": [
+      {
+       "data": "Never"
       }
      ],
      "traffic-statistics": [
       {
        "attributes": {
-        "junos:style": "brief"
+        "junos:style": "verbose"
        },
-       "input-bps": [
+       "input-bytes": [
+        {
+         "data": "208990"
+        }
+       ],
+       "output-bytes": [
+        {
+         "data": "1392074"
+        }
+       ],
+       "input-packets": [
+        {
+         "data": "3816"
+        }
+       ],
+       "output-packets": [
+        {
+         "data": "3121"
+        }
+       ],
+       "ipv6-traffic-statistics": [
+        {
+         "input-bytes": [
+          {
+           "data": "384"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "4000"
+          }
+         ],
+         "input-packets": [
+          {
+           "data": "4"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "33"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "input-error-list": [
+      {
+       "input-errors": [
         {
          "data": "0"
         }
        ],
-       "input-pps": [
+       "input-drops": [
         {
          "data": "0"
         }
        ],
-       "output-bps": [
+       "framing-errors": [
         {
-         "data": "288"
+         "data": "0"
         }
        ],
-       "output-pps": [
+       "input-runts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-giants": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-discards": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-resource-errors": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "output-error-list": [
+      {
+       "carrier-transitions": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-drops": [
+        {
+         "data": "0"
+        }
+       ],
+       "mtu-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-resource-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "ecn-marked-packets": [
         {
          "data": "0"
         }
@@ -1445,6 +4082,11 @@
        "snmp-index": [
         {
          "data": "194"
+        }
+       ],
+       "generation": [
+        {
+         "data": "635655161022"
         }
        ],
        "if-config-flags": [
@@ -1477,22 +4119,86 @@
          ]
         }
        ],
+       "policer-overhead": [
+        {}
+       ],
        "traffic-statistics": [
         {
          "attributes": {
-          "junos:style": "brief"
+          "junos:style": "verbose"
          },
+         "input-bytes": [
+          {
+           "data": "226236"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "1437722"
+          }
+         ],
          "input-packets": [
           {
-           "data": "1712"
+           "data": "4079"
           }
          ],
          "output-packets": [
           {
-           "data": "1285"
+           "data": "3304"
           }
          ]
         }
+       ],
+       "local-traffic-statistics": [
+        {
+         "input-bytes": [
+          {
+           "data": "226236"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "1437722"
+          }
+         ],
+         "input-packets": [
+          {
+           "data": "4079"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "3304"
+          }
+         ],
+         "ipv6-local-statistics": [
+          {
+           "input-bytes": [
+            {
+             "data": "384"
+            }
+           ],
+           "output-bytes": [
+            {
+             "data": "4000"
+            }
+           ],
+           "input-packets": [
+            {
+             "data": "4"
+            }
+           ],
+           "output-packets": [
+            {
+             "data": "33"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "filter-information": [
+        {}
        ],
        "address-family": [
         {
@@ -1504,6 +4210,16 @@
          "mtu": [
           {
            "data": "1486"
+          }
+         ],
+         "generation": [
+          {
+           "data": "635655161023"
+          }
+         ],
+         "route-table": [
+          {
+           "data": "36738"
           }
          ],
          "address-family-flags": [
@@ -1524,6 +4240,12 @@
            ]
           }
          ],
+         "filter-information": [
+          {}
+         ],
+         "policer-information": [
+          {}
+         ],
          "interface-address": [
           {
            "ifa-flags": [
@@ -1544,19 +4266,24 @@
              ]
             }
            ],
-           "ifa-local": [
-            {
-             "data": "10.0.0.15"
-            }
-           ],
            "ifa-destination": [
             {
              "data": "10.0.0.0/24"
             }
            ],
+           "ifa-local": [
+            {
+             "data": "10.0.0.15"
+            }
+           ],
            "ifa-broadcast": [
             {
              "data": "10.0.0.255"
+            }
+           ],
+           "generation": [
+            {
+             "data": "635655161025"
             }
            ]
           }
@@ -1573,6 +4300,16 @@
            "data": "1486"
           }
          ],
+         "generation": [
+          {
+           "data": "635655161024"
+          }
+         ],
+         "route-table": [
+          {
+           "data": "36738"
+          }
+         ],
          "address-family-flags": [
           {
            "ifff-is-primary": [
@@ -1583,6 +4320,12 @@
             }
            ]
           }
+         ],
+         "filter-information": [
+          {}
+         ],
+         "policer-information": [
+          {}
          ],
          "interface-address": [
           {
@@ -1604,25 +4347,39 @@
              ]
             }
            ],
-           "ifa-local": [
-            {
-             "data": "2001:db8::2"
-            }
-           ],
            "ifa-destination": [
             {
              "data": "2001:db8::/64"
             }
            ],
-           "in6-addr-flags": [
+           "ifa-local": [
             {
-             "ifaf-none": [
+             "data": "2001:db8::2"
+            }
+           ],
+           "interface-address": [
+            {
+             "in6-addr-flags": [
               {
-               "data": [
-                null
+               "ifaf-none": [
+                {
+                 "data": [
+                  null
+                 ]
+                }
                ]
               }
              ]
+            }
+           ],
+           "ifa-broadcast": [
+            {
+             "data": "Unspecified"
+            }
+           ],
+           "generation": [
+            {
+             "data": "635655161034"
             }
            ]
           },
@@ -1638,25 +4395,39 @@
              ]
             }
            ],
-           "ifa-local": [
-            {
-             "data": "fe80::e00:29ff:fe82:a700"
-            }
-           ],
            "ifa-destination": [
             {
              "data": "fe80::/64"
             }
            ],
-           "in6-addr-flags": [
+           "ifa-local": [
             {
-             "ifaf-none": [
+             "data": "fe80::e00:29ff:fe82:a700"
+            }
+           ],
+           "interface-address": [
+            {
+             "in6-addr-flags": [
               {
-               "data": [
-                null
+               "ifaf-none": [
+                {
+                 "data": [
+                  null
+                 ]
+                }
                ]
               }
              ]
+            }
+           ],
+           "ifa-broadcast": [
+            {
+             "data": "Unspecified"
+            }
+           ],
+           "generation": [
+            {
+             "data": "635655161046"
             }
            ]
           }
@@ -1695,6 +4466,11 @@
        "data": "6"
       }
      ],
+     "generation": [
+      {
+       "data": "635655161017"
+      }
+     ],
      "if-type": [
       {
        "data": "Loopback"
@@ -1710,9 +4486,19 @@
        "data": "Unlimited"
       }
      ],
+     "speed": [
+      {
+       "data": "Unspecified"
+      }
+     ],
      "if-auto-negotiation": [
       {
        "data": "disabled"
+      }
+     ],
+     "clocking": [
+      {
+       "data": "Unspecified"
       }
      ],
      "if-device-flags": [
@@ -1761,8 +4547,68 @@
        ]
       }
      ],
+     "link-type": [
+      {
+       "data": "Unspecified"
+      }
+     ],
      "if-media-flags": [
       {}
+     ],
+     "physical-information": [
+      {
+       "data": "Unspecified"
+      }
+     ],
+     "up-hold-time": [
+      {
+       "data": "0"
+      }
+     ],
+     "down-hold-time": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-half-life": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-max-suppress": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-reuse-level": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-suppress-level": [
+      {
+       "data": "0"
+      }
+     ],
+     "damp-suppress-state": [
+      {
+       "data": "unsuppressed"
+      }
+     ],
+     "current-physical-address": [
+      {
+       "data": "Unspecified"
+      }
+     ],
+     "hardware-physical-address": [
+      {
+       "data": "Unspecified"
+      }
+     ],
+     "alternate-physical-address": [
+      {
+       "data": "Unspecified"
+      }
      ],
      "interface-flapped": [
       {
@@ -1772,27 +4618,105 @@
        }
       }
      ],
+     "statistics-cleared": [
+      {
+       "data": "Never"
+      }
+     ],
      "traffic-statistics": [
       {
        "attributes": {
-        "junos:style": "brief"
+        "junos:style": "verbose"
        },
-       "input-bps": [
+       "input-bytes": [
         {
          "data": "0"
         }
        ],
-       "input-pps": [
+       "output-bytes": [
         {
          "data": "0"
         }
        ],
-       "output-bps": [
+       "input-packets": [
         {
          "data": "0"
         }
        ],
-       "output-pps": [
+       "output-packets": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "input-error-list": [
+      {
+       "input-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-drops": [
+        {
+         "data": "0"
+        }
+       ],
+       "framing-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-runts": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-giants": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-discards": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-resource-errors": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "output-error-list": [
+      {
+       "carrier-transitions": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-drops": [
+        {
+         "data": "0"
+        }
+       ],
+       "mtu-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-resource-errors": [
+        {
+         "data": "0"
+        }
+       ],
+       "ecn-marked-packets": [
         {
          "data": "0"
         }
@@ -1814,6 +4738,11 @@
        "snmp-index": [
         {
          "data": "16"
+        }
+       ],
+       "generation": [
+        {
+         "data": "635655161018"
         }
        ],
        "if-config-flags": [
@@ -1846,11 +4775,24 @@
          ]
         }
        ],
+       "policer-overhead": [
+        {}
+       ],
        "traffic-statistics": [
         {
          "attributes": {
-          "junos:style": "brief"
+          "junos:style": "verbose"
          },
+         "input-bytes": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "0"
+          }
+         ],
          "input-packets": [
           {
            "data": "0"
@@ -1862,6 +4804,33 @@
           }
          ]
         }
+       ],
+       "local-traffic-statistics": [
+        {
+         "input-bytes": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-bytes": [
+          {
+           "data": "0"
+          }
+         ],
+         "input-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        }
+       ],
+       "filter-information": [
+        {}
        ],
        "address-family": [
         {
@@ -1905,6 +4874,16 @@
            "data": "Unlimited"
           }
          ],
+         "generation": [
+          {
+           "data": "635655161019"
+          }
+         ],
+         "route-table": [
+          {
+           "data": "0"
+          }
+         ],
          "address-family-flags": [
           {
            "ifff-sendbcast-pkt-to-re": [
@@ -1915,6 +4894,12 @@
             }
            ]
           }
+         ],
+         "filter-information": [
+          {}
+         ],
+         "policer-information": [
+          {}
          ],
          "interface-address": [
           {
@@ -1929,9 +4914,24 @@
              ]
             }
            ],
+           "ifa-destination": [
+            {
+             "data": "Unspecified"
+            }
+           ],
            "ifa-local": [
             {
              "data": "10.255.1.1"
+            }
+           ],
+           "ifa-broadcast": [
+            {
+             "data": "Unspecified"
+            }
+           ],
+           "generation": [
+            {
+             "data": "635655161086"
             }
            ]
           }
@@ -1978,6 +4978,16 @@
            "data": "Unlimited"
           }
          ],
+         "generation": [
+          {
+           "data": "635655161056"
+          }
+         ],
+         "route-table": [
+          {
+           "data": "0"
+          }
+         ],
          "address-family-flags": [
           {
            "ifff-none": [
@@ -1988,6 +4998,12 @@
             }
            ]
           }
+         ],
+         "filter-information": [
+          {}
+         ],
+         "policer-information": [
+          {}
          ],
          "interface-address": [
           {
@@ -2002,20 +5018,39 @@
              ]
             }
            ],
+           "ifa-destination": [
+            {
+             "data": "Unspecified"
+            }
+           ],
            "ifa-local": [
             {
              "data": "fe80::e00:29f0:82:a700"
             }
            ],
-           "in6-addr-flags": [
+           "interface-address": [
             {
-             "ifaf-none": [
+             "in6-addr-flags": [
               {
-               "data": [
-                null
+               "ifaf-none": [
+                {
+                 "data": [
+                  null
+                 ]
+                }
                ]
               }
              ]
+            }
+           ],
+           "ifa-broadcast": [
+            {
+             "data": "Unspecified"
+            }
+           ],
+           "generation": [
+            {
+             "data": "635655161059"
             }
            ]
           }

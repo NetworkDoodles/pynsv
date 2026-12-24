@@ -3,18 +3,18 @@
     "et-0/0/0|00:1c:73:9f:d8:3c": {
       "local_interface": "et-0/0/0",
       "remote_system_name": "ceos2",
-      "remote_port_id": null,
+      "remote_port_id": "Ethernet1",
       "remote_port_description": "to vj1 ge-0/0/0",
       "remote_chassis_id": "00:1c:73:9f:d8:3c",
-      "management_address": null
+      "management_address": "10.255.1.2"
     },
     "et-0/0/1|00:1c:73:9f:d8:3c": {
       "local_interface": "et-0/0/1",
       "remote_system_name": "ceos2",
-      "remote_port_id": null,
+      "remote_port_id": "Ethernet2",
       "remote_port_description": "to vj1 ge-0/0/1 RED",
       "remote_chassis_id": "00:1c:73:9f:d8:3c",
-      "management_address": null
+      "management_address": "10.255.1.2"
     }
   }
 }

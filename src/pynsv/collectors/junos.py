@@ -76,9 +76,10 @@ def _addresses(logical: dict[str, Any]) -> list[str]:
     return out
 
 
-@collector(P, "interfaces", "show interfaces | display json")
+# "extensive" because the plain form leaves out the error counters.
+@collector(P, "interfaces", "show interfaces extensive | display json")
 def interfaces(output: str) -> Interfaces:
-    data = load_json(output, "show interfaces")
+    data = load_json(output, "show interfaces extensive")
     out: dict[str, Interface] = {}
     for info in children(data, "interface-information"):
         for phys in children(info, "physical-interface"):
@@ -115,21 +116,26 @@ def interfaces(output: str) -> Interfaces:
     return Interfaces(interfaces=out)
 
 
-@collector(P, "bgp", "show bgp summary | display json")
+# "neighbor", not "summary": the summary names a peer's routing instance only through
+# its tables, so a peer that is down in an instance looks like it is in the default one.
+@collector(P, "bgp", "show bgp neighbor | display json")
 def bgp(output: str) -> BgpNeighbors:
-    data = load_json(output, "show bgp summary")
+    data = load_json(output, "show bgp neighbor")
     out: dict[str, BgpNeighbor] = {}
     for info in children(data, "bgp-information"):
         for peer in children(info, "bgp-peer"):
             # The address carries the port once a session is up: 10.0.0.2+179.
             address = (val(peer, "peer-address") or "").split("+")[0]
             state = bgp_state(val(peer, "peer-state") or "")
-            vrf, received = "default", None
+            instance = val(peer, "peer-cfg-rti")
+            vrf = None if instance is None else "default" if instance == "master" else instance
+            received = None
             for rib in children(peer, "bgp-rib"):
                 rib_vrf = _vrf(val(rib, "name"))
                 if rib_vrf:
-                    vrf, received = rib_vrf, to_int(val(rib, "received-prefix-count"))
+                    vrf, received = vrf or rib_vrf, to_int(val(rib, "received-prefix-count"))
                     break
+            vrf = vrf or "default"
             out[f"{vrf}|{address}"] = BgpNeighbor(
                 vrf=vrf,
                 address=address,
@@ -205,14 +211,16 @@ def routes(output: str) -> Routes:
     return Routes(routes=out)
 
 
-@collector(P, "lldp", "show lldp neighbors | display json")
+# "detail" because the brief form has no remote port ID or management address.
+@collector(P, "lldp", "show lldp neighbors detail | display json")
 def lldp(output: str) -> LldpNeighbors:
-    data = load_json(output, "show lldp neighbors")
+    data = load_json(output, "show lldp neighbors detail")
     out: dict[str, LldpNeighbor] = {}
     for info in children(data, "lldp-neighbors-information"):
         for row in children(info, "lldp-neighbor-information"):
-            # Older releases name the field lldp-local-interface.
-            local = val(row, "lldp-local-port-id") or val(row, "lldp-local-interface") or ""
+            # In the detail form lldp-local-port-id is an SNMP index, not a name.
+            local = val(row, "lldp-local-interface") or val(row, "lldp-local-port-id") or ""
+            mgmt = next(iter(children(row, "lldp-remote-management-address-info")), {})
             raw_chassis = val(row, "lldp-remote-chassis-id")
             chassis = normalize_mac(raw_chassis) or raw_chassis
             name = val(row, "lldp-remote-system-name")
@@ -222,5 +230,6 @@ def lldp(output: str) -> LldpNeighbors:
                 remote_port_id=val(row, "lldp-remote-port-id"),
                 remote_port_description=val(row, "lldp-remote-port-description"),
                 remote_chassis_id=chassis,
+                management_address=val(mgmt, "lldp-remote-management-address"),
             )
     return LldpNeighbors(neighbors=out)
