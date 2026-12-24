@@ -9,6 +9,7 @@ A test that takes ``device`` runs once per device in the testbed.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from typing import Any
 
 import pytest
 
@@ -77,18 +78,39 @@ def testbed(pytestconfig: pytest.Config) -> Testbed:
 
 
 @pytest.fixture(scope="session")
-def learn(pytestconfig: pytest.Config) -> Iterator[Callable[[Device, str], FeatureModel]]:
-    """``learn(device, "bgp")`` returns that feature's model. One connection per device."""
+def _connect(pytestconfig: pytest.Config) -> Iterator[Callable[[Device], Transport]]:
+    """One open connection per device, shared by everything in the run."""
     factory = make_factory(pytestconfig.getoption("--replay"), pytestconfig.getoption("--record"))
     connections: dict[str, Transport] = {}
 
-    def _learn(device: Device, feature: str) -> FeatureModel:
+    def connect(device: Device) -> Transport:
         if device.name not in connections:
             transport = factory(device)
             transport.open()
             connections[device.name] = transport
-        return collect(device, feature, connections[device.name])
+        return connections[device.name]
 
-    yield _learn
+    yield connect
     for transport in connections.values():
         transport.close()
+
+
+@pytest.fixture(scope="session")
+def learn(_connect: Callable[[Device], Transport]) -> Callable[[Device, str], FeatureModel]:
+    """``learn(device, "bgp")`` returns that feature's model."""
+    def _learn(device: Device, feature: str) -> FeatureModel:
+        return collect(device, feature, _connect(device))
+    return _learn
+
+
+@pytest.fixture(scope="session")
+def genie(_connect: Callable[[Device], Transport]) -> Callable[[Device, str], dict[str, Any]]:
+    """``genie(device, "show version")`` runs a command and returns Genie's parse of it.
+
+    For commands pyNSV has no collector for. Needs the ``genie`` extra.
+    """
+    from . import genie as adapter
+
+    def _genie(device: Device, command: str) -> dict[str, Any]:
+        return adapter.run(device, command, _connect(device))
+    return _genie

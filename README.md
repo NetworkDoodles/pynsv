@@ -117,6 +117,20 @@ pytest --testbed lab.yaml --replay recordings    # no network
 Mark a test `@pytest.mark.live` if it only makes sense against real devices; it
 is skipped under `--replay`.
 
+## Other commands
+
+For commands outside the five features, `pip install "pynsv[genie]"` adds
+Genie's open parser library, without pyATS:
+
+```python
+def test_running_the_approved_release(device, genie):
+    if device.platform == "iosxe":
+        assert genie(device, "show version")["version"]["version"] == "17.18.2"
+```
+
+Those results are Genie's own dicts, not pyNSV models. See
+[docs/genie.md](docs/genie.md).
+
 ## What it doesn't do yet
 
 - Push configuration, reload devices or load images.

@@ -37,6 +37,13 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("file", help="file of device output, or - for stdin")
 
     sub.add_parser("collectors", help="list what can be collected, and the command each sends")
+
+    p = sub.add_parser("genie", help='parse saved output with a Genie parser; needs "pynsv[genie]"')
+    p.add_argument("--platform", required=True, help="iosxe, nxos, junos, or a Genie OS name")
+    p.add_argument("--command", dest="sent", metavar="COMMAND",
+                   help="the command the output came from, spelled out in full")
+    p.add_argument("--list", action="store_true", help="list the commands Genie can parse")
+    p.add_argument("file", nargs="?", help="file of device output, or - for stdin")
     return parser
 
 
@@ -66,10 +73,28 @@ def main(argv: list[str] | None = None) -> int:
             model = collectors.get(args.platform, args.feature).parse(text)
             print(json.dumps(model.model_dump(mode="json"), indent=2))
             return 0
+        if args.command == "genie":
+            return _genie(args)
         for found in collectors.available():
             print(f"{found.platform:<6} {found.feature:<11} {found.command}")
         return 0
     except (InventoryError, ParseError, OSError, ValueError) as exc:
+        print(f"pynsv: {exc}", file=sys.stderr)
+        return 2
+
+
+def _genie(args: argparse.Namespace) -> int:
+    from . import genie
+    try:
+        if args.list:
+            print("\n".join(genie.commands(args.platform)))
+            return 0
+        if not args.sent or not args.file:
+            raise ValueError("genie needs --command and a file, or --list")
+        text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text()
+        print(json.dumps(genie.parse(args.platform, args.sent, text), indent=2))
+        return 0
+    except (genie.GenieError, genie.GenieNeedsCore, genie.GenieNeedsDevice) as exc:
         print(f"pynsv: {exc}", file=sys.stderr)
         return 2
 

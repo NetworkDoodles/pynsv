@@ -18,6 +18,8 @@ dependencies = [
 
 [project.optional-dependencies]
 ssh = ["scrapli>=2026.10"]
+# Genie's open parser library, plus two packages its modules import but don't declare.
+genie = ["genie.libs.parser>=26.11", "packaging", "netaddr"]
 
 [project.scripts]
 pynsv = "pynsv.cli:main"
