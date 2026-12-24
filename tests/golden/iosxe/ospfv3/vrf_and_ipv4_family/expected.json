@@ -1,0 +1,31 @@
+{
+  "neighbors": {
+    "default|10.1.0.4|Ethernet0/1": {
+      "vrf": "default",
+      "neighbor_id": "10.1.0.4",
+      "interface": "Ethernet0/1",
+      "state": "full",
+      "role": "dr",
+      "area": null,
+      "address": null
+    },
+    "default|10.1.0.9|Serial1/0": {
+      "vrf": "default",
+      "neighbor_id": "10.1.0.9",
+      "interface": "Serial1/0",
+      "state": "full",
+      "role": null,
+      "area": null,
+      "address": null
+    },
+    "RED|10.99.0.4|Ethernet0/1.100": {
+      "vrf": "RED",
+      "neighbor_id": "10.99.0.4",
+      "interface": "Ethernet0/1.100",
+      "state": "exstart",
+      "role": "bdr",
+      "area": null,
+      "address": null
+    }
+  }
+}

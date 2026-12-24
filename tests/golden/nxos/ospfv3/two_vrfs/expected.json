@@ -1,0 +1,40 @@
+{
+  "neighbors": {
+    "default|10.1.0.1|Ethernet1/1": {
+      "vrf": "default",
+      "neighbor_id": "10.1.0.1",
+      "interface": "Ethernet1/1",
+      "state": "full",
+      "role": "drother",
+      "area": null,
+      "address": "fe80::a8c1:abff:fec2:d8b8"
+    },
+    "default|10.1.0.2|Ethernet1/1": {
+      "vrf": "default",
+      "neighbor_id": "10.1.0.2",
+      "interface": "Ethernet1/1",
+      "state": "full",
+      "role": "drother",
+      "area": null,
+      "address": "fe80::a8bb:ccff:fe00:410"
+    },
+    "default|10.1.0.4|Ethernet1/1": {
+      "vrf": "default",
+      "neighbor_id": "10.1.0.4",
+      "interface": "Ethernet1/1",
+      "state": "full",
+      "role": "dr",
+      "area": null,
+      "address": "fe80::a8c1:abff:fea4:7ac5"
+    },
+    "RED|10.99.0.4|Ethernet1/2.100": {
+      "vrf": "RED",
+      "neighbor_id": "10.99.0.4",
+      "interface": "Ethernet1/2.100",
+      "state": "init",
+      "role": "drother",
+      "area": null,
+      "address": "fe80::a8c1:abff:fea4:7b00"
+    }
+  }
+}

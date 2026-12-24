@@ -20,6 +20,7 @@ short function you can read and fix.
 | Interfaces | text | JSON | JSON | JSON |
 | BGP neighbours | text | JSON | JSON | JSON |
 | OSPF neighbours | text | JSON | JSON | JSON |
+| OSPFv3 neighbours | text | JSON | JSON | JSON |
 | Routing table | text | JSON | JSON | JSON |
 | LLDP neighbours | text | JSON | JSON | JSON |
 
@@ -119,7 +120,7 @@ is skipped under `--replay`.
 
 ## Other commands
 
-For commands outside the five features, `pip install "pynsv[genie]"` adds
+For commands outside the six features, `pip install "pynsv[genie]"` adds
 Genie's open parser library, without pyATS:
 
 ```python
@@ -135,7 +136,6 @@ Those results are Genie's own dicts, not pyNSV models. See
 
 - Push configuration, reload devices or load images.
 - Handle dual-supervisor or stacked devices specially.
-- OSPFv3.
 - gNMI, NETCONF or REST transports.
 
 ## Contributing

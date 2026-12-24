@@ -25,6 +25,8 @@ captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved.
   list and from `show vrf`.
 - Routes use `show ip route vrf *`, and plain `show ip route` on images that
   don't know it. Those report the default VRF only.
+- OSPFv3 uses `show ospfv3 neighbor`, and `show ipv6 ospf neighbor` on images
+  that don't know it.
 - IPv6 routes are the default VRF's only: there is no `show ipv6 route vrf *`.
 - IPv6 addresses are printed in upper case by the device and stored in lower
   case, so they match the other platforms.
@@ -36,6 +38,8 @@ captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved.
 
 **NX-OS**
 
+- OSPFv3 needs `feature ospfv3`. Without it the command is unknown and pyNSV
+  reports OSPFv3 as not supported on that device.
 - A feature that isn't enabled (`feature bgp`, `feature ospf`, `feature lldp`)
   answers `% Invalid command`, so it is reported as not supported, the same as
   a feature the image doesn't have.

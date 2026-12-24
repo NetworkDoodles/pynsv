@@ -1,5 +1,6 @@
 import shutil
 
+from pynsv.models import FEATURES
 from pynsv.pytest_plugin import make_factory
 from pynsv.snapshot import Snapshot, diff, learn, render
 
@@ -12,7 +13,7 @@ def test_learn_reads_every_feature(example, example_testbed):
     snapshot = _learn(example, example_testbed, "before")
     assert snapshot.error_count == 0
     assert set(snapshot.devices) == {"leaf1", "r1"}
-    assert set(snapshot.devices["r1"].features) == {"interfaces", "bgp", "ospf", "routes", "lldp"}
+    assert set(snapshot.devices["r1"].features) == set(FEATURES)
 
 
 def test_snapshot_round_trips_through_a_file(example, example_testbed, tmp_path):

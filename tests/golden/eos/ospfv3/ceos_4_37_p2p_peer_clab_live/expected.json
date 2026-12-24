@@ -1,0 +1,13 @@
+{
+  "neighbors": {
+    "default|10.255.1.1|Ethernet1": {
+      "vrf": "default",
+      "neighbor_id": "10.255.1.1",
+      "interface": "Ethernet1",
+      "state": "full",
+      "role": "dr",
+      "area": "0.0.0.0",
+      "address": null
+    }
+  }
+}

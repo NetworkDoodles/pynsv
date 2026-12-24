@@ -1,0 +1,88 @@
+{
+    "vrfs": {
+        "default": {
+            "addressFamily": {
+                "ipv6": {
+                    "instanceId": 0,
+                    "ospf3NeighborEntries": [
+                        {
+                            "routerId": "10.1.0.3",
+                            "priority": 1,
+                            "adjacencyState": "full",
+                            "designatedRouter": "10.1.0.4",
+                            "backupDesignatedRouter": "10.1.0.3",
+                            "options": {
+                                "doNotUseInRouteCalc": true,
+                                "externalRoutingCapability": true,
+                                "multicastCapability": false,
+                                "nssaCapability": false,
+                                "activeRouter": true,
+                                "demandCircuitsSupport": false,
+                                "addressFamily": false
+                            },
+                            "areaId": "0.0.0.0",
+                            "interfaceName": "Ethernet1",
+                            "inactivity": 1798137805.0802495,
+                            "details": {
+                                "bfdState": "adminDown",
+                                "bfdRequestSent": false,
+                                "stateTime": 1798137718.0803041,
+                                "grNumAttempts": 0
+                            }
+                        },
+                        {
+                            "routerId": "10.1.0.4",
+                            "priority": 1,
+                            "adjacencyState": "full",
+                            "designatedRouter": "10.1.0.4",
+                            "backupDesignatedRouter": "10.1.0.3",
+                            "options": {
+                                "doNotUseInRouteCalc": true,
+                                "externalRoutingCapability": true,
+                                "multicastCapability": false,
+                                "nssaCapability": false,
+                                "activeRouter": true,
+                                "demandCircuitsSupport": false,
+                                "addressFamily": false
+                            },
+                            "areaId": "0.0.0.0",
+                            "interfaceName": "Ethernet1",
+                            "inactivity": 1798137804.0806887,
+                            "details": {
+                                "bfdState": "adminDown",
+                                "bfdRequestSent": false,
+                                "stateTime": 1798137710.0807106,
+                                "grNumAttempts": 0
+                            }
+                        },
+                        {
+                            "routerId": "10.1.0.2",
+                            "priority": 1,
+                            "adjacencyState": "2Ways",
+                            "designatedRouter": "10.1.0.4",
+                            "backupDesignatedRouter": "10.1.0.3",
+                            "options": {
+                                "doNotUseInRouteCalc": false,
+                                "externalRoutingCapability": false,
+                                "multicastCapability": false,
+                                "nssaCapability": false,
+                                "activeRouter": false,
+                                "demandCircuitsSupport": false,
+                                "addressFamily": false
+                            },
+                            "areaId": "0.0.0.0",
+                            "interfaceName": "Ethernet1",
+                            "inactivity": 1798137806.0811179,
+                            "details": {
+                                "bfdState": "adminDown",
+                                "bfdRequestSent": false,
+                                "stateTime": 1798137671.0811303,
+                                "grNumAttempts": 0
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    }
+}

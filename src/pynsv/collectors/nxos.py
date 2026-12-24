@@ -18,6 +18,8 @@ from ..models import (
     NextHop,
     OspfNeighbor,
     OspfNeighbors,
+    Ospfv3Neighbor,
+    Ospfv3Neighbors,
     Route,
     Routes,
 )
@@ -135,6 +137,26 @@ def _protocol(client: str) -> str:
         "direct": "connected", "local": "local", "static": "static", "bgp": "bgp",
         "ospf": "ospf", "isis": "isis", "eigrp": "eigrp", "rip": "rip",
     }.get(name, "other")
+
+
+# Needs "feature ospfv3"; without it the command is unknown and the feature is reported unsupported.
+@collector(P, "ospfv3", "show ospfv3 neighbors vrf all | json")
+def ospfv3(output: str) -> Ospfv3Neighbors:
+    data = load_json(output, "show ospfv3 neighbors vrf all")
+    out: dict[str, Ospfv3Neighbor] = {}
+    for ctx in rows(data, "ctx"):
+        vrf = ctx.get("cname", "default")
+        for row in rows(ctx, "nbr"):
+            interface = canonical_interface(row["intf"], P)
+            out[f"{vrf}|{row['rid']}|{interface}"] = Ospfv3Neighbor(
+                vrf=vrf,
+                neighbor_id=row["rid"],
+                interface=interface,
+                state=ospf_state(row["state"]),  # type: ignore[arg-type]
+                role=ospf_role(row.get("drstate")),  # type: ignore[arg-type]
+                address=blank_to_none(row.get("addr")),
+            )
+    return Ospfv3Neighbors(neighbors=out)
 
 
 @collector(P, "routes", "show ip route vrf all | json",

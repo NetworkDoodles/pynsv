@@ -1,6 +1,6 @@
 {
   "pynsv_version": "0.1.0.dev0",
-  "created": "2026-12-24T11:47:33+00:00",
+  "created": "2026-12-24T18:44:01+00:00",
   "devices": {
     "leaf1": {
       "platform": "eos",
@@ -102,6 +102,9 @@
               "area": "0.0.0.0"
             }
           }
+        },
+        "ospfv3": {
+          "neighbors": {}
         },
         "routes": {
           "routes": {
@@ -272,6 +275,9 @@
               "area": null
             }
           }
+        },
+        "ospfv3": {
+          "neighbors": {}
         },
         "routes": {
           "routes": {

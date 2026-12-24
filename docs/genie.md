@@ -1,6 +1,6 @@
 # Genie parsers
 
-pyNSV has its own collectors for five features. For everything else, Cisco's
+pyNSV has its own collectors for six features. For everything else, Cisco's
 Genie parser library has parsers for several thousand show commands, and pyNSV
 can run them.
 
@@ -37,7 +37,7 @@ def test_running_the_approved_release(device, genie):
 
 ## In snapshots
 
-`pynsv learn` can keep Genie's parse of extra commands next to the five
+`pynsv learn` can keep Genie's parse of extra commands next to the six
 features, and `pynsv diff` then compares them too:
 
 ```bash

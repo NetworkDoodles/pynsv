@@ -11,6 +11,8 @@ from ..models import (
     NextHop,
     OspfNeighbor,
     OspfNeighbors,
+    Ospfv3Neighbor,
+    Ospfv3Neighbors,
     Route,
     Routes,
 )
@@ -102,6 +104,33 @@ def ospf(output: str) -> OspfNeighbors:
                     area=dotted_area(row.get("details", {}).get("areaId")),
                 )
     return OspfNeighbors(neighbors=out)
+
+
+@collector(P, "ospfv3", "show ospfv3 neighbor | json")
+def ospfv3(output: str) -> Ospfv3Neighbors:
+    data = load_json(output, "show ospfv3 neighbor")
+    out: dict[str, Ospfv3Neighbor] = {}
+    for vrf, body in data.get("vrfs", {}).items():
+        family = body.get("addressFamily", {}).get("ipv6", {})
+        for row in family.get("ospf3NeighborEntries", []):
+            neighbor_id = row["routerId"]
+            interface = canonical_interface(row["interfaceName"], P)
+            # No role column: the neighbour is the DR or BDR if the segment says so.
+            if neighbor_id == row.get("designatedRouter"):
+                role = "dr"
+            elif neighbor_id == row.get("backupDesignatedRouter"):
+                role = "bdr"
+            else:
+                role = "drother" if blank_to_none(row.get("designatedRouter")) else None
+            out[f"{vrf}|{neighbor_id}|{interface}"] = Ospfv3Neighbor(
+                vrf=vrf,
+                neighbor_id=neighbor_id,
+                interface=interface,
+                state=ospf_state(row["adjacencyState"]),  # type: ignore[arg-type]
+                role=role,  # type: ignore[arg-type]
+                area=dotted_area(row.get("areaId")),
+            )
+    return Ospfv3Neighbors(neighbors=out)
 
 
 _ROUTE_TYPES = {

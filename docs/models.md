@@ -50,6 +50,17 @@ Keyed `vrf|neighbor_id|interface`.
 
 Only EOS fills in `area` today. Junos doesn't report `role` in this command.
 
+## ospfv3
+
+Keyed `vrf|neighbor_id|interface`. OSPFv3 neighbours in the IPv6 address family.
+
+| Field | Notes |
+|---|---|
+| `state` | Same values as `ospf` |
+| `role` | The neighbour's role. EOS has no role column, so it is worked out from the segment's DR and BDR |
+| `area` | Reported by EOS only |
+| `address` | The neighbour's link-local address. NX-OS and Junos report it; IOS-XE and EOS don't |
+
 ## routes
 
 Keyed `vrf|prefix`. The active route for each prefix, IPv4 and IPv6.
@@ -79,6 +90,6 @@ chassis id.
 
 ## Known limits
 
-- OSPF is OSPFv2 only. There is no OSPFv3 model yet.
+- `ospfv3` covers the IPv6 address family. OSPFv3 carrying IPv4 is not read.
 - A BGP neighbour has one `prefixes_received`. For a neighbour that carries both
   IPv4 and IPv6 routes it is the IPv4 count.

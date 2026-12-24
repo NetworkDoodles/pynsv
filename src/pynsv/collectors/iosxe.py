@@ -20,6 +20,8 @@ from ..models import (
     NextHop,
     OspfNeighbor,
     OspfNeighbors,
+    Ospfv3Neighbor,
+    Ospfv3Neighbors,
     Route,
     Routes,
 )
@@ -230,6 +232,35 @@ def ospf(output: str, vrf_table: str = "") -> OspfNeighbors:
             role=ospf_role(role),  # type: ignore[arg-type]
         )
     return OspfNeighbors(neighbors=out)
+
+
+# "OSPFv3 1 address-family ipv6 vrf RED (router-id 10.1.0.2)", or on the older command
+# "OSPFv3 Router with ID (10.1.0.2) (Process ID 1)", which is always IPv6.
+_V3_HEADER = re.compile(r"^\s*OSPFv3 (?:\d+ address-family (\S+)(?: vrf (\S+))?|Router with ID)")
+# Neighbor ID  Pri  State  Dead Time  Interface ID  Interface
+_V3_ROW = re.compile(r"^(\d+\.\d+\.\d+\.\d+)\s+\d+\s+(\S+?)(?:/\s*(\S+))?\s+\S+\s+\d+\s+(\S+)\s*$")
+
+
+@collector(P, "ospfv3", "show ospfv3 neighbor", fallback="show ipv6 ospf neighbor")
+def ospfv3(output: str) -> Ospfv3Neighbors:
+    """Neighbours in the IPv6 address family. The table has no neighbour address."""
+    out: dict[str, Ospfv3Neighbor] = {}
+    if _nothing_to_read("show ospfv3 neighbor", output):
+        return Ospfv3Neighbors(neighbors=out)
+    family, vrf = "ipv6", "default"
+    for line in output.splitlines():
+        if m := _V3_HEADER.match(line):
+            family, vrf = m.group(1) or "ipv6", m.group(2) or "default"
+        elif family == "ipv6" and (m := _V3_ROW.match(line)):
+            interface = canonical_interface(m.group(4), P)
+            out[f"{vrf}|{m.group(1)}|{interface}"] = Ospfv3Neighbor(
+                vrf=vrf,
+                neighbor_id=m.group(1),
+                interface=interface,
+                state=ospf_state(m.group(2)),  # type: ignore[arg-type]
+                role=ospf_role(m.group(3)),  # type: ignore[arg-type]
+            )
+    return Ospfv3Neighbors(neighbors=out)
 
 
 _CODES = {

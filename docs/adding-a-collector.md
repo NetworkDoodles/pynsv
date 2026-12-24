@@ -52,7 +52,7 @@ If the second command is needed to get a fact right and it is missing, raise
 2. Create `src/pynsv/collectors/<platform>.py` with one collector per feature.
 3. Add the Scrapli definition name to `_DEFINITIONS` in
    `src/pynsv/transport/ssh.py`.
-4. Add golden cases for all five features.
+4. Add golden cases for all six features.
 5. Add the platform to the table in the README, marked unverified until someone
    has run it against a real device.
 

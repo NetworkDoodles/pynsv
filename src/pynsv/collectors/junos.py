@@ -18,6 +18,8 @@ from ..models import (
     NextHop,
     OspfNeighbor,
     OspfNeighbors,
+    Ospfv3Neighbor,
+    Ospfv3Neighbors,
     Route,
     Routes,
 )
@@ -170,6 +172,34 @@ def ospf(output: str) -> OspfNeighbors:
                     state=ospf_state(val(row, "ospf-neighbor-state") or ""),  # type: ignore[arg-type]
                 )
     return OspfNeighbors(neighbors=out)
+
+
+@collector(P, "ospfv3", "show ospf3 neighbor instance all | display json")
+def ospfv3(output: str) -> Ospfv3Neighbors:
+    data = load_json(output, "show ospf3 neighbor instance all")
+    out: dict[str, Ospfv3Neighbor] = {}
+    infos = (children(data, "ospf3-neighbor-information-all")
+             or children(data, "ospf3-neighbor-information"))
+    for info in infos:
+        groups = [(val(g, "ospf-instance-name") or "master", g)
+                  for g in children(info, "ospf3-instance-neighbor")] or [("master", info)]
+        for instance, group in groups:
+            vrf = "default" if instance == "master" else instance
+            # A realm per address family; neighbours sit directly in the group when there is one.
+            realms = [r for r in children(group, "ospf3-realm-neighbor")
+                      if (val(r, "ospf3-realm-name") or "ipv6-unicast") == "ipv6-unicast"]
+            for holder in realms or [group]:
+                for row in children(holder, "ospf3-neighbor"):
+                    neighbor_id = val(row, "neighbor-id") or ""
+                    interface = val(row, "interface-name") or ""
+                    out[f"{vrf}|{neighbor_id}|{interface}"] = Ospfv3Neighbor(
+                        vrf=vrf,
+                        neighbor_id=neighbor_id,
+                        interface=interface,
+                        state=ospf_state(val(row, "ospf-neighbor-state") or ""),  # type: ignore[arg-type]
+                        address=val(row, "neighbor-address"),
+                    )
+    return Ospfv3Neighbors(neighbors=out)
 
 
 _PROTOCOLS = {
