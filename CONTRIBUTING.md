@@ -40,6 +40,22 @@ or feature, and [docs/models.md](docs/models.md) for what each field means.
 - If the output isn't in the expected shape, raise `ParseError`. An empty
   result must mean the device reported nothing, not that parsing gave up.
 
+## Where to send changes
+
+Development happens on GitLab: <https://gitlab.com/networkdoodles/pynsv>. Open
+issues and merge requests there. The GitHub repository is a mirror that is
+overwritten on every push, so pull requests opened on GitHub can't be merged.
+
+## How changes are reviewed
+
+- David Henderson maintains the project and merges changes.
+- A collector change is merged when the pipeline passes and its golden case
+  comes from real output. The reviewer reads `expected.json` against
+  `input.txt`, so keep cases small where you can.
+- A new field or a new feature changes the model for every platform. Open an
+  issue first, so the shape is agreed before anyone writes four collectors.
+- Anything that looks like it came from a production network is sent back.
+
 ## Sign your work
 
 Commits need a `Signed-off-by` line (`git commit -s`), which certifies the

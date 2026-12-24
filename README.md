@@ -144,6 +144,9 @@ Those results are Genie's own dicts, not pyNSV models. See
 The most useful thing you can send is real device output and what it should
 normalize to. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+Issues and merge requests go to [GitLab](https://gitlab.com/networkdoodles/pynsv).
+The GitHub repository is a read-only mirror.
+
 ## Licence
 
 Apache-2.0.
