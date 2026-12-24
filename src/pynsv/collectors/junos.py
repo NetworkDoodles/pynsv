@@ -48,11 +48,12 @@ def val(node: Any, key: str) -> str | None:
 
 
 def _vrf(table: str | None) -> str | None:
-    """'inet.0' -> default, 'CUST.inet.0' -> CUST, anything that isn't IPv4 unicast -> None."""
-    if table == "inet.0":
-        return "default"
-    if table and table.endswith(".inet.0"):
-        return table[: -len(".inet.0")]
+    """'inet.0' and 'inet6.0' -> default, 'CUST.inet.0' -> CUST, not a unicast table -> None."""
+    for unicast in ("inet.0", "inet6.0"):
+        if table == unicast:
+            return "default"
+        if table and table.endswith("." + unicast):
+            return table[: -len(unicast) - 1]
     return None
 
 

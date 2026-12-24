@@ -27,7 +27,7 @@ live on them. They carry the parent's admin and oper state.
 
 ## bgp
 
-Keyed `vrf|address`. IPv4 unicast sessions.
+Keyed `vrf|address`. IPv4 and IPv6 unicast sessions.
 
 | Field | Meaning |
 |---|---|
@@ -52,7 +52,7 @@ Only EOS fills in `area` today. Junos doesn't report `role` in this command.
 
 ## routes
 
-Keyed `vrf|prefix`. The active IPv4 route for each prefix.
+Keyed `vrf|prefix`. The active route for each prefix, IPv4 and IPv6.
 
 | Field | Meaning |
 |---|---|
@@ -79,4 +79,6 @@ chassis id.
 
 ## Known limits
 
-- Route models hold IPv4 only.
+- OSPF is OSPFv2 only. There is no OSPFv3 model yet.
+- A BGP neighbour has one `prefixes_received`. For a neighbour that carries both
+  IPv4 and IPv6 routes it is the IPv4 count.

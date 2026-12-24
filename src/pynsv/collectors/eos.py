@@ -58,22 +58,29 @@ def interfaces(output: str) -> Interfaces:
     return Interfaces(interfaces=out)
 
 
-@collector(P, "bgp", "show ip bgp summary vrf all | json")
-def bgp(output: str) -> BgpNeighbors:
-    data = load_json(output, "show ip bgp summary vrf all")
+# The two address families have a summary each, in the same shape.
+@collector(P, "bgp", "show ip bgp summary vrf all | json",
+           context="show ipv6 bgp summary vrf all | json")
+def bgp(output: str, ipv6: str = "") -> BgpNeighbors:
     out: dict[str, BgpNeighbor] = {}
-    for vrf, body in data.get("vrfs", {}).items():
-        for address, peer in body.get("peers", {}).items():
-            state = bgp_state(peer.get("peerState", ""))
-            out[f"{vrf}|{address}"] = BgpNeighbor(
-                vrf=vrf,
-                address=address,
-                remote_as=int(peer["asn"]),
-                state=state,  # type: ignore[arg-type]
-                prefixes_received=(
-                    to_int(peer.get("prefixReceived")) if state == "established" else None
-                ),
-            )
+    for text, command in ((output, "show ip bgp summary vrf all"),
+                          (ipv6, "show ipv6 bgp summary vrf all")):
+        if not text.strip():
+            continue
+        for vrf, body in load_json(text, command).get("vrfs", {}).items():
+            for address, peer in body.get("peers", {}).items():
+                if f"{vrf}|{address}" in out:
+                    continue
+                state = bgp_state(peer.get("peerState", ""))
+                out[f"{vrf}|{address}"] = BgpNeighbor(
+                    vrf=vrf,
+                    address=address,
+                    remote_as=int(peer["asn"]),
+                    state=state,  # type: ignore[arg-type]
+                    prefixes_received=(
+                        to_int(peer.get("prefixReceived")) if state == "established" else None
+                    ),
+                )
     return BgpNeighbors(neighbors=out)
 
 
@@ -112,26 +119,29 @@ def _protocol(route_type: str) -> str:
     return "other"
 
 
-@collector(P, "routes", "show ip route vrf all | json")
-def routes(output: str) -> Routes:
-    data = load_json(output, "show ip route vrf all")
+@collector(P, "routes", "show ip route vrf all | json",
+           context="show ipv6 route vrf all | json")
+def routes(output: str, ipv6: str = "") -> Routes:
     out: dict[str, Route] = {}
-    for vrf, body in data.get("vrfs", {}).items():
-        for prefix, row in body.get("routes", {}).items():
-            hops = sorted(
-                (NextHop(address=blank_to_none(via.get("nexthopAddr")),
-                         interface=blank_to_none(via.get("interface")))
-                 for via in row.get("vias", [])),
-                key=lambda h: (h.address or "", h.interface or ""),
-            )
-            out[f"{vrf}|{prefix}"] = Route(
-                vrf=vrf,
-                prefix=prefix,
-                protocol=_protocol(row.get("routeType", "")),  # type: ignore[arg-type]
-                next_hops=hops,
-                preference=to_int(row.get("preference")),
-                metric=to_int(row.get("metric")),
-            )
+    for text, command in ((output, "show ip route vrf all"), (ipv6, "show ipv6 route vrf all")):
+        if not text.strip():
+            continue
+        for vrf, body in load_json(text, command).get("vrfs", {}).items():
+            for prefix, row in body.get("routes", {}).items():
+                hops = sorted(
+                    (NextHop(address=blank_to_none(via.get("nexthopAddr")),
+                             interface=blank_to_none(via.get("interface")))
+                     for via in row.get("vias", [])),
+                    key=lambda h: (h.address or "", h.interface or ""),
+                )
+                out[f"{vrf}|{prefix}"] = Route(
+                    vrf=vrf,
+                    prefix=prefix,
+                    protocol=_protocol(row.get("routeType", "")),  # type: ignore[arg-type]
+                    next_hops=hops,
+                    preference=to_int(row.get("preference")),
+                    metric=to_int(row.get("metric")),
+                )
     return Routes(routes=out)
 
 

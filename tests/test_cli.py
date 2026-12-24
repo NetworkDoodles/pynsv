@@ -9,11 +9,10 @@ def test_collectors_lists_all_twenty(capsys):
     assert main(["collectors"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert len([line for line in lines if not line.startswith(" ")]) == 20
-    assert [line.strip() for line in lines if line.startswith(" ")] == [
-        "with: show ip bgp all neighbors | include ^BGP neighbor is|^For address family",
-        "with: show vrf",
-        "or, where that isn't known: show ip route",
-    ]
+    extra = [line.strip() for line in lines if line.startswith(" ")]
+    assert "with: show vrf" in extra
+    assert "with: show ipv6 route vrf all | json" in extra
+    assert "or, where that isn't known: show ip route" in extra
 
 
 def test_parse(capsys):

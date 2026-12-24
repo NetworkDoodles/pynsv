@@ -13,7 +13,8 @@ What each platform has been run against, and what it can't tell you. Run
 | `junos` | Junos OS Evolved 26.2 (vJunosEvolved) | Classic Junos has not been tested |
 
 BGP, OSPF and LLDP were up on all four when the test cases under
-`tests/golden/*/*/*live*` were captured.
+`tests/golden/*/*/*live*` were captured. IPv6 routes and IPv6 BGP sessions were
+captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved.
 
 ## Known limits
 
@@ -24,6 +25,9 @@ BGP, OSPF and LLDP were up on all four when the test cases under
   list and from `show vrf`.
 - Routes use `show ip route vrf *`, and plain `show ip route` on images that
   don't know it. Those report the default VRF only.
+- IPv6 routes are the default VRF's only: there is no `show ipv6 route vrf *`.
+- IPv6 addresses are printed in upper case by the device and stored in lower
+  case, so they match the other platforms.
 - VRFs were tested on IOSv 15.9 and IOL 17.18. The Catalyst 9300, 9800 and
   2960X were last run before this and have not been re-run with the new commands.
 - Two BGP neighbours that never came up can swap between `idle` and `active`
@@ -41,6 +45,9 @@ BGP, OSPF and LLDP were up on all four when the test cases under
 - Nothing known.
 
 **Junos**
+
+- The IPv6 table includes link-local and multicast entries (`fe80::.../128`,
+  `ff02::2/128`), which the other platforms don't list.
 
 - No OSPF role: `show ospf neighbor` doesn't give one.
 - `show interfaces extensive` is large. Expect a few megabytes on a chassis with

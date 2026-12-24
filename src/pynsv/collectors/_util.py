@@ -58,6 +58,21 @@ def cidr(address: str, length_or_mask: Any) -> str:
     return f"{net.ip}/{net.network.prefixlen}"
 
 
+def canonical_ip(text: str) -> str:
+    """An IPv6 address or prefix in its short lower-case form. Anything else is returned as is.
+
+    IOS prints 2001:DB8::1 where every other platform prints 2001:db8::1.
+    """
+    if ":" not in text:
+        return text
+    try:
+        if "/" in text:
+            return str(ipaddress.ip_network(text, strict=False))
+        return str(ipaddress.ip_address(text))
+    except ValueError:
+        return text
+
+
 def blank_to_none(value: Any) -> str | None:
     text = str(value).strip() if value is not None else ""
     return text or None

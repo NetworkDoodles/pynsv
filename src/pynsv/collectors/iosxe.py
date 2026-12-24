@@ -29,6 +29,7 @@ from ._util import (
     bgp_state,
     blank_to_none,
     canonical_interface,
+    canonical_ip,
     cidr,
     normalize_mac,
     ospf_role,
@@ -42,16 +43,22 @@ P = "iosxe"
 _NOT_RUNNING = re.compile(r"not (active|enabled|running)", re.IGNORECASE)
 
 
-def _table(command: str, output: str) -> list[dict[str, Any]]:
+def _nothing_to_read(command: str, output: str) -> bool:
     text = output.strip()
     if not text:
-        return []
+        return True
     if text.startswith("%"):
         # "% BGP not active", "% LLDP is not enabled": the feature is off, so there is
         # nothing to list. Any other % line is the device refusing the command.
         if _NOT_RUNNING.search(text.splitlines()[0]):
-            return []
+            return True
         raise ParseError(f"'{command}' was refused: {text.splitlines()[0]}")
+    return False
+
+
+def _table(command: str, output: str) -> list[dict[str, Any]]:
+    if _nothing_to_read(command, output):
+        return []
     try:
         parsed = parse_output(platform="cisco_ios", command=command, data=output)
     except Exception as exc:    # textfsm raises several unrelated types
@@ -105,7 +112,39 @@ def interfaces(output: str) -> Interfaces:
 _BGP_NEIGHBOR = re.compile(r"^BGP neighbor is (\S+?),\s+(?:vrf (\S+?),\s+)?remote AS")
 _BGP_FAMILY = re.compile(r"^For address family: (.+?)\s*$")
 # The families whose neighbours this model lists. A neighbour in several is read once.
-_BGP_FAMILIES = ("", "IPv4 Unicast", "VPNv4 Unicast")
+_BGP_FAMILIES = ("", "IPv4 Unicast", "IPv6 Unicast", "VPNv4 Unicast", "VPNv6 Unicast")
+# Neighbor  V  AS  MsgRcvd  MsgSent  TblVer  InQ  OutQ  Up/Down  State/PfxRcd
+# A long IPv6 address pushes the rest of its row onto the next line.
+_BGP_ROW = re.compile(
+    r"^(?P<address>\*?[0-9A-Fa-f.:]+)?\s+4\s+(?P<asn>\d+(?:\.\d+)?)"
+    r"(?:\s+\d+){5}\s+\S+\s+(?P<last>\S+)")
+_BGP_ADDRESS_ONLY = re.compile(r"^\*?[0-9A-Fa-f.:]+$")
+
+
+def _asn(text: str) -> int:
+    """65001, or the dotted form of a four-byte number: 1.10."""
+    high, _, low = text.rpartition(".")
+    return int(high) * 65536 + int(low) if high else int(low)
+
+
+def _bgp_rows(output: str) -> list[tuple[str, str, int, str]]:
+    """(family, address, remote AS, last column) for every neighbour row in the summary."""
+    if _nothing_to_read("show ip bgp all summary", output):
+        return []
+    found = []
+    family, carried = "", None
+    for line in output.splitlines():
+        if m := _BGP_FAMILY.match(line):
+            family, carried = m.group(1), None
+        elif _BGP_ADDRESS_ONLY.match(line.strip()) and not line[:1].isspace():
+            carried = line.strip()
+        elif m := _BGP_ROW.match(line):
+            address = m.group("address") or carried
+            carried = None
+            if address:
+                found.append((family, canonical_ip(address.lstrip("*")),
+                              _asn(m.group("asn")), m.group("last")))
+    return found
 
 
 def _bgp_vrfs(neighbors: str) -> dict[str, list[tuple[str, str]]]:
@@ -116,7 +155,8 @@ def _bgp_vrfs(neighbors: str) -> dict[str, list[tuple[str, str]]]:
         if m := _BGP_FAMILY.match(line):
             family = m.group(1)
         elif m := _BGP_NEIGHBOR.match(line):
-            found.setdefault(family, []).append((m.group(1), m.group(2) or "default"))
+            found.setdefault(family, []).append(
+                (canonical_ip(m.group(1)), m.group(2) or "default"))
     return found
 
 
@@ -126,13 +166,11 @@ def bgp(output: str, neighbors: str = "") -> BgpNeighbors:
     """The summary has state and prefix counts; only the neighbour list names the VRF."""
     out: dict[str, BgpNeighbor] = {}
     vrfs = _bgp_vrfs(neighbors)
-    for row in _table("show ip bgp summary", output):
-        family = row.get("address_family", "")
+    for family, address, remote_as, last in _bgp_rows(output):
         if family not in _BGP_FAMILIES:
             continue
-        address = row["bgp_neighbor"]
         vrf = "default"
-        if family == "VPNv4 Unicast":
+        if family.startswith("VPN"):
             # One address can be a neighbour in two VRFs; both commands list them in
             # the same order, so take them off the front as they come.
             listed = vrfs.get(family, [])
@@ -144,12 +182,11 @@ def bgp(output: str, neighbors: str = "") -> BgpNeighbors:
         key = f"{vrf}|{address}"
         if key in out:
             continue
-        last = row.get("state_or_prefixes_received", "")
         received = to_int(last)
         out[key] = BgpNeighbor(
             vrf=vrf,
             address=address,
-            remote_as=int(row["neighbor_as"]),
+            remote_as=remote_as,
             state="established" if received is not None else bgp_state(last),  # type: ignore[arg-type]
             prefixes_received=received,
         )
@@ -201,9 +238,58 @@ _CODES = {
 }
 
 
-@collector(P, "routes", "show ip route vrf *", fallback="show ip route")
-def routes(output: str) -> Routes:
+_V6_TABLE = re.compile(r"^IPv6 Routing Table - (\S+) - ")
+_V6_ROUTE = re.compile(r"^(\S+)\s+(\S+/\d+) \[(\d+)/(\d+)\]")
+_V6_VIA = re.compile(r"^\s+via ([^\s,]+)(?:,\s*(\S+))?")
+
+
+def _v6_protocol(code: str) -> str:
+    if code == "LC":            # the router's own address on a connected /128
+        return "local"
+    if code[0] == "I":
+        return "isis"
+    if code in ("D", "EX"):
+        return "eigrp"
+    return {"C": "connected", "L": "local", "S": "static", "B": "bgp", "O": "ospf",
+            "R": "rip"}.get(code[0], "other")
+
+
+def _ipv6_routes(output: str) -> dict[str, Route]:
+    """``show ipv6 route``: a line for the prefix, then one line per next hop."""
     out: dict[str, Route] = {}
+    if _nothing_to_read("show ipv6 route", output):
+        return out
+    vrf, current = "default", None
+    for line in output.splitlines():
+        if m := _V6_TABLE.match(line):
+            vrf, current = m.group(1), None
+        elif m := _V6_ROUTE.match(line):
+            protocol = _v6_protocol(m.group(1))
+            prefix = canonical_ip(m.group(2))
+            current = out[f"{vrf}|{prefix}"] = Route(
+                vrf=vrf,
+                prefix=prefix,
+                protocol=protocol,  # type: ignore[arg-type]
+                next_hops=[],
+                preference=attached_default(protocol, int(m.group(3))),
+                metric=attached_default(protocol, int(m.group(4))),
+            )
+        elif current is not None and (m := _V6_VIA.match(line)):
+            first, second = m.group(1), m.group(2)
+            if ":" in first:        # an address, perhaps with the interface after it
+                hop = NextHop(address=canonical_ip(first),
+                              interface=canonical_interface(second, P) if second else None)
+            else:                   # "via Ethernet0/1, directly connected"
+                hop = NextHop(interface=canonical_interface(first, P))
+            current.next_hops.append(hop)
+    return out
+
+
+# There is no "vrf *" for IPv6, so IPv6 routes are the default VRF's only.
+@collector(P, "routes", "show ip route vrf *", fallback="show ip route",
+           context="show ipv6 route")
+def routes(output: str, ipv6: str = "") -> Routes:
+    out: dict[str, Route] = _ipv6_routes(ipv6)
     for row in _table("show ip route", output):
         vrf = row.get("vrf") or "default"
         prefix = f"{row['network']}/{row['prefix_length']}"

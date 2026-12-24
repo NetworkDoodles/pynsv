@@ -50,6 +50,19 @@
       ],
       "preference": 170,
       "metric": null
+    },
+    "default|fe80::/64": {
+      "vrf": "default",
+      "prefix": "fe80::/64",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "ge-0/0/0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
     }
   }
 }

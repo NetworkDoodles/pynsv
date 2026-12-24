@@ -82,17 +82,22 @@ def interfaces(output: str) -> Interfaces:
 
 
 # Not "show ip bgp summary": NX-OS 9.3 has no JSON output for that form.
-@collector(P, "bgp", "show bgp vrf all ipv4 unicast summary | json")
+# "all" address families, of which the unicast two are read; a neighbour in both is read once.
+@collector(P, "bgp", "show bgp vrf all all summary | json")
 def bgp(output: str) -> BgpNeighbors:
-    data = load_json(output, "show bgp vrf all ipv4 unicast summary")
+    data = load_json(output, "show bgp vrf all all summary")
     out: dict[str, BgpNeighbor] = {}
     for vrf_row in rows(data, "vrf"):
         vrf = vrf_row.get("vrf-name-out", "default")
         for af in rows(vrf_row, "af"):
             for saf in rows(af, "saf"):
+                if saf.get("af-name", "IPv4 Unicast") not in ("IPv4 Unicast", "IPv6 Unicast"):
+                    continue
                 for peer in rows(saf, "neighbor"):
                     state = bgp_state(str(peer.get("state", "")))
                     address = peer["neighborid"]
+                    if f"{vrf}|{address}" in out:
+                        continue
                     out[f"{vrf}|{address}"] = BgpNeighbor(
                         vrf=vrf,
                         address=address,
@@ -132,10 +137,17 @@ def _protocol(client: str) -> str:
     }.get(name, "other")
 
 
-@collector(P, "routes", "show ip route vrf all | json")
-def routes(output: str) -> Routes:
-    data = load_json(output, "show ip route vrf all")
+@collector(P, "routes", "show ip route vrf all | json",
+           context="show ipv6 route vrf all | json")
+def routes(output: str, ipv6: str = "") -> Routes:
     out: dict[str, Route] = {}
+    for text, command in ((output, "show ip route vrf all"), (ipv6, "show ipv6 route vrf all")):
+        if text.strip():
+            _read_routes(load_json(text, command), out)
+    return Routes(routes=out)
+
+
+def _read_routes(data: dict[str, Any], out: dict[str, Route]) -> None:
     for vrf_row in rows(data, "vrf"):
         vrf = vrf_row.get("vrf-name-out", "default")
         for addrf in rows(vrf_row, "addrf"):
@@ -163,7 +175,6 @@ def routes(output: str) -> Routes:
                     preference=to_int(best[0].get("pref")),
                     metric=to_int(best[0].get("metric")),
                 )
-    return Routes(routes=out)
 
 
 @collector(P, "lldp", "show lldp neighbors detail | json")

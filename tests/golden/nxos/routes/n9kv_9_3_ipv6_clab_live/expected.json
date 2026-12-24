@@ -1,0 +1,285 @@
+{
+  "routes": {
+    "default|10.1.0.0/24": {
+      "vrf": "default",
+      "prefix": "10.1.0.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Ethernet1/1"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.1.0.3/32": {
+      "vrf": "default",
+      "prefix": "10.1.0.3/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Ethernet1/1"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.1.14.0/30": {
+      "vrf": "default",
+      "prefix": "10.1.14.0/30",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Ethernet1/2"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.1.14.2/32": {
+      "vrf": "default",
+      "prefix": "10.1.14.2/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Ethernet1/2"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.255.0.1/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.1/32",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "10.1.0.1",
+          "interface": null
+        }
+      ],
+      "preference": 20,
+      "metric": 0
+    },
+    "default|10.255.0.2/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.2/32",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "10.1.0.2",
+          "interface": null
+        }
+      ],
+      "preference": 20,
+      "metric": 0
+    },
+    "default|10.255.0.3/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.3/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "loopback0"
+        },
+        {
+          "address": null,
+          "interface": "loopback0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.255.0.4/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.4/32",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "10.1.14.1",
+          "interface": null
+        }
+      ],
+      "preference": 20,
+      "metric": 0
+    },
+    "management|0.0.0.0/0": {
+      "vrf": "management",
+      "prefix": "0.0.0.0/0",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": "10.0.0.2",
+          "interface": null
+        }
+      ],
+      "preference": 1,
+      "metric": 0
+    },
+    "management|10.0.0.0/24": {
+      "vrf": "management",
+      "prefix": "10.0.0.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "mgmt0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "management|10.0.0.15/32": {
+      "vrf": "management",
+      "prefix": "10.0.0.15/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "mgmt0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|2001:db8:1::/64": {
+      "vrf": "default",
+      "prefix": "2001:db8:1::/64",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Ethernet1/1"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|2001:db8:1::3/128": {
+      "vrf": "default",
+      "prefix": "2001:db8:1::3/128",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Ethernet1/1"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|2001:db8:ff::1/128": {
+      "vrf": "default",
+      "prefix": "2001:db8:ff::1/128",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "2001:db8:1::1",
+          "interface": null
+        }
+      ],
+      "preference": 20,
+      "metric": 0
+    },
+    "default|2001:db8:ff::2/128": {
+      "vrf": "default",
+      "prefix": "2001:db8:ff::2/128",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "2001:db8:1::2",
+          "interface": null
+        }
+      ],
+      "preference": 20,
+      "metric": 0
+    },
+    "default|2001:db8:ff::3/128": {
+      "vrf": "default",
+      "prefix": "2001:db8:ff::3/128",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "loopback0"
+        },
+        {
+          "address": null,
+          "interface": "loopback0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|2001:db8:ff::4/128": {
+      "vrf": "default",
+      "prefix": "2001:db8:ff::4/128",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "2001:db8:1::4",
+          "interface": null
+        }
+      ],
+      "preference": 20,
+      "metric": 0
+    },
+    "default|2001:db8:dead::/48": {
+      "vrf": "default",
+      "prefix": "2001:db8:dead::/48",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Null0"
+        }
+      ],
+      "preference": 1,
+      "metric": 0
+    },
+    "management|0::/0": {
+      "vrf": "management",
+      "prefix": "0::/0",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": "2001:db8::1",
+          "interface": null
+        }
+      ],
+      "preference": 1,
+      "metric": 0
+    },
+    "management|2001:db8::/64": {
+      "vrf": "management",
+      "prefix": "2001:db8::/64",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "mgmt0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "management|2001:db8::2/128": {
+      "vrf": "management",
+      "prefix": "2001:db8::2/128",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "mgmt0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    }
+  }
+}

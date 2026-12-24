@@ -140,7 +140,7 @@ def test_a_collector_falls_back_and_tolerates_a_missing_second_command():
 
     def send(command):
         sent.append(command)
-        if command in ("show ip route vrf *", "show vrf"):
+        if command in ("show ip route vrf *", "show ipv6 route", "show vrf"):
             raise CommandNotSupported("% Invalid input detected at '^' marker.")
         name = "routes/c2960x_svis" if "route" in command else "ospf/iosv_15_9_clab_live"
         return (IOSXE / name / "input.txt").read_text()
@@ -148,4 +148,38 @@ def test_a_collector_falls_back_and_tolerates_a_missing_second_command():
     assert collectors.get("iosxe", "routes").run(send).routes
     ospf = collectors.get("iosxe", "ospf").run(send).neighbors
     assert ospf and {n.vrf for n in ospf.values()} == {"default"}
-    assert sent == ["show ip route vrf *", "show ip route", "show ip ospf neighbor", "show vrf"]
+    assert sent == ["show ip route vrf *", "show ip route", "show ipv6 route",
+                    "show ip ospf neighbor", "show vrf"]
+
+
+# --- IPv6
+
+IPV6_CASES = {"iosxe": "iol_17_18", "eos": "ceos_4_37", "nxos": "n9kv_9_3", "junos": "evo_26_2"}
+
+
+@pytest.mark.parametrize("platform", collectors.PLATFORMS)
+def test_ipv6_neighbours_and_routes_sit_beside_ipv4(platform):
+    case = f"{IPV6_CASES[platform]}_ipv6_clab_live"
+    peers = _basic(platform, "bgp", case).neighbors
+    up = [p for key, p in peers.items() if ":" in key and p.state == "established"]
+    assert up and all(p.prefixes_received for p in up)
+    assert any(":" not in key for key in peers)
+    routes = _basic(platform, "routes", case).routes
+    learned = [r for key, r in routes.items() if ":" in key and r.protocol == "bgp"]
+    assert learned and all(":" in r.next_hops[0].address for r in learned)
+    assert any(":" not in key for key in routes)
+    # Lower case and compressed everywhere, so the same prefix has the same key on every platform.
+    assert all(key == key.lower() for key in routes if ":" in key)
+
+
+def test_iosxe_reads_a_bgp_row_that_wraps_and_a_dotted_as_number():
+    summary = (
+        "For address family: IPv6 Unicast\n"
+        "Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd\n"
+        "2001:DB8:AAAA:BBBB:CCCC:DDDD:EEEE:1\n"
+        "                4         1.10      12      14        4    0    0 00:05:01        7\n"
+        "2001:DB8::2     4        65002       0       0        1    0    0 never    Idle (Admin)\n")
+    found = collectors.get("iosxe", "bgp").read(summary, "").neighbors
+    assert {k: (n.remote_as, n.state, n.prefixes_received) for k, n in found.items()} == {
+        "default|2001:db8:aaaa:bbbb:cccc:dddd:eeee:1": (65546, "established", 7),
+        "default|2001:db8::2": (65002, "idle", None)}

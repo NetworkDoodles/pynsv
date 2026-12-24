@@ -1,0 +1,24 @@
+For address family: IPv4 Unicast
+BGP neighbor is 10.1.0.1,  remote AS 65001, external link
+BGP neighbor is 10.1.0.4,  remote AS 65004, external link
+BGP neighbor is 10.1.0.98,  remote AS 65098, external link
+For address family: IPv6 Unicast
+BGP neighbor is 2001:DB8:1::1,  remote AS 65001, external link
+BGP neighbor is 2001:DB8:1::4,  remote AS 65004, external link
+BGP neighbor is 2001:DB8:1::98,  remote AS 65098, external link
+For address family: VPNv4 Unicast
+BGP neighbor is 10.9.0.4,  vrf RED,  remote AS 65004, external link
+BGP neighbor is 10.9.0.99,  vrf RED,  remote AS 65099, external link
+For address family: IPv4 Multicast
+For address family: L2VPN E-VPN
+For address family: VPNv4 Multicast
+For address family: MVPNv4 Unicast
+For address family: VPNv4 Flowspec
+For address family: IPv4 Label-Unicast
+BGP neighbor is 10.1.0.1,  remote AS 65001, external link
+BGP neighbor is 10.1.0.4,  remote AS 65004, external link
+BGP neighbor is 10.1.0.98,  remote AS 65098, external link
+For address family: IPv6 Label-Unicast
+BGP neighbor is 2001:DB8:1::1,  remote AS 65001, external link
+BGP neighbor is 2001:DB8:1::4,  remote AS 65004, external link
+BGP neighbor is 2001:DB8:1::98,  remote AS 65098, external link

@@ -24,7 +24,7 @@ class Route(Record):
 
 
 class Routes(FeatureModel):
-    """The active IPv4 route for each prefix."""
+    """The active route for each prefix, IPv4 and IPv6."""
 
     feature: ClassVar[str] = "routes"
 

@@ -20,7 +20,7 @@ short function you can read and fix.
 | Interfaces | text | JSON | JSON | JSON |
 | BGP neighbours | text | JSON | JSON | JSON |
 | OSPF neighbours | text | JSON | JSON | JSON |
-| Routing table (IPv4) | text | JSON | JSON | JSON |
+| Routing table | text | JSON | JSON | JSON |
 | LLDP neighbours | text | JSON | JSON | JSON |
 
 IOS-XE text is parsed with [ntc-templates](https://github.com/networktocode/ntc-templates).
@@ -135,7 +135,7 @@ Those results are Genie's own dicts, not pyNSV models. See
 
 - Push configuration, reload devices or load images.
 - Handle dual-supervisor or stacked devices specially.
-- Read IPv6 routes or IPv6 BGP neighbours.
+- OSPFv3.
 - gNMI, NETCONF or REST transports.
 
 ## Contributing

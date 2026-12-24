@@ -132,6 +132,79 @@
       "next_hops": [],
       "preference": 10,
       "metric": 1
+    },
+    "default|fe80::e00:29f0:82:a700/128": {
+      "vrf": "default",
+      "prefix": "fe80::e00:29f0:82:a700/128",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "lo0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|ff02::2/128": {
+      "vrf": "default",
+      "prefix": "ff02::2/128",
+      "protocol": "other",
+      "next_hops": [],
+      "preference": 0,
+      "metric": null
+    },
+    "mgmt_junos|::/0": {
+      "vrf": "mgmt_junos",
+      "prefix": "::/0",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": "2001:db8::1",
+          "interface": "re0:mgmt-0.0"
+        }
+      ],
+      "preference": 5,
+      "metric": null
+    },
+    "mgmt_junos|2001:db8::/64": {
+      "vrf": "mgmt_junos",
+      "prefix": "2001:db8::/64",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "re0:mgmt-0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "mgmt_junos|2001:db8::2/128": {
+      "vrf": "mgmt_junos",
+      "prefix": "2001:db8::2/128",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "re0:mgmt-0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "mgmt_junos|fe80::e00:29ff:fe82:a700/128": {
+      "vrf": "mgmt_junos",
+      "prefix": "fe80::e00:29ff:fe82:a700/128",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "re0:mgmt-0.0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
     }
   }
 }
