@@ -30,8 +30,8 @@ from . import _standin
 from ._schema import SchemaEmptyParserError, SchemaError
 from ._standin import GenieNeedsCore, GenieNeedsDevice
 
-__all__ = ["GenieError", "GenieNeedsCore", "GenieNeedsDevice", "GenieNotInstalled", "Match",
-           "NoGenieParser", "available", "commands", "find", "parse", "run"]
+__all__ = ["GenieEmpty", "GenieError", "GenieNeedsCore", "GenieNeedsDevice", "GenieNotInstalled",
+           "Match", "NoGenieParser", "available", "commands", "find", "parse", "run", "volatile"]
 
 
 class GenieError(Exception):
@@ -40,6 +40,10 @@ class GenieError(Exception):
 
 class GenieNotInstalled(GenieError):
     pass
+
+
+class GenieEmpty(GenieError):
+    """The parser recognised nothing: an empty table, or output it wasn't written for."""
 
 
 class NoGenieParser(GenieError):
@@ -176,12 +180,15 @@ def parse(platform: str, command: str, output: str, *, send: Callable[[str], str
     try:
         return parser.parse(**arguments)
     except SchemaEmptyParserError as exc:
-        raise GenieError(f"{match.class_name} found nothing it recognised in the output") from exc
+        raise GenieEmpty(f"{match.class_name} found nothing it recognised in the output") from exc
     except SchemaError as exc:
         raise GenieError(f"{match.class_name} returned output that breaks its own schema: {exc}"
                          ) from exc
     except Exception as exc:
-        if type(exc).__name__.startswith("Schema"):      # the real core's own errors
+        if type(exc).__name__ == "SchemaEmptyParserError":      # the real core's own errors
+            raise GenieEmpty(f"{match.class_name} found nothing it recognised in the output"
+                             ) from exc
+        if type(exc).__name__.startswith("Schema"):
             raise GenieError(f"{match.class_name}: {exc}") from exc
         raise
 
@@ -190,3 +197,8 @@ def run(device: Device, command: str, transport: Transport) -> dict[str, Any]:
     """Send ``command`` to a device and parse the reply with Genie's parser."""
     find(device.platform, command)          # fail before touching the device
     return parse(device.platform, command, transport.send(command), send=transport.send)
+
+
+def volatile(platform: str, command: str) -> list[str]:
+    """The keys Genie marks as changing on a healthy device (uptimes, counters) for a command."""
+    return sorted({str(key) for key in getattr(_load(find(platform, command)), "exclude", [])})

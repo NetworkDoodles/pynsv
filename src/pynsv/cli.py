@@ -22,6 +22,8 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("learn", help="read the state of every device into a snapshot file")
     p.add_argument("--testbed", required=True)
     p.add_argument("--features", default=",".join(FEATURES), help="comma-separated")
+    p.add_argument("--genie", action="append", default=[], metavar="COMMAND",
+                   help='also run this show command and keep Genie\'s parse of it; repeatable')
     p.add_argument("--replay", metavar="DIR", help="answer from recordings; no network")
     p.add_argument("--record", metavar="DIR", help="save what devices say")
     p.add_argument("-o", "--output", required=True)
@@ -54,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.replay and args.record:
                 raise ValueError("--replay and --record can't be used together")
             snapshot = learn(load_testbed(args.testbed), make_factory(args.replay, args.record),
-                             [f for f in args.features.split(",") if f])
+                             [f for f in args.features.split(",") if f], args.genie)
             snapshot.save(args.output)
             print(f"{len(snapshot.devices)} device(s) written to {args.output}")
             for name, device in snapshot.devices.items():

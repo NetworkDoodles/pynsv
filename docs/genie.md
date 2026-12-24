@@ -35,11 +35,29 @@ def test_running_the_approved_release(device, genie):
         assert genie(device, "show version")["version"]["version"] == "17.18.2"
 ```
 
+## In snapshots
+
+`pynsv learn` can keep Genie's parse of extra commands next to the five
+features, and `pynsv diff` then compares them too:
+
+```bash
+pynsv learn --testbed lab.yaml --genie "show version" --genie "show vrf" -o before.json
+# ... make the change ...
+pynsv learn --testbed lab.yaml --genie "show version" --genie "show vrf" -o after.json
+pynsv diff before.json after.json
+```
+
+Genie marks some keys in each parser as changing on a healthy device (uptimes,
+dead timers, message counts). Those are stored in the snapshot and left out of
+the diff unless you pass `--include-volatile`. A device Genie has no parser
+for is listed as not supported for that command, and a command with nothing to
+report is an empty table.
+
 ## What to know
 
 - **The result is Genie's dict, not a pyNSV model.** Its shape differs per
-  platform and per command, so it can't be diffed across vendors and isn't part
-  of `pynsv learn` snapshots.
+  platform and per command, so a test written against it is tied to one
+  platform. A diff only ever compares a device with itself, so that works.
 - **Commands must be spelled out.** `show version`, not `sh ver`.
 - **Platforms.** `iosxe` looks in Genie's `iosxe` parsers, then `ios`. `nxos`
   and `junos` map straight across. Genie has no Arista parsers, so `eos` has

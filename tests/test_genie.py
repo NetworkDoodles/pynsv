@@ -284,3 +284,78 @@ def test_a_parser_that_reads_a_table():
     ports = genie.parse("iosxe", "show ip interface brief", text)["interface"]
     assert ports["Ethernet0/1"] == {"ip_address": "10.1.0.2", "interface_is_ok": "YES",
                                     "method": "manual", "status": "up", "protocol": "up"}
+
+
+# --- Genie-parsed commands in snapshots
+
+OSPF = "show ip ospf neighbor"
+
+
+def _learn_ospf(example, example_testbed, tmp_path, name, edit=None):
+    import shutil
+
+    from pynsv.pytest_plugin import make_factory
+    from pynsv.snapshot import Snapshot, learn
+    folder = tmp_path / name
+    shutil.copytree(example / "recordings" / "before", folder)
+    recorded = folder / "r1" / "show_ip_ospf_neighbor.txt"
+    if edit:
+        recorded.write_text(edit(recorded.read_text()))
+    snapshot = learn(example_testbed, make_factory(replay=str(folder)), ["bgp"], [OSPF])
+    snapshot.save(tmp_path / f"{name}.json")
+    return Snapshot.load(tmp_path / f"{name}.json")
+
+
+@needs_genie
+def test_learn_keeps_genie_output_and_says_where_there_is_no_parser(
+        example, example_testbed, tmp_path):
+    snapshot = _learn_ospf(example, example_testbed, tmp_path, "a")
+    r1, leaf1 = snapshot.devices["r1"], snapshot.devices["leaf1"]
+    assert "10.255.0.2" in r1.commands[OSPF]["interfaces"]["GigabitEthernet1"]["neighbors"]
+    assert r1.volatile[OSPF] == ["dead_time"]
+    assert "no parser" in leaf1.unsupported[OSPF] and not leaf1.commands
+    assert snapshot.error_count == 0
+
+
+@needs_genie
+def test_diff_covers_genie_output_and_skips_what_genie_calls_volatile(
+        example, example_testbed, tmp_path):
+    from pynsv.snapshot import diff
+    before = _learn_ospf(example, example_testbed, tmp_path, "before")
+    ticked = _learn_ospf(example, example_testbed, tmp_path, "ticked",
+                         lambda text: text.replace("00:00:36", "00:00:31"))
+    broken = _learn_ospf(example, example_testbed, tmp_path, "broken",
+                         lambda text: text.replace("FULL/DR ", "INIT/DR "))
+    assert diff(before, ticked) == []
+    assert [str(c) for c in diff(before, ticked, include_volatile=True)] == [
+        f"r1  {OSPF}  ~ interfaces / GigabitEthernet1 / neighbors / 10.255.0.2 / dead_time: "
+        "'00:00:36' -> '00:00:31'"]
+    assert [str(c) for c in diff(before, broken)] == [
+        f"r1  {OSPF}  ~ interfaces / GigabitEthernet1 / neighbors / 10.255.0.2 / state: "
+        "'FULL/DR' -> 'INIT/DR'"]
+
+
+@needs_genie
+def test_a_command_with_nothing_to_report_is_an_empty_table(example, example_testbed, tmp_path):
+    from pynsv.snapshot import diff
+    before = _learn_ospf(example, example_testbed, tmp_path, "before")
+    none = _learn_ospf(example, example_testbed, tmp_path, "none", lambda text: "\n")
+    assert none.devices["r1"].commands[OSPF] == {} and none.error_count == 0
+    assert [str(c) for c in diff(before, none)] == [f"r1  {OSPF}  - interfaces"]
+
+
+def test_genie_key_patterns_are_honoured():
+    from pynsv.snapshot import _skipped
+    volatile = frozenset({"uptime", "(Tunnel.*)"})
+    assert _skipped("uptime", volatile) and _skipped("Tunnel10", volatile)
+    assert not _skipped("GigabitEthernet1", volatile) and not _skipped("uptimes", volatile)
+
+
+@needs_genie
+def test_learn_cli_takes_genie_commands(example, tmp_path, capsys):
+    out = tmp_path / "s.json"
+    assert main(["learn", "--testbed", str(example / "testbed.yaml"), "--features", "bgp",
+                 "--replay", str(example / "recordings" / "before"), "--genie", OSPF,
+                 "-o", str(out)]) == 0
+    assert "not supported: leaf1 show ip ospf neighbor" in capsys.readouterr().err
+    assert OSPF in json.loads(out.read_text())["devices"]["r1"]["commands"]
