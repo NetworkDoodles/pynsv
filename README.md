@@ -7,6 +7,8 @@ every platform, and lets you snapshot it, diff it, and assert on it from pytest.
 It is open source all the way down: no compiled core, and every parser is a
 short function you can read and fix.
 
+Documentation: <https://pynsv.readthedocs.io>
+
 > **Status: early.** All four platforms have been run against real devices or lab
 > images, with live BGP, OSPF and LLDP, and their test cases include output
 > captured from them: IOS-XE (Catalyst 9300, Catalyst 9800, 2960X on IOS 15.2,
