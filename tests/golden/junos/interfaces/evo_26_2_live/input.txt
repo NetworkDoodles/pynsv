@@ -1,0 +1,2031 @@
+{
+ "interface-information": [
+  {
+   "attributes": {
+    "xmlns": "http://xml.juniper.net/junos/26.2R1.7-EVOI20260619095247-evo-builder-1/junos-interface",
+    "junos:style": "normal"
+   },
+   "physical-interface": [
+    {
+     "name": [
+      {
+       "data": "et-0/0/0"
+      }
+     ],
+     "admin-status": [
+      {
+       "data": "up",
+       "attributes": {
+        "junos:format": "Enabled"
+       }
+      }
+     ],
+     "oper-status": [
+      {
+       "data": "up"
+      }
+     ],
+     "local-index": [
+      {
+       "data": "1225"
+      }
+     ],
+     "snmp-index": [
+      {
+       "data": "525"
+      }
+     ],
+     "description": [
+      {
+       "data": "to ceos2 eth1"
+      }
+     ],
+     "link-level-type": [
+      {
+       "data": "Ethernet"
+      }
+     ],
+     "mtu": [
+      {
+       "data": "1514"
+      }
+     ],
+     "sonet-mode": [
+      {
+       "data": "LAN-PHY"
+      }
+     ],
+     "source-filtering": [
+      {
+       "data": "disabled"
+      }
+     ],
+     "speed": [
+      {
+       "data": "400Gbps"
+      }
+     ],
+     "bpdu-error": [
+      {
+       "data": "None"
+      }
+     ],
+     "ld-pdu-error": [
+      {
+       "data": "none"
+      }
+     ],
+     "l2pt-error": [
+      {
+       "data": "None"
+      }
+     ],
+     "eth-switch-error": [
+      {
+       "data": "None"
+      }
+     ],
+     "loopback": [
+      {
+       "data": "disabled"
+      }
+     ],
+     "if-auto-negotiation": [
+      {
+       "data": "disabled"
+      }
+     ],
+     "if-flow-control": [
+      {
+       "data": "enabled"
+      }
+     ],
+     "if-media-type": [
+      {
+       "data": "Fiber"
+      }
+     ],
+     "if-device-flags": [
+      {
+       "ifdf-present": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ],
+       "ifdf-running": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ]
+      }
+     ],
+     "ifd-specific-config-flags": [
+      {}
+     ],
+     "if-config-flags": [
+      {
+       "iff-snmp-traps": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ]
+      }
+     ],
+     "if-media-flags": [
+      {}
+     ],
+     "physical-interface-cos-information": [
+      {
+       "physical-interface-cos-hw-max-queues": [
+        {
+         "data": "8"
+        }
+       ],
+       "physical-interface-cos-use-max-queues": [
+        {
+         "data": "8"
+        }
+       ]
+      }
+     ],
+     "current-physical-address": [
+      {
+       "data": "86:1c:7c:74:ff:ff"
+      }
+     ],
+     "hardware-physical-address": [
+      {
+       "data": "86:1c:7c:74:ff:ff"
+      }
+     ],
+     "interface-flapped": [
+      {
+       "data": "2026-12-24 03:29:50 UTC (00:01:29 ago)",
+       "attributes": {
+        "junos:seconds": "89"
+       }
+      }
+     ],
+     "traffic-statistics": [
+      {
+       "attributes": {
+        "junos:style": "brief"
+       },
+       "input-bps": [
+        {
+         "data": "264"
+        }
+       ],
+       "input-pps": [
+        {
+         "data": "1"
+        }
+       ],
+       "output-bps": [
+        {
+         "data": "312"
+        }
+       ],
+       "output-pps": [
+        {
+         "data": "1"
+        }
+       ]
+      }
+     ],
+     "active-alarms": [
+      {
+       "interface-alarms": [
+        {
+         "alarm-not-present": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "active-defects": [
+      {
+       "interface-alarms": [
+        {
+         "alarm-not-present": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "ethernet-pcs-statistics": [
+      {
+       "attributes": {
+        "junos:style": "verbose"
+       },
+       "bit-error-seconds": [
+        {
+         "data": "0"
+        }
+       ],
+       "errored-blocks-seconds": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "ethernet-prbs-mode": [
+      {
+       "attributes": {
+        "junos:style": "verbose"
+       },
+       "prbs-mode": [
+        {
+         "data": "Disabled"
+        }
+       ]
+      }
+     ],
+     "interface-transmit-statistics": [
+      {
+       "data": "Disabled"
+      }
+     ],
+     "link-degrade-information": [
+      {
+       "lnk-degrd-mon": [
+        {
+         "data": "Disable"
+        }
+       ]
+      }
+     ],
+     "logical-interface": [
+      {
+       "name": [
+        {
+         "data": "et-0/0/0.0"
+        }
+       ],
+       "local-index": [
+        {
+         "data": "1004"
+        }
+       ],
+       "snmp-index": [
+        {
+         "data": "526"
+        }
+       ],
+       "if-config-flags": [
+        {
+         "iff-snmp-traps": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ],
+         "iff-up": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ]
+        }
+       ],
+       "encapsulation": [
+        {
+         "data": "ENET2"
+        }
+       ],
+       "ft-info": [
+        {
+         "ft-src-addr": [
+          {
+           "data": "None"
+          }
+         ],
+         "ft-dst-addr": [
+          {
+           "data": "None"
+          }
+         ]
+        }
+       ],
+       "traffic-statistics": [
+        {
+         "attributes": {
+          "junos:style": "brief"
+         },
+         "input-packets": [
+          {
+           "data": "43"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "41"
+          }
+         ]
+        }
+       ],
+       "address-family": [
+        {
+         "address-family-name": [
+          {
+           "data": "inet"
+          }
+         ],
+         "max-local-cache": [
+          {
+           "data": "100000"
+          }
+         ],
+         "new-hold-limit": [
+          {
+           "data": "100000"
+          }
+         ],
+         "intf-curr-cnt": [
+          {
+           "data": "1"
+          }
+         ],
+         "intf-unresolved-cnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "intf-dropcnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "intf-hold-nh-dropcnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "mtu": [
+          {
+           "data": "1500"
+          }
+         ],
+         "address-family-flags": [
+          {
+           "ifff-sendbcast-pkt-to-re": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ]
+          }
+         ],
+         "interface-address": [
+          {
+           "ifa-flags": [
+            {
+             "ifaf-current-preferred": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ],
+             "ifaf-current-primary": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ]
+            }
+           ],
+           "ifa-local": [
+            {
+             "data": "10.2.12.1"
+            }
+           ],
+           "ifa-destination": [
+            {
+             "data": "10.2.12.0/30"
+            }
+           ],
+           "ifa-broadcast": [
+            {
+             "data": "10.2.12.3"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "address-family-name": [
+          {
+           "data": "multiservice"
+          }
+         ],
+         "mtu": [
+          {
+           "data": "Unlimited"
+          }
+         ],
+         "address-family-flags": [
+          {
+           "ifff-is-primary": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      {
+       "data": "et-0/0/1"
+      }
+     ],
+     "admin-status": [
+      {
+       "data": "up",
+       "attributes": {
+        "junos:format": "Enabled"
+       }
+      }
+     ],
+     "oper-status": [
+      {
+       "data": "up"
+      }
+     ],
+     "local-index": [
+      {
+       "data": "1226"
+      }
+     ],
+     "snmp-index": [
+      {
+       "data": "527"
+      }
+     ],
+     "description": [
+      {
+       "data": "to ceos2 eth2 RED"
+      }
+     ],
+     "link-level-type": [
+      {
+       "data": "Ethernet"
+      }
+     ],
+     "mtu": [
+      {
+       "data": "1514"
+      }
+     ],
+     "sonet-mode": [
+      {
+       "data": "LAN-PHY"
+      }
+     ],
+     "source-filtering": [
+      {
+       "data": "disabled"
+      }
+     ],
+     "speed": [
+      {
+       "data": "400Gbps"
+      }
+     ],
+     "bpdu-error": [
+      {
+       "data": "None"
+      }
+     ],
+     "ld-pdu-error": [
+      {
+       "data": "none"
+      }
+     ],
+     "l2pt-error": [
+      {
+       "data": "None"
+      }
+     ],
+     "eth-switch-error": [
+      {
+       "data": "None"
+      }
+     ],
+     "loopback": [
+      {
+       "data": "disabled"
+      }
+     ],
+     "if-auto-negotiation": [
+      {
+       "data": "disabled"
+      }
+     ],
+     "if-flow-control": [
+      {
+       "data": "enabled"
+      }
+     ],
+     "if-media-type": [
+      {
+       "data": "Fiber"
+      }
+     ],
+     "if-device-flags": [
+      {
+       "ifdf-present": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ],
+       "ifdf-running": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ]
+      }
+     ],
+     "ifd-specific-config-flags": [
+      {}
+     ],
+     "if-config-flags": [
+      {
+       "iff-snmp-traps": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ]
+      }
+     ],
+     "if-media-flags": [
+      {}
+     ],
+     "physical-interface-cos-information": [
+      {
+       "physical-interface-cos-hw-max-queues": [
+        {
+         "data": "8"
+        }
+       ],
+       "physical-interface-cos-use-max-queues": [
+        {
+         "data": "8"
+        }
+       ]
+      }
+     ],
+     "current-physical-address": [
+      {
+       "data": "86:1c:7c:75:00:09"
+      }
+     ],
+     "hardware-physical-address": [
+      {
+       "data": "86:1c:7c:75:00:09"
+      }
+     ],
+     "interface-flapped": [
+      {
+       "data": "2026-12-24 03:29:50 UTC (00:01:29 ago)",
+       "attributes": {
+        "junos:seconds": "89"
+       }
+      }
+     ],
+     "traffic-statistics": [
+      {
+       "attributes": {
+        "junos:style": "brief"
+       },
+       "input-bps": [
+        {
+         "data": "112"
+        }
+       ],
+       "input-pps": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-bps": [
+        {
+         "data": "144"
+        }
+       ],
+       "output-pps": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "active-alarms": [
+      {
+       "interface-alarms": [
+        {
+         "alarm-not-present": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "active-defects": [
+      {
+       "interface-alarms": [
+        {
+         "alarm-not-present": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "ethernet-pcs-statistics": [
+      {
+       "attributes": {
+        "junos:style": "verbose"
+       },
+       "bit-error-seconds": [
+        {
+         "data": "0"
+        }
+       ],
+       "errored-blocks-seconds": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "ethernet-prbs-mode": [
+      {
+       "attributes": {
+        "junos:style": "verbose"
+       },
+       "prbs-mode": [
+        {
+         "data": "Disabled"
+        }
+       ]
+      }
+     ],
+     "interface-transmit-statistics": [
+      {
+       "data": "Disabled"
+      }
+     ],
+     "link-degrade-information": [
+      {
+       "lnk-degrd-mon": [
+        {
+         "data": "Disable"
+        }
+       ]
+      }
+     ],
+     "logical-interface": [
+      {
+       "name": [
+        {
+         "data": "et-0/0/1.0"
+        }
+       ],
+       "local-index": [
+        {
+         "data": "1005"
+        }
+       ],
+       "snmp-index": [
+        {
+         "data": "529"
+        }
+       ],
+       "if-config-flags": [
+        {
+         "iff-snmp-traps": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ],
+         "iff-up": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ]
+        }
+       ],
+       "encapsulation": [
+        {
+         "data": "ENET2"
+        }
+       ],
+       "ft-info": [
+        {
+         "ft-src-addr": [
+          {
+           "data": "None"
+          }
+         ],
+         "ft-dst-addr": [
+          {
+           "data": "None"
+          }
+         ]
+        }
+       ],
+       "traffic-statistics": [
+        {
+         "attributes": {
+          "junos:style": "brief"
+         },
+         "input-packets": [
+          {
+           "data": "36"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "41"
+          }
+         ]
+        }
+       ],
+       "address-family": [
+        {
+         "address-family-name": [
+          {
+           "data": "inet"
+          }
+         ],
+         "max-local-cache": [
+          {
+           "data": "100000"
+          }
+         ],
+         "new-hold-limit": [
+          {
+           "data": "100000"
+          }
+         ],
+         "intf-curr-cnt": [
+          {
+           "data": "1"
+          }
+         ],
+         "intf-unresolved-cnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "intf-dropcnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "intf-hold-nh-dropcnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "mtu": [
+          {
+           "data": "1500"
+          }
+         ],
+         "address-family-flags": [
+          {
+           "ifff-sendbcast-pkt-to-re": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "ifff-is-primary": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ]
+          }
+         ],
+         "interface-address": [
+          {
+           "ifa-flags": [
+            {
+             "ifaf-current-preferred": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ],
+             "ifaf-current-primary": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ]
+            }
+           ],
+           "ifa-local": [
+            {
+             "data": "10.2.21.1"
+            }
+           ],
+           "ifa-destination": [
+            {
+             "data": "10.2.21.0/30"
+            }
+           ],
+           "ifa-broadcast": [
+            {
+             "data": "10.2.21.3"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "address-family-name": [
+          {
+           "data": "multiservice"
+          }
+         ],
+         "mtu": [
+          {
+           "data": "Unlimited"
+          }
+         ],
+         "address-family-flags": [
+          {
+           "ifff-none": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      {
+       "data": "et-0/0/5"
+      }
+     ],
+     "admin-status": [
+      {
+       "data": "up",
+       "attributes": {
+        "junos:format": "Enabled"
+       }
+      }
+     ],
+     "oper-status": [
+      {
+       "data": "up"
+      }
+     ],
+     "local-index": [
+      {
+       "data": "1220"
+      }
+     ],
+     "snmp-index": [
+      {
+       "data": "520"
+      }
+     ],
+     "link-level-type": [
+      {
+       "data": "Ethernet"
+      }
+     ],
+     "mtu": [
+      {
+       "data": "1514"
+      }
+     ],
+     "sonet-mode": [
+      {
+       "data": "LAN-PHY"
+      }
+     ],
+     "source-filtering": [
+      {
+       "data": "disabled"
+      }
+     ],
+     "speed": [
+      {
+       "data": "100Gbps"
+      }
+     ],
+     "bpdu-error": [
+      {
+       "data": "None"
+      }
+     ],
+     "ld-pdu-error": [
+      {
+       "data": "none"
+      }
+     ],
+     "l2pt-error": [
+      {
+       "data": "None"
+      }
+     ],
+     "eth-switch-error": [
+      {
+       "data": "None"
+      }
+     ],
+     "loopback": [
+      {
+       "data": "disabled"
+      }
+     ],
+     "if-auto-negotiation": [
+      {
+       "data": "disabled"
+      }
+     ],
+     "if-flow-control": [
+      {
+       "data": "enabled"
+      }
+     ],
+     "if-media-type": [
+      {
+       "data": "Fiber"
+      }
+     ],
+     "if-device-flags": [
+      {
+       "ifdf-present": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ],
+       "ifdf-running": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ]
+      }
+     ],
+     "ifd-specific-config-flags": [
+      {}
+     ],
+     "if-config-flags": [
+      {
+       "iff-snmp-traps": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ]
+      }
+     ],
+     "if-media-flags": [
+      {}
+     ],
+     "physical-interface-cos-information": [
+      {
+       "physical-interface-cos-hw-max-queues": [
+        {
+         "data": "8"
+        }
+       ],
+       "physical-interface-cos-use-max-queues": [
+        {
+         "data": "8"
+        }
+       ]
+      }
+     ],
+     "current-physical-address": [
+      {
+       "data": "86:1c:7c:75:00:31"
+      }
+     ],
+     "hardware-physical-address": [
+      {
+       "data": "86:1c:7c:75:00:31"
+      }
+     ],
+     "interface-flapped": [
+      {
+       "data": "2026-12-24 03:29:49 UTC (00:01:30 ago)",
+       "attributes": {
+        "junos:seconds": "90"
+       }
+      }
+     ],
+     "traffic-statistics": [
+      {
+       "attributes": {
+        "junos:style": "brief"
+       },
+       "input-bps": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-pps": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-bps": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-pps": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "active-alarms": [
+      {
+       "interface-alarms": [
+        {
+         "alarm-not-present": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "active-defects": [
+      {
+       "interface-alarms": [
+        {
+         "alarm-not-present": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "ethernet-pcs-statistics": [
+      {
+       "attributes": {
+        "junos:style": "verbose"
+       },
+       "bit-error-seconds": [
+        {
+         "data": "0"
+        }
+       ],
+       "errored-blocks-seconds": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "ethernet-prbs-mode": [
+      {
+       "attributes": {
+        "junos:style": "verbose"
+       },
+       "prbs-mode": [
+        {
+         "data": "Disabled"
+        }
+       ]
+      }
+     ],
+     "interface-transmit-statistics": [
+      {
+       "data": "Disabled"
+      }
+     ],
+     "link-degrade-information": [
+      {
+       "lnk-degrd-mon": [
+        {
+         "data": "Disable"
+        }
+       ]
+      }
+     ],
+     "logical-interface": [
+      {
+       "name": [
+        {
+         "data": "et-0/0/5.16386"
+        }
+       ],
+       "local-index": [
+        {
+         "data": "1009"
+        }
+       ],
+       "snmp-index": [
+        {
+         "data": "534"
+        }
+       ],
+       "if-config-flags": [
+        {
+         "iff-snmp-traps": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ],
+         "iff-up": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ]
+        }
+       ],
+       "encapsulation": [
+        {
+         "data": "ENET2"
+        }
+       ],
+       "ft-info": [
+        {
+         "ft-src-addr": [
+          {
+           "data": "None"
+          }
+         ],
+         "ft-dst-addr": [
+          {
+           "data": "None"
+          }
+         ]
+        }
+       ],
+       "traffic-statistics": [
+        {
+         "attributes": {
+          "junos:style": "brief"
+         },
+         "input-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "3"
+          }
+         ]
+        }
+       ],
+       "address-family": [
+        {
+         "address-family-name": [
+          {
+           "data": "multiservice"
+          }
+         ],
+         "mtu": [
+          {
+           "data": "Unlimited"
+          }
+         ],
+         "address-family-flags": [
+          {
+           "ifff-none": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      {
+       "data": "re0:mgmt-0"
+      }
+     ],
+     "admin-status": [
+      {
+       "data": "up",
+       "attributes": {
+        "junos:format": "Enabled"
+       }
+      }
+     ],
+     "oper-status": [
+      {
+       "data": "up"
+      }
+     ],
+     "local-index": [
+      {
+       "data": "1200"
+      }
+     ],
+     "snmp-index": [
+      {
+       "data": "193"
+      }
+     ],
+     "if-type": [
+      {
+       "data": "Ethernet"
+      }
+     ],
+     "link-level-type": [
+      {
+       "data": "Ethernet"
+      }
+     ],
+     "mtu": [
+      {
+       "data": "1500"
+      }
+     ],
+     "speed": [
+      {
+       "data": "1Gbps"
+      }
+     ],
+     "if-auto-negotiation": [
+      {
+       "data": "enabled"
+      }
+     ],
+     "if-device-flags": [
+      {
+       "ifdf-present": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ],
+       "ifdf-running": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ]
+      }
+     ],
+     "ifd-specific-config-flags": [
+      {}
+     ],
+     "if-config-flags": [
+      {
+       "iff-snmp-traps": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ],
+       "iff-no-forwarding-viable": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ]
+      }
+     ],
+     "if-media-flags": [
+      {}
+     ],
+     "current-physical-address": [
+      {
+       "data": "0c:00:29:82:a7:00",
+       "attributes": {
+        "junos:format": "MAC 0c:00:29:82:a7:00"
+       }
+      }
+     ],
+     "hardware-physical-address": [
+      {
+       "data": "0c:00:29:82:a7:00",
+       "attributes": {
+        "junos:format": "MAC 0c:00:29:82:a7:00"
+       }
+      }
+     ],
+     "interface-flapped": [
+      {
+       "data": "2026-12-24 03:27:41 UTC (00:03:38 ago)",
+       "attributes": {
+        "junos:seconds": "218"
+       }
+      }
+     ],
+     "traffic-statistics": [
+      {
+       "attributes": {
+        "junos:style": "brief"
+       },
+       "input-bps": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-pps": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-bps": [
+        {
+         "data": "288"
+        }
+       ],
+       "output-pps": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "logical-interface": [
+      {
+       "name": [
+        {
+         "data": "re0:mgmt-0.0"
+        }
+       ],
+       "local-index": [
+        {
+         "data": "1001"
+        }
+       ],
+       "snmp-index": [
+        {
+         "data": "194"
+        }
+       ],
+       "if-config-flags": [
+        {
+         "iff-up": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ]
+        }
+       ],
+       "encapsulation": [
+        {
+         "data": "ENET2"
+        }
+       ],
+       "ft-info": [
+        {
+         "ft-src-addr": [
+          {
+           "data": "None"
+          }
+         ],
+         "ft-dst-addr": [
+          {
+           "data": "None"
+          }
+         ]
+        }
+       ],
+       "traffic-statistics": [
+        {
+         "attributes": {
+          "junos:style": "brief"
+         },
+         "input-packets": [
+          {
+           "data": "1712"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "1285"
+          }
+         ]
+        }
+       ],
+       "address-family": [
+        {
+         "address-family-name": [
+          {
+           "data": "inet"
+          }
+         ],
+         "mtu": [
+          {
+           "data": "1486"
+          }
+         ],
+         "address-family-flags": [
+          {
+           "ifff-sendbcast-pkt-to-re": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ],
+           "ifff-is-primary": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ]
+          }
+         ],
+         "interface-address": [
+          {
+           "ifa-flags": [
+            {
+             "ifaf-current-preferred": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ],
+             "ifaf-current-primary": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ]
+            }
+           ],
+           "ifa-local": [
+            {
+             "data": "10.0.0.15"
+            }
+           ],
+           "ifa-destination": [
+            {
+             "data": "10.0.0.0/24"
+            }
+           ],
+           "ifa-broadcast": [
+            {
+             "data": "10.0.0.255"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "address-family-name": [
+          {
+           "data": "inet6"
+          }
+         ],
+         "mtu": [
+          {
+           "data": "1486"
+          }
+         ],
+         "address-family-flags": [
+          {
+           "ifff-is-primary": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ]
+          }
+         ],
+         "interface-address": [
+          {
+           "ifa-flags": [
+            {
+             "ifaf-current-preferred": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ],
+             "ifaf-current-primary": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ]
+            }
+           ],
+           "ifa-local": [
+            {
+             "data": "2001:db8::2"
+            }
+           ],
+           "ifa-destination": [
+            {
+             "data": "2001:db8::/64"
+            }
+           ],
+           "in6-addr-flags": [
+            {
+             "ifaf-none": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "ifa-flags": [
+            {
+             "ifaf-current-preferred": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ]
+            }
+           ],
+           "ifa-local": [
+            {
+             "data": "fe80::e00:29ff:fe82:a700"
+            }
+           ],
+           "ifa-destination": [
+            {
+             "data": "fe80::/64"
+            }
+           ],
+           "in6-addr-flags": [
+            {
+             "ifaf-none": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": [
+      {
+       "data": "lo0"
+      }
+     ],
+     "admin-status": [
+      {
+       "data": "up",
+       "attributes": {
+        "junos:format": "Enabled"
+       }
+      }
+     ],
+     "oper-status": [
+      {
+       "data": "up"
+      }
+     ],
+     "local-index": [
+      {
+       "data": "6"
+      }
+     ],
+     "snmp-index": [
+      {
+       "data": "6"
+      }
+     ],
+     "if-type": [
+      {
+       "data": "Loopback"
+      }
+     ],
+     "link-level-type": [
+      {
+       "data": "Unspecified"
+      }
+     ],
+     "mtu": [
+      {
+       "data": "Unlimited"
+      }
+     ],
+     "if-auto-negotiation": [
+      {
+       "data": "disabled"
+      }
+     ],
+     "if-device-flags": [
+      {
+       "ifdf-present": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ],
+       "ifdf-running": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ],
+       "ifdf-loopback": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ]
+      }
+     ],
+     "ifd-specific-config-flags": [
+      {}
+     ],
+     "if-config-flags": [
+      {
+       "iff-none": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ],
+       "iff-no-forwarding-viable": [
+        {
+         "data": [
+          null
+         ]
+        }
+       ]
+      }
+     ],
+     "if-media-flags": [
+      {}
+     ],
+     "interface-flapped": [
+      {
+       "data": "Never",
+       "attributes": {
+        "junos:seconds": "0"
+       }
+      }
+     ],
+     "traffic-statistics": [
+      {
+       "attributes": {
+        "junos:style": "brief"
+       },
+       "input-bps": [
+        {
+         "data": "0"
+        }
+       ],
+       "input-pps": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-bps": [
+        {
+         "data": "0"
+        }
+       ],
+       "output-pps": [
+        {
+         "data": "0"
+        }
+       ]
+      }
+     ],
+     "logical-interface": [
+      {
+       "name": [
+        {
+         "data": "lo0.0"
+        }
+       ],
+       "local-index": [
+        {
+         "data": "1000"
+        }
+       ],
+       "snmp-index": [
+        {
+         "data": "16"
+        }
+       ],
+       "if-config-flags": [
+        {
+         "iff-up": [
+          {
+           "data": [
+            null
+           ]
+          }
+         ]
+        }
+       ],
+       "encapsulation": [
+        {
+         "data": "Unspecified"
+        }
+       ],
+       "ft-info": [
+        {
+         "ft-src-addr": [
+          {
+           "data": "None"
+          }
+         ],
+         "ft-dst-addr": [
+          {
+           "data": "None"
+          }
+         ]
+        }
+       ],
+       "traffic-statistics": [
+        {
+         "attributes": {
+          "junos:style": "brief"
+         },
+         "input-packets": [
+          {
+           "data": "0"
+          }
+         ],
+         "output-packets": [
+          {
+           "data": "0"
+          }
+         ]
+        }
+       ],
+       "address-family": [
+        {
+         "address-family-name": [
+          {
+           "data": "inet"
+          }
+         ],
+         "max-local-cache": [
+          {
+           "data": "100000"
+          }
+         ],
+         "new-hold-limit": [
+          {
+           "data": "100000"
+          }
+         ],
+         "intf-curr-cnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "intf-unresolved-cnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "intf-dropcnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "intf-hold-nh-dropcnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "mtu": [
+          {
+           "data": "Unlimited"
+          }
+         ],
+         "address-family-flags": [
+          {
+           "ifff-sendbcast-pkt-to-re": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ]
+          }
+         ],
+         "interface-address": [
+          {
+           "ifa-flags": [
+            {
+             "ifaf-current-primary": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ]
+            }
+           ],
+           "ifa-local": [
+            {
+             "data": "10.255.1.1"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "address-family-name": [
+          {
+           "data": "inet6"
+          }
+         ],
+         "max-local-cache": [
+          {
+           "data": "100000"
+          }
+         ],
+         "new-hold-limit": [
+          {
+           "data": "100000"
+          }
+         ],
+         "intf-curr-cnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "intf-unresolved-cnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "intf-dropcnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "intf-hold-nh-dropcnt": [
+          {
+           "data": "0"
+          }
+         ],
+         "mtu": [
+          {
+           "data": "Unlimited"
+          }
+         ],
+         "address-family-flags": [
+          {
+           "ifff-none": [
+            {
+             "data": [
+              null
+             ]
+            }
+           ]
+          }
+         ],
+         "interface-address": [
+          {
+           "ifa-flags": [
+            {
+             "ifaf-current-preferred": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ]
+            }
+           ],
+           "ifa-local": [
+            {
+             "data": "fe80::e00:29f0:82:a700"
+            }
+           ],
+           "in6-addr-flags": [
+            {
+             "ifaf-none": [
+              {
+               "data": [
+                null
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

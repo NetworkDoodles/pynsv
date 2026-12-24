@@ -7,11 +7,11 @@ every platform, and lets you snapshot it, diff it, and assert on it from pytest.
 It is open source all the way down: no compiled core, and every parser is a
 short function you can read and fix.
 
-> **Status: early.** IOS-XE, NX-OS and EOS have been run against real devices and
-> lab images (Catalyst 9300, Catalyst 9800, 2960X on IOS 15.2, IOSv, IOL,
-> Nexus 9000v 9.3 and cEOS 4.37), with live BGP, OSPF and LLDP, and their test
-> cases include output captured from them. Junos still rests on hand-written
-> sample output in its documented format and has not met a real device yet.
+> **Status: early.** All four platforms have been run against real devices or lab
+> images, with live BGP, OSPF and LLDP, and their test cases include output
+> captured from them: IOS-XE (Catalyst 9300, Catalyst 9800, 2960X on IOS 15.2,
+> IOSv, IOL), NX-OS (Nexus 9000v 9.3), EOS (cEOS 4.37) and Junos (Junos OS
+> Evolved 26.2 on vJunosEvolved). Classic Junos has not been tested.
 
 ## What it reads
 

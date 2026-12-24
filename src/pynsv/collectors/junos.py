@@ -140,20 +140,28 @@ def bgp(output: str) -> BgpNeighbors:
     return BgpNeighbors(neighbors=out)
 
 
-@collector(P, "ospf", "show ospf neighbor | display json")
+@collector(P, "ospf", "show ospf neighbor instance all | display json")
 def ospf(output: str) -> OspfNeighbors:
-    data = load_json(output, "show ospf neighbor")
+    data = load_json(output, "show ospf neighbor instance all")
     out: dict[str, OspfNeighbor] = {}
-    for info in children(data, "ospf-neighbor-information"):
-        for row in children(info, "ospf-neighbor"):
-            neighbor_id = val(row, "neighbor-id") or ""
-            interface = val(row, "interface-name") or ""
-            out[f"default|{neighbor_id}|{interface}"] = OspfNeighbor(
-                neighbor_id=neighbor_id,
-                address=val(row, "neighbor-address") or "",
-                interface=interface,
-                state=ospf_state(val(row, "ospf-neighbor-state") or ""),  # type: ignore[arg-type]
-            )
+    # "instance all" wraps the neighbours in one group per instance; the plain form doesn't.
+    infos = (children(data, "ospf-neighbor-information-all")
+             or children(data, "ospf-neighbor-information"))
+    for info in infos:
+        groups = [(val(g, "ospf-instance-name") or "master", g)
+                  for g in children(info, "ospf-instance-neighbor")] or [("master", info)]
+        for instance, group in groups:
+            vrf = "default" if instance == "master" else instance
+            for row in children(group, "ospf-neighbor"):
+                neighbor_id = val(row, "neighbor-id") or ""
+                interface = val(row, "interface-name") or ""
+                out[f"{vrf}|{neighbor_id}|{interface}"] = OspfNeighbor(
+                    vrf=vrf,
+                    neighbor_id=neighbor_id,
+                    address=val(row, "neighbor-address") or "",
+                    interface=interface,
+                    state=ospf_state(val(row, "ospf-neighbor-state") or ""),  # type: ignore[arg-type]
+                )
     return OspfNeighbors(neighbors=out)
 
 

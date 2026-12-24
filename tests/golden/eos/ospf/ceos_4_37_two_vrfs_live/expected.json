@@ -1,0 +1,22 @@
+{
+  "neighbors": {
+    "default|10.255.1.1|Ethernet1": {
+      "vrf": "default",
+      "neighbor_id": "10.255.1.1",
+      "address": "10.2.12.1",
+      "interface": "Ethernet1",
+      "state": "full",
+      "role": "bdr",
+      "area": "0.0.0.0"
+    },
+    "RED|10.2.21.1|Ethernet2": {
+      "vrf": "RED",
+      "neighbor_id": "10.2.21.1",
+      "address": "10.2.21.1",
+      "interface": "Ethernet2",
+      "state": "full",
+      "role": "bdr",
+      "area": "0.0.0.0"
+    }
+  }
+}

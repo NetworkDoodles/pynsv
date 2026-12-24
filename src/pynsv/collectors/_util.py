@@ -93,7 +93,8 @@ def bgp_state(text: str) -> str:
 _OSPF_STATES = {
     "down": "down", "attempt": "attempt", "init": "init",
     "2way": "2way", "2ways": "2way", "twoway": "2way",
-    "exstart": "exstart", "exchange": "exchange", "loading": "loading", "full": "full",
+    "exstart": "exstart", "exchstart": "exstart",
+    "exchange": "exchange", "loading": "loading", "full": "full",
 }
 
 

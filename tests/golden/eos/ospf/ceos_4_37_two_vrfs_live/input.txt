@@ -1,0 +1,86 @@
+{
+    "vrfs": {
+        "default": {
+            "instList": {
+                "1": {
+                    "ospfNeighborEntries": [
+                        {
+                            "routerId": "10.255.1.1",
+                            "interfaceAddress": "10.2.12.1",
+                            "interfaceName": "Ethernet1",
+                            "priority": 128,
+                            "adjacencyState": "full",
+                            "drState": "BDR",
+                            "options": {
+                                "multitopologyCapability": false,
+                                "externalRoutingCapability": true,
+                                "multicastCapability": false,
+                                "nssaCapability": false,
+                                "linkLocalSignaling": false,
+                                "demandCircuitsSupport": false,
+                                "opaqueLsaSupport": false,
+                                "doNotUseInRouteCalc": false
+                            },
+                            "inactivity": 1798083114.8359761,
+                            "details": {
+                                "areaId": "0.0.0.0",
+                                "designatedRouter": "10.2.12.2",
+                                "backupDesignatedRouter": "10.2.12.1",
+                                "numberOfStateChanges": 6,
+                                "stateTime": 1798083033.8360984,
+                                "inactivityDefers": 0,
+                                "retransmissionCount": 0,
+                                "bfdState": "adminDown",
+                                "bfdRequestSent": false,
+                                "grHelperTimer": null,
+                                "grNumAttempts": 0,
+                                "grLastRestartTime": null
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        "RED": {
+            "instList": {
+                "2": {
+                    "ospfNeighborEntries": [
+                        {
+                            "routerId": "10.2.21.1",
+                            "interfaceAddress": "10.2.21.1",
+                            "interfaceName": "Ethernet2",
+                            "priority": 128,
+                            "adjacencyState": "full",
+                            "drState": "BDR",
+                            "options": {
+                                "multitopologyCapability": false,
+                                "externalRoutingCapability": true,
+                                "multicastCapability": false,
+                                "nssaCapability": false,
+                                "linkLocalSignaling": false,
+                                "demandCircuitsSupport": false,
+                                "opaqueLsaSupport": false,
+                                "doNotUseInRouteCalc": false
+                            },
+                            "inactivity": 1798083119.8385863,
+                            "details": {
+                                "areaId": "0.0.0.0",
+                                "designatedRouter": "10.2.21.2",
+                                "backupDesignatedRouter": "10.2.21.1",
+                                "numberOfStateChanges": 6,
+                                "stateTime": 1798082992.838694,
+                                "inactivityDefers": 0,
+                                "retransmissionCount": 0,
+                                "bfdState": "adminDown",
+                                "bfdRequestSent": false,
+                                "grHelperTimer": null,
+                                "grNumAttempts": 0,
+                                "grLastRestartTime": null
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    }
+}

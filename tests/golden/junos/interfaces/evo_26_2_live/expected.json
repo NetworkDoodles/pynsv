@@ -1,0 +1,132 @@
+{
+  "interfaces": {
+    "et-0/0/0": {
+      "name": "et-0/0/0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "to ceos2 eth1",
+      "mtu": 1514,
+      "speed_mbps": 400000,
+      "mac_address": "86:1c:7c:74:ff:ff",
+      "ipv4": [],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "et-0/0/0.0": {
+      "name": "et-0/0/0.0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": null,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.2.12.1/30"
+      ],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "et-0/0/1": {
+      "name": "et-0/0/1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "to ceos2 eth2 RED",
+      "mtu": 1514,
+      "speed_mbps": 400000,
+      "mac_address": "86:1c:7c:75:00:09",
+      "ipv4": [],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "et-0/0/1.0": {
+      "name": "et-0/0/1.0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": null,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.2.21.1/30"
+      ],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "et-0/0/5": {
+      "name": "et-0/0/5",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1514,
+      "speed_mbps": 100000,
+      "mac_address": "86:1c:7c:75:00:31",
+      "ipv4": [],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "et-0/0/5.16386": {
+      "name": "et-0/0/5.16386",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": null,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "re0:mgmt-0": {
+      "name": "re0:mgmt-0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "0c:00:29:82:a7:00",
+      "ipv4": [],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "re0:mgmt-0.0": {
+      "name": "re0:mgmt-0.0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": null,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.0.0.15/24"
+      ],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "lo0": {
+      "name": "lo0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": null,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "lo0.0": {
+      "name": "lo0.0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": null,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.255.1.1/32"
+      ],
+      "in_errors": null,
+      "out_errors": null
+    }
+  }
+}

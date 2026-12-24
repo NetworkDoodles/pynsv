@@ -1,0 +1,91 @@
+{
+    "ospf-neighbor-information-all" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/junos/26.2R0/junos-routing"},
+        "ospf-instance-neighbor" : [
+        {
+            "ospf-instance-name" : [
+            {
+                "data" : "master"
+            }
+            ],
+            "ospf-neighbor" : [
+            {
+                "neighbor-address" : [
+                {
+                    "data" : "10.2.12.2"
+                }
+                ],
+                "interface-name" : [
+                {
+                    "data" : "et-0/0/0.0"
+                }
+                ],
+                "ospf-neighbor-state" : [
+                {
+                    "data" : "Full"
+                }
+                ],
+                "neighbor-id" : [
+                {
+                    "data" : "10.255.1.2"
+                }
+                ],
+                "neighbor-priority" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "activity-timer" : [
+                {
+                    "data" : "37"
+                }
+                ]
+            }
+            ]
+        },
+        {
+            "ospf-instance-name" : [
+            {
+                "data" : "RED"
+            }
+            ],
+            "ospf-neighbor" : [
+            {
+                "neighbor-address" : [
+                {
+                    "data" : "10.2.21.2"
+                }
+                ],
+                "interface-name" : [
+                {
+                    "data" : "et-0/0/1.0"
+                }
+                ],
+                "ospf-neighbor-state" : [
+                {
+                    "data" : "Full"
+                }
+                ],
+                "neighbor-id" : [
+                {
+                    "data" : "10.2.21.2"
+                }
+                ],
+                "neighbor-priority" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "activity-timer" : [
+                {
+                    "data" : "31"
+                }
+                ]
+            }
+            ]
+        }
+        ]
+    }
+    ]
+}
