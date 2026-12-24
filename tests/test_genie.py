@@ -52,12 +52,38 @@ def test_output_that_fits_the_schema_passes(data):
     (port(tags="a"), "expected a list"),
     (port(tags=["a", 2]), "expected str"),
     (port(vlans={"ten": {"name": "users"}}), "unexpected key 'ten'"),
-    ({}, "missing key 'interfaces'"),
     ({"interfaces": []}, "expected a dict"),
+    # Each of these was let through until the check was compared with Genie's own.
+    (port(vlans={}), "missing a key of the int kind"),
+    (port(state=7), "expected str"),
 ])
 def test_output_that_breaks_the_schema_is_refused(data, complaint):
     with pytest.raises(SchemaError, match=complaint):
         validate(SCHEMA, data)
+
+
+def test_a_named_key_is_not_excused_by_a_pattern_beside_it():
+    schema = {"name": str, Optional(Any()): object}
+    assert validate(schema, {"name": "a", "other": 1}) == {"name": "a", "other": 1}
+    with pytest.raises(SchemaError, match="expected str"):
+        validate(schema, {"name": 1})
+
+
+def test_a_key_listed_twice_follows_its_first_listing():
+    assert validate({"a": int, Optional("b"): int, "b": int}, {"a": 1}) == {"a": 1}
+    with pytest.raises(SchemaError, match="missing key 'b'"):
+        validate({"a": int, "b": int, Optional("b"): int}, {"a": 1})
+
+
+def test_a_whole_number_is_not_a_float():
+    assert validate({"rate": float}, {"rate": 0.0}) == {"rate": 0.0}
+    with pytest.raises(SchemaError, match="expected float"):
+        validate({"rate": float}, {"rate": 0})
+
+
+def test_an_empty_result_is_its_own_error():
+    with pytest.raises(_schema.SchemaEmptyParserError):
+        validate(SCHEMA, {})
 
 
 def test_a_function_in_the_schema_converts_the_value():

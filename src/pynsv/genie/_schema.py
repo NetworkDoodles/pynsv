@@ -6,8 +6,6 @@ either; values are types, literals, nested schemas or one of the combinators.
 """
 from __future__ import annotations
 
-from collections.abc import Iterator
-
 
 class SchemaError(Exception):
     """Parser output doesn't match the schema the parser declares."""
@@ -93,6 +91,8 @@ def validate(schema: object, data: object) -> object:
     A function used as a schema value (``hex``, or anything inside ``Use``)
     converts the value, so the result can differ from what was passed in.
     """
+    if isinstance(schema, dict) and data == {}:
+        raise SchemaEmptyParserError("the parser returned nothing")
     return _check(schema, data, ())
 
 
@@ -142,7 +142,7 @@ def _check(schema: object, data: object, path: tuple[object, ...]) -> object:
             return data
         return type(schema)(_check(Or(*schema), item, (*path, i)) for i, item in enumerate(data))
     if isinstance(schema, type):
-        if not isinstance(data, schema) and not (schema is float and isinstance(data, int)):
+        if not isinstance(data, schema):
             raise SchemaTypeError(
                 f"{_where(path)}: expected {schema.__name__}, got {type(data).__name__} {data!r}")
         return data
@@ -173,22 +173,23 @@ def _key_fits(pattern: object, key: object) -> bool:
     return True
 
 
-def _candidates(schema: dict[object, object], key: object) -> Iterator[object]:
-    """The schema values a data key could be checked against, most specific first."""
+def _candidates(schema: dict[object, object], key: object) -> list[tuple[object, object]]:
+    """The schema entries a data key could be checked against, as (schema key, value).
+
+    A key the schema names outright is held to that entry alone. Any other key
+    is tried against the patterns, typed ones before ``Any``.
+    """
     patterns = []
     for raw, value in schema.items():
         pattern, _ = _unwrap(raw)
         if _is_literal(pattern):
             if pattern == key:
-                yield value
+                return [(raw, value)]
         else:
-            patterns.append((pattern, value))
-    for pattern, value in patterns:
-        if not isinstance(pattern, Any) and _key_fits(pattern, key):
-            yield value
-    for pattern, value in patterns:
-        if isinstance(pattern, Any):
-            yield value
+            patterns.append((raw, pattern, value))
+    typed = [(raw, value) for raw, pattern, value in patterns
+             if not isinstance(pattern, Any) and _key_fits(pattern, key)]
+    return typed + [(raw, value) for raw, pattern, value in patterns if isinstance(pattern, Any)]
 
 
 def _check_dict(schema: dict[object, object], data: object,
@@ -197,23 +198,41 @@ def _check_dict(schema: dict[object, object], data: object,
         raise SchemaTypeError(
             f"{_where(path)}: expected a dict, got {type(data).__name__} {data!r}")
     result: dict[object, object] = {}
+    used: set[int] = set()
     for key, value in data.items():
+        candidates = _candidates(schema, key)
+        if not candidates:
+            raise SchemaUnsupportedKeyError(f"{_where(path)}: unexpected key {key!r}")
         first_error: SchemaError | None = None
-        matched = False
-        for candidate in _candidates(schema, key):
-            matched = True
+        for raw, candidate in candidates:
             try:
                 result[key] = _check(candidate, value, (*path, key))
-                first_error = None
-                break
             except SchemaError as exc:
                 first_error = first_error or exc
-        if not matched:
-            raise SchemaUnsupportedKeyError(f"{_where(path)}: unexpected key {key!r}")
+                continue
+            used.add(id(raw))
+            first_error = None
+            break
         if first_error:
             raise first_error
+    # Some Genie schemas list one key twice, required and optional. The first listing counts.
+    first: dict[object, bool] = {}
+    for key, optional in map(_unwrap, schema):
+        if _is_literal(key):
+            first.setdefault(key, optional)
+    excused = {key for key, optional in first.items() if optional}
     for raw in schema:
         pattern, optional = _unwrap(raw)
-        if not optional and _is_literal(pattern) and pattern not in data:
-            raise SchemaMissingKeyError(f"{_where(path)}: missing key {pattern!r}")
+        if optional or id(raw) in used or isinstance(pattern, Any):
+            continue
+        if _is_literal(pattern) and pattern in excused:
+            continue
+        # A key the schema requires, by name or by pattern, has to be there at least once.
+        wanted = (f"key {pattern!r}" if _is_literal(pattern)
+                  else f"a key of the {_describe(pattern)} kind")
+        raise SchemaMissingKeyError(f"{_where(path)}: missing {wanted}")
     return result
+
+
+def _describe(pattern: object) -> str:
+    return pattern.__name__ if isinstance(pattern, type) else type(pattern).__name__.lower()

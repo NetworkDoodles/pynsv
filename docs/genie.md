@@ -89,11 +89,18 @@ parser should return. Running those for `iosxe`, `nxos`, `junos`, `iosxr` and
 
 | Result | Cases |
 |---|---|
-| Same dict as Genie expects | 7,923 |
+| Same dict as Genie expects | 8,004 |
 | Parser needs pyATS (`GenieNeedsCore`) | 22 |
+| Parser fails on its own (the class defines no command) | 1 |
 | Different dict | 0 |
 
-Another 187 of Genie's cases weren't run because the test's parser class
-couldn't be located from Genie's command index or the case file couldn't be
-read. The parsers that need pyATS are ones that drive an interactive session
-(`sendline`, a bash console) and can't work from a single command's output.
+Another 105 of Genie's cases can't be run: 102 are for a parser class the 26.11
+package doesn't contain, and 3 case files don't load. The parsers that need
+pyATS are ones that drive an interactive session (`sendline`, a bash console)
+and can't work from a single command's output.
+
+The schema check was compared with Genie's own as well. For 3,455 parsers, each
+expected result was damaged in up to ten ways (a key removed, an unknown key
+added, a value of the wrong type, a branch replaced by text) and given to both
+checkers. They accepted or refused the same 48,621 results, with no exceptions.
+The error class differs in about 3% of the refusals.
