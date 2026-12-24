@@ -31,7 +31,10 @@ captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved.
 - IPv6 addresses are printed in upper case by the device and stored in lower
   case, so they match the other platforms.
 - VRFs were tested on IOSv 15.9 and IOL 17.18. The Catalyst 9300, 9800 and
-  2960X were last run before this and have not been re-run with the new commands.
+  2960X run the same commands cleanly but route nothing in a VRF, so they only
+  prove the default table there.
+- The 2960X (IOS 15.2) has no `show vrf` and no BGP; the 9800 has no BGP or
+  OSPF commands. Those are reported as not supported, not as errors.
 - Two BGP neighbours that never came up can swap between `idle` and `active`
   from one read to the next, which shows in a diff.
 - Virtual images (IOSv, IOL) print no speed line, so `speed_mbps` is empty there.
