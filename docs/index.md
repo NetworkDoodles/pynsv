@@ -1,0 +1,46 @@
+# pyNSV
+
+Network State Verification for Python. pyNSV logs in to devices from several
+vendors, reads their state with `show` commands, turns it into the same model on
+every platform, and lets you snapshot it, diff it, and assert on it from pytest.
+
+It is open source all the way down: no compiled core, and every parser is a
+short function you can read and fix.
+
+pyNSV only reads. It refuses to send anything that isn't a single `show`
+command, and it never enters config mode.
+
+## What it reads
+
+| Feature | Cisco IOS-XE | Cisco NX-OS | Arista EOS | Juniper Junos |
+|---|---|---|---|---|
+| Interfaces | text | JSON | JSON | JSON |
+| BGP neighbours | text | JSON | JSON | JSON |
+| OSPF neighbours | text | JSON | JSON | JSON |
+| OSPFv3 neighbours | text | JSON | JSON | JSON |
+| Routing table | text | JSON | JSON | JSON |
+| LLDP neighbours | text | JSON | JSON | JSON |
+
+IOS-XE text is parsed with [ntc-templates](https://github.com/networktocode/ntc-templates).
+The others use the device's own JSON.
+
+## Where to go next
+
+- [Getting started](getting-started.md): try it on recorded output, then on your own devices.
+- [Writing tests](writing-tests.md): the pytest fixtures and options.
+- [Models](models.md): every field of every feature.
+- [Platforms](platforms.md): what each platform was tested on and what it can't report.
+- [Genie parsers](genie.md): several thousand more show commands, without pyATS.
+- [Adding a collector](adding-a-collector.md): a new platform or feature.
+
+## What it doesn't do yet
+
+- Push configuration, reload devices or load images.
+- Handle dual-supervisor or stacked devices specially.
+- gNMI, NETCONF or REST transports.
+
+## Source and licence
+
+The code is at [gitlab.com/networkdoodles/pynsv](https://gitlab.com/networkdoodles/pynsv),
+under Apache-2.0. Issues and merge requests go there; see
+[CONTRIBUTING](https://gitlab.com/networkdoodles/pynsv/-/blob/main/CONTRIBUTING.md).

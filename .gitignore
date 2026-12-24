@@ -11,3 +11,4 @@ junit.xml
 lab*.yaml
 lab-recordings/
 lab*.json
+site/

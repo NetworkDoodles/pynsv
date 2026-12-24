@@ -1,0 +1,26 @@
+site_name: pyNSV
+site_description: Multi-vendor network state testing from pytest
+repo_url: https://gitlab.com/networkdoodles/pynsv
+repo_name: networkdoodles/pynsv
+edit_uri: -/edit/main/docs/
+strict: true
+exclude_docs: |
+  requirements.txt
+
+theme:
+  name: readthedocs
+  navigation_depth: 3
+
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Writing tests: writing-tests.md
+  - Models: models.md
+  - Platforms: platforms.md
+  - Genie parsers: genie.md
+  - Adding a collector: adding-a-collector.md

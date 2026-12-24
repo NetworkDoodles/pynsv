@@ -1,0 +1,65 @@
+# Getting started
+
+## Try it without a network
+
+The example replays recorded output for two devices, before and after a change
+that takes down a link.
+
+```bash
+git clone https://gitlab.com/networkdoodles/pynsv.git && cd pynsv
+uv sync
+cd examples/prepost
+
+# Compare two points in time
+uv run pynsv learn --testbed testbed.yaml --replay recordings/after -o after.snapshot.json
+uv run pynsv diff baseline.json after.snapshot.json
+```
+
+```
+leaf1  bgp  ~ neighbors / default|10.0.12.2 / prefixes_received: 12 -> None
+leaf1  bgp  ~ neighbors / default|10.0.12.2 / state: 'established' -> 'idle'
+leaf1  interfaces  ~ interfaces / Ethernet1 / oper_up: True -> False
+
+3 changes.
+```
+
+Error counters moved too, on both devices. A diff leaves counters out unless you
+pass `--include-volatile`.
+
+The same check as a test, which fails on the device that changed:
+
+```bash
+uv run pytest --testbed testbed.yaml --replay recordings/after
+```
+
+## Against real devices
+
+```yaml
+# lab.yaml
+devices:
+  leaf1:
+    host: 192.0.2.11
+    platform: eos        # iosxe, nxos, eos or junos
+```
+
+```bash
+uv sync --extra ssh
+export PYNSV_USERNAME=... PYNSV_PASSWORD=...
+uv run pynsv learn --testbed lab.yaml --record recordings/today -o today.snapshot.json
+```
+
+Passwords are read from the environment and are not accepted in the testbed
+file. `--record` saves what each device said, with passwords and keys removed,
+so the run can be replayed later or turned into a test case. Read a recording
+before you share it: the scrubbing is a safety net, not a guarantee.
+
+Two things real networks need:
+
+- **Old switches.** IOS 15 and older only offer SHA-1 key exchange and `ssh-rsa`
+  host keys. Add `legacy_ssh: true` to that device in the testbed; it applies to
+  that device only.
+- **Lab nodes that are rebuilt often.** Their host keys change every time, so set
+  `check_host_key: false` for them. Leave it on for anything real.
+- **Features a device doesn't have.** A switch with no BGP in its image answers
+  `% Invalid input`. That is reported as "not supported" in the snapshot and is
+  not a failure.

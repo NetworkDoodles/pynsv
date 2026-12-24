@@ -40,7 +40,7 @@ The example replays recorded output for two devices, before and after a change
 that takes down a link.
 
 ```bash
-git clone <this repo> && cd pynsv
+git clone https://gitlab.com/networkdoodles/pynsv.git && cd pynsv
 uv sync
 cd examples/prepost
 
