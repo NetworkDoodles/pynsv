@@ -1,3 +1,4 @@
+For address family: IPv4 Unicast
 BGP router identifier 10.255.0.1, local AS number 65001
 BGP table version is 14, main routing table version 14
 9 network entries using 2232 bytes of memory

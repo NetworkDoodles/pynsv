@@ -58,7 +58,7 @@ def test_a_neighbour_that_disappears_is_one_removal(example, example_testbed):
 def test_a_command_that_was_not_recorded_is_an_error_not_an_empty_result(
         example, example_testbed, tmp_path):
     shutil.copytree(example / "recordings" / "before", tmp_path / "rec")
-    (tmp_path / "rec" / "r1" / "show_ip_bgp_summary.txt").unlink()
+    (tmp_path / "rec" / "r1" / "show_ip_bgp_all_summary.txt").unlink()
     snapshot = learn(example_testbed, make_factory(replay=str(tmp_path / "rec")))
     assert "bgp" not in snapshot.devices["r1"].features
     assert "was not recorded" in snapshot.devices["r1"].errors["bgp"]

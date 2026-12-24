@@ -75,10 +75,8 @@ chassis id.
 |---|---|
 | `remote_chassis_id` | Normalized MAC when it is one, otherwise as sent |
 | `remote_port_id` | As the neighbour sent it; not expanded, because it is another platform's name |
-| `management_address` | First advertised address. Junos's brief command doesn't include it |
+| `management_address` | First advertised address |
 
 ## Known limits
 
-- IOS-XE collectors read the default VRF only.
-- Junos OSPF reads the default instance only.
 - Route models hold IPv4 only.

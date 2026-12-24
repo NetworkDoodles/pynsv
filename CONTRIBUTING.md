@@ -11,6 +11,7 @@ Each case is a folder:
 tests/golden/<platform>/<feature>/<case>/
     input.txt        what the device printed for the collector's command
     expected.json    the normalized model
+    context.txt      only for a collector with a second command: its output
 ```
 
 1. Run `pynsv collectors` to see the command each collector sends.
@@ -32,7 +33,8 @@ or feature, and [docs/models.md](docs/models.md) for what each field means.
 
 ## Rules for collectors
 
-- One `show` command per collector. pyNSV refuses to send anything else.
+- One `show` command per collector where the platform allows it, two at most.
+  pyNSV refuses to send anything that isn't a `show` command.
 - Prefer the device's structured output (`| json`, `| display json`) over text.
 - Never return a default for something the device didn't say. Use `None`.
 - If the output isn't in the expected shape, raise `ParseError`. An empty

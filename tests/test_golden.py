@@ -2,6 +2,8 @@
 
     tests/golden/<platform>/<feature>/<case>/input.txt       raw device output
     tests/golden/<platform>/<feature>/<case>/expected.json   the normalized model
+    tests/golden/<platform>/<feature>/<case>/context.txt     output of the collector's
+                                                             second command, if it has one
 
 To add a case, drop in input.txt and run with PYNSV_UPDATE_GOLDEN=1 to write
 expected.json. Read the result before committing it: the file is the claim.
@@ -24,7 +26,9 @@ CASES = sorted(p.parent for p in GOLDEN.glob("*/*/*/input.txt"))
 @pytest.mark.parametrize("case", CASES, ids=lambda p: "/".join(p.parts[-3:]))
 def test_golden(case: Path) -> None:
     platform, feature = case.parts[-3], case.parts[-2]
-    model = collectors.get(platform, feature).parse((case / "input.txt").read_text())
+    context = case / "context.txt"
+    model = collectors.get(platform, feature).read(
+        (case / "input.txt").read_text(), context.read_text() if context.exists() else "")
     actual = model.model_dump(mode="json")
     expected_file = case / "expected.json"
     if os.environ.get("PYNSV_UPDATE_GOLDEN"):

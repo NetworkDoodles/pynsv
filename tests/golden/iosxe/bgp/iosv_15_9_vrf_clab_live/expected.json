@@ -13,6 +13,13 @@
       "remote_as": 65003,
       "state": "established",
       "prefixes_received": 3
+    },
+    "RED|10.9.0.2": {
+      "vrf": "RED",
+      "address": "10.9.0.2",
+      "remote_as": 65002,
+      "state": "established",
+      "prefixes_received": 2
     }
   }
 }

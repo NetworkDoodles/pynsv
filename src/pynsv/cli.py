@@ -37,6 +37,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--platform", required=True, choices=collectors.PLATFORMS)
     p.add_argument("--feature", required=True, choices=FEATURES)
     p.add_argument("file", help="file of device output, or - for stdin")
+    p.add_argument("--context", metavar="FILE",
+                   help="output of the collector's second command, if it has one")
 
     sub.add_parser("collectors", help="list what can be collected, and the command each sends")
 
@@ -72,13 +74,18 @@ def main(argv: list[str] | None = None) -> int:
             return 1 if changes else 0
         if args.command == "parse":
             text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text()
-            model = collectors.get(args.platform, args.feature).parse(text)
+            context = Path(args.context).read_text() if args.context else ""
+            model = collectors.get(args.platform, args.feature).read(text, context)
             print(json.dumps(model.model_dump(mode="json"), indent=2))
             return 0
         if args.command == "genie":
             return _genie(args)
         for found in collectors.available():
             print(f"{found.platform:<6} {found.feature:<11} {found.command}")
+            if found.fallback:
+                print(f"{'':<18} or, where that isn't known: {found.fallback}")
+            if found.context:
+                print(f"{'':<18} with: {found.context}")
         return 0
     except (InventoryError, ParseError, OSError, ValueError) as exc:
         print(f"pynsv: {exc}", file=sys.stderr)

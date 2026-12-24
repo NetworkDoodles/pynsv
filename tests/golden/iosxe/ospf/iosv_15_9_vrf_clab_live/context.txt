@@ -1,0 +1,4 @@
+  Name                             Default RD            Protocols   Interfaces
+  RED                              65004:100             ipv4        Lo100
+                                                                     Gi0/1.100
+  clab-mgmt                        <not set>             ipv4,ipv6   Gi0/0

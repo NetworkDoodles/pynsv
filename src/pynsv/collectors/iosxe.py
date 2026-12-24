@@ -1,7 +1,7 @@
 """Cisco IOS-XE collectors. Text output, parsed with ntc-templates.
 
-These read the default VRF only: the plain ``show`` commands don't include the
-others, and the per-VRF forms need the VRF names first.
+IOS-XE has no "vrf all" for BGP or OSPF, and their tables don't name the VRF a
+neighbour is in. So those two collectors send a second command and join the two.
 """
 from __future__ import annotations
 
@@ -102,14 +102,52 @@ def interfaces(output: str) -> Interfaces:
     return Interfaces(interfaces=out)
 
 
-@collector(P, "bgp", "show ip bgp summary")
-def bgp(output: str) -> BgpNeighbors:
+_BGP_NEIGHBOR = re.compile(r"^BGP neighbor is (\S+?),\s+(?:vrf (\S+?),\s+)?remote AS")
+_BGP_FAMILY = re.compile(r"^For address family: (.+?)\s*$")
+# The families whose neighbours this model lists. A neighbour in several is read once.
+_BGP_FAMILIES = ("", "IPv4 Unicast", "VPNv4 Unicast")
+
+
+def _bgp_vrfs(neighbors: str) -> dict[str, list[tuple[str, str]]]:
+    """(address, vrf) in device order, per address family."""
+    found: dict[str, list[tuple[str, str]]] = {}
+    family = ""
+    for line in neighbors.splitlines():
+        if m := _BGP_FAMILY.match(line):
+            family = m.group(1)
+        elif m := _BGP_NEIGHBOR.match(line):
+            found.setdefault(family, []).append((m.group(1), m.group(2) or "default"))
+    return found
+
+
+@collector(P, "bgp", "show ip bgp all summary",
+           context="show ip bgp all neighbors | include ^BGP neighbor is|^For address family")
+def bgp(output: str, neighbors: str = "") -> BgpNeighbors:
+    """The summary has state and prefix counts; only the neighbour list names the VRF."""
     out: dict[str, BgpNeighbor] = {}
+    vrfs = _bgp_vrfs(neighbors)
     for row in _table("show ip bgp summary", output):
+        family = row.get("address_family", "")
+        if family not in _BGP_FAMILIES:
+            continue
+        address = row["bgp_neighbor"]
+        vrf = "default"
+        if family == "VPNv4 Unicast":
+            # One address can be a neighbour in two VRFs; both commands list them in
+            # the same order, so take them off the front as they come.
+            listed = vrfs.get(family, [])
+            match = next((pair for pair in listed if pair[0] == address), None)
+            if match is None:
+                raise ParseError(f"can't tell which VRF BGP neighbour {address} is in")
+            listed.remove(match)
+            vrf = match[1]
+        key = f"{vrf}|{address}"
+        if key in out:
+            continue
         last = row.get("state_or_prefixes_received", "")
         received = to_int(last)
-        address = row["bgp_neighbor"]
-        out[f"default|{address}"] = BgpNeighbor(
+        out[key] = BgpNeighbor(
+            vrf=vrf,
             address=address,
             remote_as=int(row["neighbor_as"]),
             state="established" if received is not None else bgp_state(last),  # type: ignore[arg-type]
@@ -118,13 +156,36 @@ def bgp(output: str) -> BgpNeighbors:
     return BgpNeighbors(neighbors=out)
 
 
-@collector(P, "ospf", "show ip ospf neighbor")
-def ospf(output: str) -> OspfNeighbors:
+def _vrf_interfaces(output: str) -> dict[str, str]:
+    """Interface -> VRF, from ``show vrf``. Interfaces not listed are in the default VRF."""
+    found: dict[str, str] = {}
+    column = None
+    vrf = None
+    for line in output.splitlines():
+        if column is None:
+            column = line.find("Interfaces")
+            column = column if column >= 0 and line.lstrip().startswith("Name") else None
+            continue
+        left = line[:column].split()
+        if left:
+            vrf = left[0]
+        if vrf:
+            for name in line[column:].split():
+                found[canonical_interface(name, P)] = vrf
+    return found
+
+
+@collector(P, "ospf", "show ip ospf neighbor", context="show vrf")
+def ospf(output: str, vrf_table: str = "") -> OspfNeighbors:
+    """The neighbour table covers every process but not its VRF; the interface gives it."""
     out: dict[str, OspfNeighbor] = {}
+    vrfs = _vrf_interfaces(vrf_table)
     for row in _table("show ip ospf neighbor", output):
         state, _, role = row["state"].partition("/")
         interface = canonical_interface(row["interface"], P)
-        out[f"default|{row['neighbor_id']}|{interface}"] = OspfNeighbor(
+        vrf = vrfs.get(interface, "default")
+        out[f"{vrf}|{row['neighbor_id']}|{interface}"] = OspfNeighbor(
+            vrf=vrf,
             neighbor_id=row["neighbor_id"],
             address=row["ip_address"],
             interface=interface,
@@ -140,7 +201,7 @@ _CODES = {
 }
 
 
-@collector(P, "routes", "show ip route")
+@collector(P, "routes", "show ip route vrf *", fallback="show ip route")
 def routes(output: str) -> Routes:
     out: dict[str, Route] = {}
     for row in _table("show ip route", output):

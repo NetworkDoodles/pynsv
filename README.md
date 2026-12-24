@@ -135,7 +135,7 @@ Those results are Genie's own dicts, not pyNSV models. See
 
 - Push configuration, reload devices or load images.
 - Handle dual-supervisor or stacked devices specially.
-- Read non-default VRFs on IOS-XE, or IPv6 routes anywhere.
+- Read IPv6 routes or IPv6 BGP neighbours.
 - gNMI, NETCONF or REST transports.
 
 ## Contributing

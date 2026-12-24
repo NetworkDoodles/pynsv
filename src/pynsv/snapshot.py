@@ -53,7 +53,7 @@ class Snapshot(BaseModel):
 def collect(device: Device, feature: str, transport: Transport) -> FeatureModel:
     """Read one feature from one device over an open transport."""
     found = collectors.get(device.platform, feature)
-    return found.parse(transport.send(found.command))
+    return found.run(transport.send)
 
 
 def _learn_command(device: Device, command: str, transport: Transport,

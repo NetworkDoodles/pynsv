@@ -7,7 +7,13 @@ GOLDEN = "tests/golden"
 
 def test_collectors_lists_all_twenty(capsys):
     assert main(["collectors"]) == 0
-    assert len(capsys.readouterr().out.strip().splitlines()) == 20
+    lines = capsys.readouterr().out.splitlines()
+    assert len([line for line in lines if not line.startswith(" ")]) == 20
+    assert [line.strip() for line in lines if line.startswith(" ")] == [
+        "with: show ip bgp all neighbors | include ^BGP neighbor is|^For address family",
+        "with: show vrf",
+        "or, where that isn't known: show ip route",
+    ]
 
 
 def test_parse(capsys):

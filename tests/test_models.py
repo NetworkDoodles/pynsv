@@ -11,9 +11,11 @@ from pynsv.models import MODELS
 GOLDEN = Path(__file__).parent / "golden"
 
 
-def _basic(platform, feature):
-    text = (GOLDEN / platform / feature / "basic" / "input.txt").read_text()
-    return collectors.get(platform, feature).parse(text)
+def _basic(platform, feature, case="basic"):
+    folder = GOLDEN / platform / feature / case
+    context = folder / "context.txt"
+    return collectors.get(platform, feature).read(
+        (folder / "input.txt").read_text(), context.read_text() if context.exists() else "")
 
 
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)
@@ -39,7 +41,8 @@ def test_ecmp_next_hops_are_sorted(platform):
 
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)
 def test_an_established_bgp_peer_reports_prefixes_and_a_down_one_does_not(platform):
-    peers = _basic(platform, "bgp").neighbors.values()
+    case = "iol_17_18_vrf_clab_live" if platform == "iosxe" else "basic"
+    peers = _basic(platform, "bgp", case).neighbors.values()
     assert any(p.state == "established" and p.prefixes_received is not None for p in peers)
     assert all(p.prefixes_received is None for p in peers if p.state != "established")
 
@@ -89,3 +92,60 @@ def test_iosxe_refused_command_is_an_error_not_an_empty_table():
     assert bgp.parse("% BGP not active\n").neighbors == {}
     with pytest.raises(collectors.ParseError):
         bgp.parse("% Invalid input detected at '^' marker.\n")
+
+
+# --- IOS-XE: VRFs come from a second command
+
+IOSXE = GOLDEN / "iosxe"
+
+
+def test_iosxe_neighbours_land_in_their_vrf():
+    bgp = _basic("iosxe", "bgp", "iol_17_18_vrf_clab_live").neighbors
+    assert bgp["RED|10.9.0.4"].vrf == "RED" and bgp["RED|10.9.0.4"].state == "established"
+    assert bgp["default|10.1.0.1"].vrf == "default"
+    ospf = _basic("iosxe", "ospf", "iosv_15_9_vrf_clab_live").neighbors
+    assert ospf["RED|10.99.0.2|GigabitEthernet0/1.100"].vrf == "RED"
+    assert ospf["default|10.255.0.2|GigabitEthernet0/1"].vrf == "default"
+    routes = _basic("iosxe", "routes", "iol_17_18_vrf_clab_live").routes
+    assert {"default", "RED"} <= {r.vrf for r in routes.values()}
+
+
+SUMMARY = """\
+For address family: VPNv4 Unicast
+BGP router identifier 10.255.0.2, local AS number 65002
+
+Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+10.9.0.4        4        65004       5       5        4    0    0 00:00:56        2
+10.9.0.4        4        65005       0       0        1    0    0 never    Idle
+"""
+
+
+def test_iosxe_one_address_in_two_vrfs_is_two_neighbours():
+    listed = ("For address family: VPNv4 Unicast\n"
+              "BGP neighbor is 10.9.0.4,  vrf RED,  remote AS 65004, external link\n"
+              "BGP neighbor is 10.9.0.4,  vrf BLUE,  remote AS 65005, external link\n")
+    found = collectors.get("iosxe", "bgp").read(SUMMARY, listed).neighbors
+    assert {k: (n.remote_as, n.state) for k, n in found.items()} == {
+        "RED|10.9.0.4": (65004, "established"), "BLUE|10.9.0.4": (65005, "idle")}
+
+
+def test_iosxe_a_vrf_neighbour_with_no_vrf_named_is_an_error_not_a_guess():
+    with pytest.raises(collectors.ParseError, match="can't tell which VRF"):
+        collectors.get("iosxe", "bgp").read(SUMMARY, "")
+
+
+def test_a_collector_falls_back_and_tolerates_a_missing_second_command():
+    from pynsv.transport import CommandNotSupported
+    sent = []
+
+    def send(command):
+        sent.append(command)
+        if command in ("show ip route vrf *", "show vrf"):
+            raise CommandNotSupported("% Invalid input detected at '^' marker.")
+        name = "routes/c2960x_svis" if "route" in command else "ospf/iosv_15_9_clab_live"
+        return (IOSXE / name / "input.txt").read_text()
+
+    assert collectors.get("iosxe", "routes").run(send).routes
+    ospf = collectors.get("iosxe", "ospf").run(send).neighbors
+    assert ospf and {n.vrf for n in ospf.values()} == {"default"}
+    assert sent == ["show ip route vrf *", "show ip route", "show ip ospf neighbor", "show vrf"]

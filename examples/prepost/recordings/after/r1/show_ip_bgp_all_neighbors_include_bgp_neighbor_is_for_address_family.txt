@@ -1,0 +1,3 @@
+For address family: IPv4 Unicast
+BGP neighbor is 10.0.12.2,  remote AS 65002, external link
+BGP neighbor is 10.0.13.2,  remote AS 65003, external link

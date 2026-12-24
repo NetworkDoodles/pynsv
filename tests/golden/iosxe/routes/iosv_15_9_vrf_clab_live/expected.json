@@ -1,0 +1,199 @@
+{
+  "routes": {
+    "default|10.1.0.0/24": {
+      "vrf": "default",
+      "prefix": "10.1.0.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/1"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.1.0.4/32": {
+      "vrf": "default",
+      "prefix": "10.1.0.4/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/1"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.1.14.0/30": {
+      "vrf": "default",
+      "prefix": "10.1.14.0/30",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/2"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.1.14.1/32": {
+      "vrf": "default",
+      "prefix": "10.1.14.1/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/2"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.255.0.1/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.1/32",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "10.1.0.1",
+          "interface": null
+        }
+      ],
+      "preference": 20,
+      "metric": 0
+    },
+    "default|10.255.0.2/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.2/32",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "10.1.0.2",
+          "interface": null
+        }
+      ],
+      "preference": 20,
+      "metric": 0
+    },
+    "default|10.255.0.3/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.3/32",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "10.1.14.2",
+          "interface": null
+        }
+      ],
+      "preference": 20,
+      "metric": 0
+    },
+    "default|10.255.0.4/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.4/32",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Loopback0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "clab-mgmt|0.0.0.0/0": {
+      "vrf": "clab-mgmt",
+      "prefix": "0.0.0.0/0",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": "172.20.20.1",
+          "interface": null
+        }
+      ],
+      "preference": 1,
+      "metric": 0
+    },
+    "clab-mgmt|172.20.20.0/24": {
+      "vrf": "clab-mgmt",
+      "prefix": "172.20.20.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "clab-mgmt|172.20.20.4/32": {
+      "vrf": "clab-mgmt",
+      "prefix": "172.20.20.4/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "RED|10.9.0.0/24": {
+      "vrf": "RED",
+      "prefix": "10.9.0.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/1.100"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "RED|10.9.0.4/32": {
+      "vrf": "RED",
+      "prefix": "10.9.0.4/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/1.100"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "RED|10.99.0.2/32": {
+      "vrf": "RED",
+      "prefix": "10.99.0.2/32",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "10.9.0.2",
+          "interface": null
+        }
+      ],
+      "preference": 20,
+      "metric": 0
+    },
+    "RED|10.99.0.4/32": {
+      "vrf": "RED",
+      "prefix": "10.99.0.4/32",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Loopback100"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    }
+  }
+}

@@ -3,6 +3,14 @@
 A collector is the command to send and a function that turns the device's output
 into the feature model. Register one with ``@collector``; nothing else needs to
 know it exists.
+
+Two optional extras, for platforms whose CLI can't say it all in one command:
+
+``fallback``  a command to send when the device doesn't know the first one.
+              Its output goes to the same function.
+``context``   a second command whose output the function gets as a second
+              argument: the table that says which VRF an interface or a
+              neighbour belongs to, say. A device that doesn't know it gets "".
 """
 from __future__ import annotations
 
@@ -20,19 +28,49 @@ class Collector:
     platform: str
     feature: str
     command: str
-    parse: Callable[[str], FeatureModel]
+    parse: Callable[..., FeatureModel]
+    fallback: str | None = None
+    context: str | None = None
+
+    @property
+    def commands(self) -> tuple[str, ...]:
+        """Everything this collector may send, the main command first."""
+        return tuple(c for c in (self.command, self.fallback, self.context) if c)
+
+    def read(self, output: str, context: str = "") -> FeatureModel:
+        """Turn saved output into the model."""
+        return self.parse(output, context) if self.context else self.parse(output)
+
+    def run(self, send: Callable[[str], str]) -> FeatureModel:
+        """Send what's needed through ``send`` and return the model."""
+        from ..transport import CommandNotSupported  # transport imports the inventory,
+                                                        # which imports this package
+        try:
+            output = send(self.command)
+        except CommandNotSupported:
+            if not self.fallback:
+                raise
+            output = send(self.fallback)
+        if not self.context:
+            return self.parse(output)
+        try:
+            context = send(self.context)
+        except CommandNotSupported:
+            context = ""
+        return self.parse(output, context)
 
 
 _REGISTRY: dict[tuple[str, str], Collector] = {}
 _loaded = False
 
 
-def collector(platform: str, feature: str, command: str):
-    def register(fn: Callable[[str], FeatureModel]) -> Callable[[str], FeatureModel]:
+def collector(platform: str, feature: str, command: str, *,
+              fallback: str | None = None, context: str | None = None):
+    def register(fn: Callable[..., FeatureModel]) -> Callable[..., FeatureModel]:
         key = (platform, feature)
         if key in _REGISTRY:
             raise ValueError(f"two collectors registered for {platform}/{feature}")
-        _REGISTRY[key] = Collector(platform, feature, command, fn)
+        _REGISTRY[key] = Collector(platform, feature, command, fn, fallback, context)
         return fn
     return register
 

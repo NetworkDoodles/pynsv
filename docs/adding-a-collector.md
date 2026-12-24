@@ -13,6 +13,27 @@ def bgp(output: str) -> BgpNeighbors:
 The decorator registers it. Nothing else needs to change: `learn`, the pytest
 `learn` fixture and `pynsv parse` find it through the registry.
 
+## When one command isn't enough
+
+Some CLIs can't answer in one command. Two options cover that:
+
+```python
+@collector("iosxe", "routes", "show ip route vrf *", fallback="show ip route")
+def routes(output: str) -> Routes: ...
+
+@collector("iosxe", "ospf", "show ip ospf neighbor", context="show vrf")
+def ospf(output: str, vrf_table: str = "") -> OspfNeighbors: ...
+```
+
+`fallback` is sent when the device doesn't know the first command, and its
+output goes to the same function. `context` is a second command whose output
+arrives as a second argument; a device that doesn't know it gets an empty
+string, so the function has to cope without it. In a golden case the second
+command's output goes in `context.txt`.
+
+If the second command is needed to get a fact right and it is missing, raise
+`ParseError`. Don't fill the gap with a default.
+
 ## A new feature on an existing platform
 
 1. Pick the command. Prefer structured output.

@@ -19,7 +19,15 @@ BGP, OSPF and LLDP were up on all four when the test cases under
 
 **IOS-XE**
 
-- Default VRF only. The plain `show` commands leave the others out.
+- BGP and OSPF take two commands each. IOS-XE has no "vrf all" form for them
+  and their tables don't name the VRF, so pyNSV reads it from the BGP neighbour
+  list and from `show vrf`.
+- Routes use `show ip route vrf *`, and plain `show ip route` on images that
+  don't know it. Those report the default VRF only.
+- VRFs were tested on IOSv 15.9 and IOL 17.18. The Catalyst 9300, 9800 and
+  2960X were last run before this and have not been re-run with the new commands.
+- Two BGP neighbours that never came up can swap between `idle` and `active`
+  from one read to the next, which shows in a diff.
 - Virtual images (IOSv, IOL) print no speed line, so `speed_mbps` is empty there.
 
 **NX-OS**

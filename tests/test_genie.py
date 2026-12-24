@@ -176,7 +176,6 @@ def test_genie_and_the_collector_agree_on_interfaces(case):
 
 @needs_genie
 @pytest.mark.parametrize("command, case", [
-    ("show ip bgp summary", "bgp/iol_17_18_clab_live"),
     ("show ip ospf neighbor", "ospf/iosv_15_9_clab_live"),
     ("show lldp neighbors detail", "lldp/c2960x_four_neighbors"),
     ("show ip route", "routes/cat9300_static_default"),
