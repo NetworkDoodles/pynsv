@@ -250,8 +250,10 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         unless narrowed, and saves nothing.
 
         verdict is unchanged (everything compared, nothing differs), changed (see changes),
-        or incomplete (nothing differs in what was read, but something could not be read:
-        see not_compared)."""
+        or incomplete (nothing differs in what was read, but something could not be read).
+        complete is false when something could not be compared, whatever the verdict:
+        not_compared says what and why. A feature a device has never supported is listed
+        there too, but doesn't count."""
         return _answer(service.check_baseline(baseline, devices, features, include_volatile, limit))
 
     @tool("pynsv_parse_output", "Parse pasted output", _LOCAL)

@@ -129,9 +129,22 @@ The answer carries a `verdict`:
 | `changed` | Something differs. `changes` lists each difference with the value before and after. |
 | `incomplete` | Nothing differs in what was read, but something could not be read. |
 
-`complete` is false whenever something in the baseline was not compared, and
-`not_compared` says what and why. A device that didn't answer is listed there,
-never as a list of removed neighbours.
+`complete` is false whenever something in the baseline could not be compared,
+whatever the verdict, and `not_compared` says what and why. A device that didn't
+answer is listed there, never as a list of removed neighbours. A feature the
+device has never had (`not_supported` before and after) is listed there too, but
+it doesn't make the check incomplete.
+
+A BGP session that is down moves between `idle`, `connect` and `active` by
+itself. The check reports each move as a change of `state`, although the session
+was down before and still is. A neighbour shut down in the config has `admin_up`
+false, so a session taken down on purpose shows that change beside the change
+of `state`.
+
+A baseline saved by an earlier release can hold a model in its old shape. Its
+rows are not compared with the new ones. Each device is listed in `not_compared`
+for that feature with `"reason": "model_changed"`, and the fix is to take a new
+baseline.
 
 Counters that move on a healthy network (interface error counts) are left out,
 as they are in `pynsv diff`. Pass `include_volatile` to compare them too.

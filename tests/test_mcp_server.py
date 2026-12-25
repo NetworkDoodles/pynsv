@@ -106,6 +106,8 @@ async def test_the_tools_are_listed_and_described(client):
         "interfaces", "bgp", "ospf", "ospfv3", "routes", "lldp"]
     assert by_name["pynsv_parse_output"].input_schema["properties"]["platform"]["enum"] == [
         "iosxe", "nxos", "eos", "junos"]
+    # A verdict of changed doesn't mean everything was compared: the description says so.
+    assert "complete is false" in by_name["pynsv_check_baseline"].description
 
 
 @pytest.mark.anyio
