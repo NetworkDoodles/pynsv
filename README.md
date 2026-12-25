@@ -42,6 +42,7 @@ command, and it never enters config mode.
 pip install pynsv              # models, snapshots, diffs, the pytest plugin, replay
 pip install "pynsv[ssh]"       # adds SSH, for talking to real devices
 pip install "pynsv[genie]"     # adds Genie's parser library for other show commands
+pip install "pynsv[mcp]"       # adds the MCP server, pynsv-mcp
 ```
 
 Python 3.11 or newer.
@@ -148,6 +149,29 @@ def test_running_the_approved_release(device, genie):
 
 Those results are Genie's own dicts, not pyNSV models. See
 [docs/genie.md](docs/genie.md).
+
+## From an MCP client
+
+`pip install "pynsv[mcp,ssh]"` adds `pynsv-mcp`, a server that gives an MCP
+client the same reads, snapshots and diffs as tools:
+
+```json
+{
+  "mcpServers": {
+    "pynsv": {
+      "command": "pynsv-mcp",
+      "env": {"PYNSV_TESTBED": "/home/me/lab.yaml",
+              "PYNSV_SNAPSHOT_DIR": "/home/me/pynsv-snapshots"}
+    }
+  }
+}
+```
+
+It is built around the check before and after a change: `pynsv_take_snapshot`
+before, `pynsv_check_baseline` after. Like the rest of pyNSV it only sends
+`show` commands. The testbed and the snapshot directory come from the server's
+own configuration, never from the client, and the testbed can be a pyATS file.
+See [docs/mcp.md](docs/mcp.md).
 
 ## What it doesn't do yet
 

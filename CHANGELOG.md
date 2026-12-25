@@ -33,6 +33,19 @@ device, instead of listing every neighbour.
 
 ### Added
 
+- **An MCP server.** `pip install "pynsv[mcp]"` adds a `pynsv-mcp` command that
+  gives an MCP client eight tools: list the devices and the features, read
+  state, take and list snapshots, compare two of them, check live state against
+  a saved baseline in one call, and parse pasted output. It runs on standard
+  input and output and sends only `show` commands. The testbed and the snapshot
+  directory come from the server's own configuration, never from a tool
+  argument. Answers are paged, a device that can't be read is reported as that,
+  and login values are removed from every error, log line and saved snapshot.
+  See [docs/mcp.md](docs/mcp.md).
+- `pynsv.pyats_testbed.load_pyats_testbed` reads a pyATS testbed file as a pyNSV
+  testbed: the OS, the SSH address and port, and the `%ENV{...}` names of the
+  login. A login written in the file is never read: that device is left out,
+  with the reason. The MCP server recognises the format on its own.
 - `bgp` neighbours have `admin_up`, which is `False` when the neighbour is shut
   down in the config. A test can now tell a session that is down on purpose
   from one that failed.

@@ -23,4 +23,5 @@ nav:
   - Models: models.md
   - Platforms: platforms.md
   - Genie parsers: genie.md
+  - MCP server: mcp.md
   - Adding a collector: adding-a-collector.md

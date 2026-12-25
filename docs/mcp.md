@@ -1,0 +1,292 @@
+# MCP server
+
+pyNSV has an MCP server, so an MCP client (an assistant or an agent) can read
+network state, save snapshots and compare them. It is as read-only as the rest
+of pyNSV: devices get `show` commands and nothing else.
+
+```bash
+pip install "pynsv[mcp,ssh]"
+```
+
+That adds the official MCP Python SDK and a `pynsv-mcp` command. The server
+never calls a language model and needs no API key.
+
+## Start it
+
+The server speaks MCP on standard input and output, so it is the client that
+starts it. Most clients take a block like this one:
+
+```json
+{
+  "mcpServers": {
+    "pynsv": {
+      "command": "pynsv-mcp",
+      "env": {
+        "PYNSV_TESTBED": "/home/me/lab.yaml",
+        "PYNSV_SNAPSHOT_DIR": "/home/me/pynsv-snapshots",
+        "PYNSV_USERNAME": "...",
+        "PYNSV_PASSWORD": "..."
+      }
+    }
+  }
+}
+```
+
+If your client passes its own environment on to the servers it starts, export
+the login in the shell and leave it out of the file.
+
+| Option | Environment | What it sets |
+|---|---|---|
+| `--testbed FILE` | `PYNSV_TESTBED` | The devices to read: a pyNSV testbed (YAML or CSV) or a pyATS one. |
+| `--testbed-format` | `PYNSV_TESTBED_FORMAT` | `auto` (the default), `pynsv` or `pyats`. |
+| `--snapshot-dir DIR` | `PYNSV_SNAPSHOT_DIR` | Where named snapshots are written and read. |
+| `--replay DIR` | `PYNSV_REPLAY` | Answer from recordings in `DIR`. No network. |
+| `--workers N` | `PYNSV_MCP_WORKERS` | How many devices to read at once, 1 to 16. Default 4. |
+| `--log-level` | `PYNSV_MCP_LOG_LEVEL` | What to log to standard error. Default `WARNING`. |
+
+An option on the command line wins over the environment. The login comes from
+the environment only: `PYNSV_USERNAME` and `PYNSV_PASSWORD`, or whatever
+variables the testbed names for a device.
+
+These are fixed when the server starts. No tool takes a file name or a path, so
+a client can't point the server at a different testbed or write a snapshot
+anywhere else. The testbed is read again on every call, so you can edit it
+without restarting.
+
+Without a testbed the server still starts: `pynsv_list_features` and
+`pynsv_parse_output` work, and the others say what is missing.
+
+## Try it without a network
+
+The example in the repository replays two devices after a change that took a
+link down, and has a baseline from before it. From `examples/prepost`, with
+`pynsv[mcp]` installed:
+
+```python
+import anyio
+from mcp import Client, StdioServerParameters
+
+server = StdioServerParameters(command="pynsv-mcp", args=[
+    "--testbed", "testbed.yaml", "--snapshot-dir", ".", "--replay", "recordings/after"])
+
+
+async def main():
+    async with Client(server) as client:
+        result = await client.call_tool("pynsv_check_baseline", {"baseline": "baseline"})
+        answer = result.structured_content
+        print(answer["verdict"], answer["summary"])
+        for change in answer["changes"]:
+            print(change)
+
+anyio.run(main)
+```
+
+```
+changed {'changes': 3, 'by_device': {'leaf1': 3}, 'by_feature': {'bgp': 2, 'interfaces': 1}, 'by_kind': {'changed': 3}}
+{'device': 'leaf1', 'feature': 'bgp', 'kind': 'changed', 'key': 'default|10.0.12.2', 'field': 'address_families.ipv4.prefixes_received', 'before': 12, 'after': None}
+{'device': 'leaf1', 'feature': 'bgp', 'kind': 'changed', 'key': 'default|10.0.12.2', 'field': 'state', 'before': 'established', 'after': 'idle'}
+{'device': 'leaf1', 'feature': 'interfaces', 'kind': 'changed', 'key': 'Ethernet1', 'field': 'oper_up', 'before': True, 'after': False}
+```
+
+The same three changes `pynsv diff` prints in [Getting started](getting-started.md).
+
+## The tools
+
+| Tool | What it does |
+|---|---|
+| `pynsv_list_devices` | The devices in the testbed: name, platform, address, and whether a login is set for each. |
+| `pynsv_list_features` | The six features, the fields of each, the filters it takes and the commands sent per platform. |
+| `pynsv_get_state` | One feature from the chosen devices, live or from a saved snapshot. |
+| `pynsv_take_snapshot` | Read the devices and save the result under a name. |
+| `pynsv_list_snapshots` | The saved snapshots, newest first. |
+| `pynsv_diff_snapshots` | What differs between two saved snapshots. |
+| `pynsv_check_baseline` | Read the devices now and compare them with a saved snapshot, in one call. |
+| `pynsv_parse_output` | Turn pasted `show` output into the model. No device, no testbed. |
+
+Only `pynsv_take_snapshot` writes anything, and what it writes is one new file
+in the snapshot directory. The tools are marked that way, so a client that asks
+before a tool changes something asks for that one alone.
+
+The JSON Schema of each model is a resource: `pynsv://schema/interfaces`,
+`pynsv://schema/bgp` and so on.
+
+There is no tool that sends a command of the caller's choosing.
+
+## The change check
+
+This is the sequence the server is built around:
+
+1. Before the change, `pynsv_take_snapshot` with a name such as `before-chg-1234`.
+2. Make the change, by whatever means you make changes.
+3. `pynsv_check_baseline` with that name. It reads the same devices and features
+   again and returns what differs.
+
+The answer carries a `verdict`:
+
+| Verdict | Meaning |
+|---|---|
+| `unchanged` | Everything in the baseline was read again and nothing differs. |
+| `changed` | Something differs. `changes` lists each difference with the value before and after. |
+| `incomplete` | Nothing differs in what was read, but something could not be read. |
+
+`complete` is false whenever something in the baseline was not compared, and
+`not_compared` says what and why. A device that didn't answer is listed there,
+never as a list of removed neighbours.
+
+Counters that move on a healthy network (interface error counts) are left out,
+as they are in `pynsv diff`. Pass `include_volatile` to compare them too.
+
+To keep the state after the change as well, take a second snapshot and use
+`pynsv_diff_snapshots`.
+
+## What an answer looks like
+
+Every answer is a JSON object with a `status`:
+
+| Status | Meaning |
+|---|---|
+| `ok` | Everything asked for was done. |
+| `partial` | Some devices or features could not be read. The answer says which. |
+| `failed` | Nothing could be read. |
+| `refused` | The request was not acceptable. `error` says why, and usually what would work. |
+
+```json
+{"status": "refused",
+ "error": {"code": "unknown_device",
+           "message": "no device named spine9 in the testbed",
+           "hint": "devices: leaf1, r1"}}
+```
+
+A refusal comes back as an ordinary answer. A client that hides the detail of
+MCP errors from its model still passes the reason on.
+
+A device or feature that could not be read has a status of its own:
+
+| Status | Meaning |
+|---|---|
+| `unreachable` | The connection or the login failed. |
+| `no_credentials` | The login variables for the device are not set. |
+| `not_supported` | The device doesn't know the command: its image lacks the feature. |
+| `parse_error` | The device answered, but not in a form the collector can read. |
+| `read_error` | The command failed. |
+| `no_collector` | pyNSV has no collector for that feature on that platform. |
+| `not_recorded` | Under `--replay`: there is no recording for it. |
+| `not_collected` | The snapshot being read never asked for it. |
+| `internal_error` | A bug in pyNSV. The traceback is in the server's log. |
+
+A snapshot keeps a failure as text, so one read back from a snapshot is
+reported as `unreachable` or `read_error` with the original text beside it.
+
+### Size
+
+A routing table can hold thousands of routes, so answers are bounded.
+`pynsv_get_state` returns a count and a breakdown for each device (BGP sessions
+by state, routes by protocol and VRF) and then one page of records: 25 unless
+asked, 200 at most, and never more than about 20,000 characters. `has_more` and
+`next_offset` say whether there is another page. `limit: 0` returns the counts
+alone.
+
+Filters narrow the records before they are paged:
+
+| Filter | Applies to | Matches |
+|---|---|---|
+| `vrf` | bgp, ospf, ospfv3, routes | The VRF by name. |
+| `prefix` | routes | With a mask, that prefix and every route inside it. A bare address, the route each device would use to reach it. |
+| `protocol` | routes | `connected`, `static`, `bgp`, `ospf` and the rest. |
+| `neighbor` | bgp, ospf, ospfv3, lldp | An address or router ID. For LLDP, a system name, chassis ID or management address. |
+| `interface` | interfaces, ospf, ospfv3, routes, lldp | The interface, abbreviated or not. For routes, the next hop's interface. |
+| `state` | interfaces, bgp, ospf, ospfv3 | `up`, `down` or `admin_down` for interfaces. The protocol's own states for the others. |
+
+Fields a device didn't report are left out of a record.
+
+## Snapshots
+
+Snapshots are the same files `pynsv learn` writes, so the two can be mixed: a
+baseline taken on the command line can be checked through the server, and the
+other way round. They live in the snapshot directory as `<name>.json`.
+
+A name is up to 64 letters, digits, dots, dashes and underscores, starting with
+a letter or a digit. Anything else is refused, which keeps every snapshot
+inside the directory. A snapshot is never overwritten: taking one under a name
+that exists is refused. Files are written readable by their owner only.
+
+The extra Genie commands a snapshot from `pynsv learn --genie` holds are not
+compared by the server. An answer that leaves them out says so.
+
+## pyATS testbeds
+
+If you already keep a pyATS testbed, point `PYNSV_TESTBED` at it. pyNSV takes
+this much from each device and ignores the rest:
+
+- `os`, which must be `iosxe`, `nxos`, `eos` or `junos`.
+- The address and port of its SSH connection: the one `connections.defaults.via`
+  names, otherwise the first with `protocol: ssh`.
+- The names of the environment variables that hold the login, from the
+  `default` credential of the connection, the device or the testbed, whichever
+  is nearest.
+
+```yaml
+testbed:
+  credentials:
+    default:
+      username: "%ENV{LAB_USERNAME}"
+      password: "%ENV{LAB_PASSWORD}"
+devices:
+  r1:
+    os: iosxe
+    connections:
+      ssh:
+        protocol: ssh
+        ip: 192.0.2.41
+```
+
+A login must be an `%ENV{NAME}` reference. A username or password written in
+the file is never read: that device is left out, and `pynsv_list_devices`
+lists it under `left_out` with the reason. Devices running anything else, or
+with no SSH connection, are left out the same way. No other markup is
+evaluated, no class named in the file is imported, and a file that `extends`
+another is refused.
+
+Host keys are checked, as they are for a pyNSV testbed. `ssh_options` in the
+file are not read. The settings pyATS has no field for go under `custom`:
+
+```yaml
+    custom:
+      pynsv:
+        check_host_key: false    # lab nodes rebuilt with new host keys
+        legacy_ssh: true         # old devices that need SHA-1 key exchange
+        platform: eos            # if os isn't one of pyNSV's names
+```
+
+The same loader is there for your own code:
+
+```python
+from pynsv.pyats_testbed import load_pyats_testbed
+
+found = load_pyats_testbed("testbed.yaml")
+found.testbed      # a pyNSV Testbed
+found.skipped      # {'jump': "its os is 'linux'; pyNSV reads iosxe, nxos, eos, junos"}
+```
+
+## Logins
+
+The server reads a login from the environment when it opens a connection and
+holds it in memory only. An SSH library's error can quote the login it was
+given, so every error text goes through a filter before it is returned, logged
+or saved in a snapshot: the values of the login variables are replaced with
+`<redacted>`.
+
+Parsed state is not filtered. It comes from `show` commands through typed
+parsers, and replacing a login that happens to be a common word would corrupt
+it. If a device prints a secret in the output of one of the commands
+`pynsv_list_features` lists, it will be in the answer. None of the six
+features reads configuration.
+
+Why a testbed failed to load is reported by position and by field name, never
+by quoting the file.
+
+## What it doesn't do
+
+- Send configuration, or any command a caller makes up.
+- Serve over HTTP. It is a local server on standard input and output.
+- Record. To make recordings, use `pynsv learn --record`.

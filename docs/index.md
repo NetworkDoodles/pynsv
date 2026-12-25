@@ -16,7 +16,8 @@ command, and it never enters config mode.
 pip install pynsv
 ```
 
-[Getting started](getting-started.md) covers the extras for SSH and Genie parsers.
+[Getting started](getting-started.md) covers the extras for SSH, Genie parsers
+and the MCP server.
 
 ## What it reads
 
@@ -39,6 +40,7 @@ The others use the device's own JSON.
 - [Models](models.md): every field of every feature.
 - [Platforms](platforms.md): what each platform was tested on and what it can't report.
 - [Genie parsers](genie.md): several thousand more show commands, without pyATS.
+- [MCP server](mcp.md): the same reads, snapshots and diffs for an MCP client.
 - [Adding a collector](adding-a-collector.md): a new platform or feature.
 
 ## What it doesn't do yet
