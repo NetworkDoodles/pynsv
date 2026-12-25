@@ -10,6 +10,14 @@ short function you can read and fix.
 pyNSV only reads. It refuses to send anything that isn't a single `show`
 command, and it never enters config mode.
 
+## Install
+
+```bash
+pip install pynsv
+```
+
+[Getting started](getting-started.md) covers the extras for SSH and Genie parsers.
+
 ## What it reads
 
 | Feature | Cisco IOS-XE | Cisco NX-OS | Arista EOS | Juniper Junos |

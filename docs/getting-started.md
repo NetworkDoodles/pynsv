@@ -1,9 +1,20 @@
 # Getting started
 
+## Install
+
+```bash
+pip install pynsv              # models, snapshots, diffs, the pytest plugin, replay
+pip install "pynsv[ssh]"       # adds SSH, for talking to real devices
+pip install "pynsv[genie]"     # adds Genie's parser library for other show commands
+```
+
+Python 3.11 or newer.
+
 ## Try it without a network
 
 The example replays recorded output for two devices, before and after a change
-that takes down a link.
+that takes down a link. It lives in the repository, so this part starts from a
+clone.
 
 ```bash
 git clone https://gitlab.com/networkdoodles/pynsv.git && cd pynsv
@@ -43,9 +54,9 @@ devices:
 ```
 
 ```bash
-uv sync --extra ssh
+pip install "pynsv[ssh]"
 export PYNSV_USERNAME=... PYNSV_PASSWORD=...
-uv run pynsv learn --testbed lab.yaml --record recordings/today -o today.snapshot.json
+pynsv learn --testbed lab.yaml --record recordings/today -o today.snapshot.json
 ```
 
 Passwords are read from the environment and are not accepted in the testbed
