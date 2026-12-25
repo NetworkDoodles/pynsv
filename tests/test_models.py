@@ -156,7 +156,7 @@ def test_a_collector_falls_back_and_tolerates_a_missing_second_command():
     ospf = collectors.get("iosxe", "ospf").run(send).neighbors
     assert ospf and {n.vrf for n in ospf.values()} == {"default"}
     assert sent == ["show ip route vrf *", "show ip route", "show ipv6 route", "show vrf",
-                    "show ip ospf neighbor", "show vrf"]
+                    "show ip ospf neighbor", "show ip ospf neighbor detail", "show vrf"]
 
 
 def test_iosxe_asks_for_ipv6_routes_in_each_vrf_that_has_ipv6():
@@ -203,8 +203,9 @@ def test_a_collector_tries_each_fallback_in_turn():
         return oldest.read_text()
 
     neighbors = collectors.get("iosxe", "ospfv3").run(send).neighbors
+    # The detail form is asked for as well, and a device without it is no error.
     assert sent == ["show ospfv3 vrf * neighbor", "show ospfv3 neighbor",
-                    "show ipv6 ospf neighbor"]
+                    "show ipv6 ospf neighbor", "show ospfv3 vrf * neighbor detail"]
     assert len(neighbors) == 3 and {n.address_family for n in neighbors.values()} == {"ipv6"}
 
     def refuse(command):
@@ -213,6 +214,53 @@ def test_a_collector_tries_each_fallback_in_turn():
     # A device that knows none of them hasn't got the feature.
     with pytest.raises(CommandNotSupported, match="show ipv6 ospf neighbor"):
         collectors.get("iosxe", "ospfv3").run(refuse)
+
+
+# --- OSPF area and role from the detail commands
+
+def test_a_role_is_worked_out_from_the_dr_and_bdr():
+    from pynsv.collectors._util import elected_role
+    assert elected_role("10.1.0.4", "10.1.0.4", "10.1.0.3") == "dr"
+    assert elected_role("10.1.0.3", "10.1.0.4", "10.1.0.3") == "bdr"
+    assert elected_role("10.1.0.1", "10.1.0.4", "10.1.0.3") == "drother"
+    # A point-to-point link has no DR, and nor has a segment still electing one.
+    assert elected_role("10.1.14.1", "0.0.0.0", "0.0.0.0") is None
+    assert elected_role("10.1.14.1", None, None) is None
+    assert elected_role("10.1.14.1", "", "") is None
+
+
+def test_iosxe_reads_the_area_and_the_vrf_from_one_text():
+    """The detail output and the VRF table arrive together; neither is read as the other."""
+    from pynsv.collectors.iosxe import _ospf_areas, _vrf_interfaces
+    context = (IOSXE / "ospf" / "iosv_15_9_two_areas_p2p_clab_live" / "context.txt").read_text()
+    lan, link = "GigabitEthernet0/1", "GigabitEthernet0/2"
+    assert _ospf_areas(context) == {
+        ("10.255.0.1", lan): "0.0.0.0", ("10.255.0.2", lan): "0.0.0.0",
+        ("10.255.0.3", lan): "0.0.0.0", ("10.255.0.3", link): "0.0.0.51"}
+    assert _vrf_interfaces(context) == {"GigabitEthernet0/0": "clab-mgmt"}
+
+
+@pytest.mark.parametrize("platform, case, short", [
+    ("nxos", "n9kv_9_3_clab_live", "show ip ospf neighbors vrf all | json"),
+    ("junos", "evo_26_2_live", "show ospf neighbor instance all | display json"),
+])
+@pytest.mark.parametrize("missing", ["refused", "not recorded"])
+def test_the_short_ospf_command_still_reads(platform, case, short, missing):
+    """A device without the detail form, or a recording from before it was asked for."""
+    from pynsv.transport import CommandNotSupported, NotRecorded
+    folder = GOLDEN / platform / "ospf" / case
+    sent = []
+
+    def send(command):
+        sent.append(command)
+        if command != short:
+            raise (CommandNotSupported if missing == "refused" else NotRecorded)(command)
+        return (folder / "input.txt").read_text()
+
+    model = collectors.get(platform, "ospf").run(send)
+    assert len(sent) == 2 and sent[-1] == short
+    assert model.model_dump(mode="json") == json.loads((folder / "expected.json").read_text())
+    assert {n.area for n in model.neighbors.values()} == {None}
 
 
 # --- OSPFv3 address families

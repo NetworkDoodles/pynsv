@@ -32,6 +32,8 @@ from ._util import (
     blank_to_none,
     canonical_interface,
     cidr,
+    dotted_area,
+    elected_role,
     load_json,
     normalize_mac,
     ospf_role,
@@ -137,9 +139,12 @@ def bgp(output: str) -> BgpNeighbors:
     return BgpNeighbors(neighbors=out)
 
 
-@collector(P, "ospf", "show ip ospf neighbors vrf all | json")
+# The detail form has the area. It names the segment's DR and BDR where the short
+# form, kept for a device or a recording without it, gives the neighbour's role.
+@collector(P, "ospf", "show ip ospf neighbors detail vrf all | json",
+           fallback="show ip ospf neighbors vrf all | json")
 def ospf(output: str) -> OspfNeighbors:
-    data = load_json(output, "show ip ospf neighbors vrf all")
+    data = load_json(output, "show ip ospf neighbors detail vrf all")
     out: dict[str, OspfNeighbor] = {}
     for ctx in rows(data, "ctx"):
         vrf = ctx.get("cname", "default")
@@ -151,7 +156,10 @@ def ospf(output: str) -> OspfNeighbors:
                 address=row["addr"],
                 interface=interface,
                 state=ospf_state(row["state"]),  # type: ignore[arg-type]
-                role=ospf_role(row.get("drstate")),  # type: ignore[arg-type]
+                # The DR and BDR are interface addresses here.
+                role=(ospf_role(row["drstate"]) if "drstate" in row  # type: ignore[arg-type]
+                      else elected_role(row["addr"], row.get("dr"), row.get("bdr"))),
+                area=dotted_area(row.get("area")),
             )
     return OspfNeighbors(neighbors=out)
 
@@ -166,9 +174,10 @@ def _protocol(client: str) -> str:
 
 # Needs "feature ospfv3"; without it the command is unknown and the feature is reported unsupported.
 # NX-OS runs OSPFv3 for IPv6 only, so every neighbour here is in that family.
-@collector(P, "ospfv3", "show ospfv3 neighbors vrf all | json")
+@collector(P, "ospfv3", "show ospfv3 neighbors detail vrf all | json",
+           fallback="show ospfv3 neighbors vrf all | json")
 def ospfv3(output: str) -> Ospfv3Neighbors:
-    data = load_json(output, "show ospfv3 neighbors vrf all")
+    data = load_json(output, "show ospfv3 neighbors detail vrf all")
     out: dict[str, Ospfv3Neighbor] = {}
     for ctx in rows(data, "ctx"):
         vrf = ctx.get("cname", "default")
@@ -179,7 +188,10 @@ def ospfv3(output: str) -> Ospfv3Neighbors:
                 neighbor_id=row["rid"],
                 interface=interface,
                 state=ospf_state(row["state"]),  # type: ignore[arg-type]
-                role=ospf_role(row.get("drstate")),  # type: ignore[arg-type]
+                # The DR and BDR are router IDs here.
+                role=(ospf_role(row["drstate"]) if "drstate" in row  # type: ignore[arg-type]
+                      else elected_role(row["rid"], row.get("dr"), row.get("bdr"))),
+                area=dotted_area(row.get("area")),
                 address=blank_to_none(row.get("addr")),
             )
     return Ospfv3Neighbors(neighbors=out)

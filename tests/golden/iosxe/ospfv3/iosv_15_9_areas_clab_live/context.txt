@@ -1,0 +1,73 @@
+          OSPFv3 1 address-family ipv4 (router-id 10.255.0.4)
+
+ Neighbor 10.255.0.1, interface address 10.1.0.1
+    In the area 7 via interface GigabitEthernet0/1
+    Neighbor: interface-id 1, link-local address FE80::A8C1:ABFF:FEC2:D8B8
+    Neighbor priority is 1, State is FULL, 6 state changes
+    DR is 10.255.0.4 BDR is 10.255.0.2
+    Options is 0x000113 in Hello (V6-Bit, E-Bit, R-Bit, AF-Bit)
+    Options is 0x000113 in DBD (V6-Bit, E-Bit, R-Bit, AF-Bit)
+    Dead timer due in 00:00:37
+    Neighbor is up for 00:01:21
+    Index 2/2/2, retransmission queue length 0, number of retransmission 1
+    First 0x0(0)/0x0(0)/0x0(0) Next 0x0(0)/0x0(0)/0x0(0)
+    Last retransmission scan length is 1, maximum is 1
+    Last retransmission scan time is 1 msec, maximum is 1 msec
+
+ Neighbor 10.255.0.2, interface address 10.1.0.2
+    In the area 7 via interface GigabitEthernet0/1
+    Neighbor: interface-id 2, link-local address FE80::A8BB:CCFF:FE00:410
+    Neighbor priority is 1, State is FULL, 6 state changes
+    DR is 10.255.0.4 BDR is 10.255.0.2
+    Options is 0x000112 in Hello (E-Bit, R-Bit, AF-Bit)
+    Options is 0x000112 in DBD (E-Bit, R-Bit, AF-Bit)
+    Dead timer due in 00:00:36
+    Neighbor is up for 00:01:37
+    Index 1/1/1, retransmission queue length 0, number of retransmission 0
+    First 0x0(0)/0x0(0)/0x0(0) Next 0x0(0)/0x0(0)/0x0(0)
+    Last retransmission scan length is 0, maximum is 0
+    Last retransmission scan time is 0 msec, maximum is 0 msec
+
+          OSPFv3 1 address-family ipv6 (router-id 10.255.0.4)
+
+ Neighbor 10.255.0.1
+    In the area 0 via interface GigabitEthernet0/1
+    Neighbor: interface-id 1, link-local address FE80::A8C1:ABFF:FEC2:D8B8
+    Neighbor priority is 1, State is FULL, 6 state changes
+    DR is 10.255.0.4 BDR is 10.255.0.3
+    Options is 0x000013 in Hello (V6-Bit, E-Bit, R-Bit)
+    Options is 0x000013 in DBD (V6-Bit, E-Bit, R-Bit)
+    Dead timer due in 00:00:38
+    Neighbor is up for 00:01:20
+    Index 2/2/2, retransmission queue length 0, number of retransmission 2
+    First 0x0(0)/0x0(0)/0x0(0) Next 0x0(0)/0x0(0)/0x0(0)
+    Last retransmission scan length is 2, maximum is 2
+    Last retransmission scan time is 2 msec, maximum is 2 msec
+
+ Neighbor 10.255.0.2
+    In the area 0 via interface GigabitEthernet0/1
+    Neighbor: interface-id 2, link-local address FE80::A8BB:CCFF:FE00:410
+    Neighbor priority is 1, State is FULL, 6 state changes
+    DR is 10.255.0.4 BDR is 10.255.0.3
+    Options is 0x000013 in Hello (V6-Bit, E-Bit, R-Bit)
+    Options is 0x000013 in DBD (V6-Bit, E-Bit, R-Bit)
+    Dead timer due in 00:00:37
+    Neighbor is up for 00:01:35
+    Index 1/1/1, retransmission queue length 0, number of retransmission 0
+    First 0x0(0)/0x0(0)/0x0(0) Next 0x0(0)/0x0(0)/0x0(0)
+    Last retransmission scan length is 0, maximum is 0
+    Last retransmission scan time is 0 msec, maximum is 0 msec
+
+ Neighbor 10.255.0.3
+    In the area 0 via interface GigabitEthernet0/1
+    Neighbor: interface-id 5, link-local address FE80::E6B:FF:FE00:1B08
+    Neighbor priority is 1, State is FULL, 6 state changes
+    DR is 10.255.0.4 BDR is 10.255.0.3
+    Options is 0x000013 in Hello (V6-Bit, E-Bit, R-Bit)
+    Options is 0x000013 in DBD (V6-Bit, E-Bit, R-Bit)
+    Dead timer due in 00:00:35
+    Neighbor is up for 00:01:22
+    Index 3/3/3, retransmission queue length 0, number of retransmission 1
+    First 0x0(0)/0x0(0)/0x0(0) Next 0x0(0)/0x0(0)/0x0(0)
+    Last retransmission scan length is 2, maximum is 2
+    Last retransmission scan time is 1 msec, maximum is 1 msec

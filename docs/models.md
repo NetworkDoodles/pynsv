@@ -73,9 +73,17 @@ Keyed `vrf|neighbor_id|interface`.
 |---|---|
 | `state` | `down`, `attempt`, `init`, `2way`, `exstart`, `exchange`, `loading`, `full` |
 | `role` | The neighbour's role: `dr`, `bdr`, `drother`, or `None` on point-to-point links |
-| `area` | Dotted form. `None` where the neighbour command doesn't print it |
+| `area` | Dotted form, whichever way the device prints it: `51` reads as `0.0.0.51` |
 
-Only EOS fills in `area` today. Junos doesn't report `role` in this command.
+The area and the role come from the detail form of the neighbour command.
+IOS-XE's table has the role, so only the area is taken from `show ip ospf
+neighbor detail`. NX-OS and Junos are read from the detail form alone. It has
+no role column and names the segment's DR and BDR, so the role there is worked
+out from those: the neighbour is the DR if the DR's address is its own.
+
+A device that doesn't know the detail form is read from the short one, and so
+is a recording made before pyNSV asked for it. Those have no area, and on
+Junos no role.
 
 ## ospfv3
 
@@ -87,9 +95,12 @@ same interface.
 |---|---|
 | `address_family` | `ipv6` or `ipv4`. NX-OS runs OSPFv3 for IPv6 only |
 | `state` | Same values as `ospf` |
-| `role` | The neighbour's role. EOS has no role column, so it is worked out from the segment's DR and BDR |
-| `area` | Reported by EOS only |
-| `address` | The neighbour's link-local address, in both families. NX-OS and Junos report it; IOS-XE and EOS don't |
+| `role` | The neighbour's role. IOS-XE prints it. On the other three it is worked out from the segment's DR and BDR |
+| `area` | Dotted form, as in `ospf` |
+| `address` | The neighbour's link-local address, in both families. EOS doesn't report it |
+
+As with `ospf`, the area comes from the detail form of the command, and on
+IOS-XE so does the address. The short form reads without them.
 
 ## routes
 
@@ -129,8 +140,9 @@ chassis id.
 ## Model versions
 
 Each model has a version number, and a snapshot records the version of every
-model it holds. The number goes up when what a model stores changes shape: a
-key gains a part, a field moves or is renamed. When two snapshots hold different
+model it holds. The number goes up when what a model stores changes: a key
+gains a part, a field moves or is renamed, or a field a platform used to leave
+empty is filled in. When two snapshots hold different
 versions of a model, `pynsv diff` says so in one line per device instead of
 listing every row as changed, because none of that would be a change on the
 network:
@@ -140,4 +152,4 @@ leaf1  bgp  ~ (model changed between the two snapshots: take a new baseline): 1 
 ```
 
 Take a new baseline with the version you are running and compare against that.
-`bgp` and `ospfv3` are at version 2; the other models are at version 1.
+`bgp`, `ospf` and `ospfv3` are at version 2; the other models are at version 1.

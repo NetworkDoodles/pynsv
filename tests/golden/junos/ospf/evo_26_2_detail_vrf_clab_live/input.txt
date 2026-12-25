@@ -1,0 +1,155 @@
+{
+    "ospf-neighbor-information-all" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/junos/26.2R0/junos-routing"},
+        "ospf-instance-neighbor" : [
+        {
+            "ospf-instance-name" : [
+            {
+                "data" : "master"
+            }
+            ],
+            "ospf-neighbor" : [
+            {
+                "neighbor-address" : [
+                {
+                    "data" : "10.2.12.2"
+                }
+                ],
+                "interface-name" : [
+                {
+                    "data" : "et-0/0/0.0"
+                }
+                ],
+                "ospf-neighbor-state" : [
+                {
+                    "data" : "Full"
+                }
+                ],
+                "neighbor-id" : [
+                {
+                    "data" : "10.255.1.2"
+                }
+                ],
+                "neighbor-priority" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "activity-timer" : [
+                {
+                    "data" : "31"
+                }
+                ],
+                "ospf-area" : [
+                {
+                    "data" : "0.0.0.0"
+                }
+                ],
+                "options" : [
+                {
+                    "data" : "0x42"
+                }
+                ],
+                "dr-address" : [
+                {
+                    "data" : "10.2.12.1"
+                }
+                ],
+                "bdr-address" : [
+                {
+                    "data" : "10.2.12.2"
+                }
+                ],
+                "neighbor-up-time" : [
+                {
+                    "data" : "00:00:39",
+                    "attributes" : {"junos:seconds" : "39"}
+                }
+                ],
+                "neighbor-adjacency-time" : [
+                {
+                    "data" : "00:00:10",
+                    "attributes" : {"junos:seconds" : "10"}
+                }
+                ]
+            }
+            ]
+        },
+        {
+            "ospf-instance-name" : [
+            {
+                "data" : "RED"
+            }
+            ],
+            "ospf-neighbor" : [
+            {
+                "neighbor-address" : [
+                {
+                    "data" : "10.2.21.2"
+                }
+                ],
+                "interface-name" : [
+                {
+                    "data" : "et-0/0/1.0"
+                }
+                ],
+                "ospf-neighbor-state" : [
+                {
+                    "data" : "Full"
+                }
+                ],
+                "neighbor-id" : [
+                {
+                    "data" : "10.2.21.2"
+                }
+                ],
+                "neighbor-priority" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "activity-timer" : [
+                {
+                    "data" : "35"
+                }
+                ],
+                "ospf-area" : [
+                {
+                    "data" : "0.0.0.0"
+                }
+                ],
+                "options" : [
+                {
+                    "data" : "0x42"
+                }
+                ],
+                "dr-address" : [
+                {
+                    "data" : "10.2.21.1"
+                }
+                ],
+                "bdr-address" : [
+                {
+                    "data" : "10.2.21.2"
+                }
+                ],
+                "neighbor-up-time" : [
+                {
+                    "data" : "00:00:34",
+                    "attributes" : {"junos:seconds" : "34"}
+                }
+                ],
+                "neighbor-adjacency-time" : [
+                {
+                    "data" : "00:00:10",
+                    "attributes" : {"junos:seconds" : "10"}
+                }
+                ]
+            }
+            ]
+        }
+        ]
+    }
+    ]
+}

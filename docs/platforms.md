@@ -26,9 +26,13 @@ that carry only EVPN or VPNv4 routes.
 
 **IOS-XE**
 
-- BGP and OSPF take two commands each. IOS-XE has no "vrf all" form for them
-  and their tables don't name the VRF, so pyNSV reads it from the BGP neighbour
-  list and from `show vrf`.
+- BGP and OSPF take more than one command each. IOS-XE has no "vrf all" form
+  for them and their tables don't name the VRF, so pyNSV reads it from the BGP
+  neighbour list and from `show vrf`.
+- The OSPF neighbour tables have no area. It comes from `show ip ospf neighbor
+  detail` and `show ospfv3 vrf * neighbor detail`, one more command for each
+  feature. The second also has the neighbour's link-local address. An image
+  that doesn't know `show ospfv3 vrf *` reports OSPFv3 neighbours with neither.
 - Routes use `show ip route vrf *`, and plain `show ip route` on images that
   don't know it. Those report the default VRF only.
 - OSPFv3 uses `show ospfv3 vrf * neighbor`, because `show ospfv3 neighbor`
@@ -56,6 +60,11 @@ that carry only EVPN or VPNv4 routes.
 
 **NX-OS**
 
+- OSPF and OSPFv3 are read from the detail form of the neighbour command
+  (`show ip ospf neighbors detail vrf all`), which has the area. It names the
+  DR and BDR in place of the neighbour's role, so the role is worked out from
+  them; on the lab's Nexus 9000v it matched the short form's own role column
+  for every neighbour.
 - OSPFv3 needs `feature ospfv3`. Without it the command is unknown and pyNSV
   reports OSPFv3 as not supported on that device.
 - OSPFv3 carries IPv6 only. NX-OS 9.3 has no IPv4 address family under
@@ -86,7 +95,11 @@ that carry only EVPN or VPNv4 routes.
   name, so `remote_port_id` can't be matched against interface names there.
 - Classic Junos lists its internal `.local.` interface and its units along with
   the real ports.
-- No OSPF role: `show ospf neighbor` doesn't give one.
+- OSPF and OSPFv3 are read from `show ospf neighbor detail` and `show ospf3
+  neighbor detail`. Junos has no role column in any form of the command, so the
+  role is worked out from the DR and BDR the detail form names. This was read
+  from Junos OS Evolved output only, on a segment with a DR; a point-to-point
+  link was not captured on Junos.
 - A BGP address family configured on one end only was not captured on Junos, so
   it is not known whether such a family reads as no count or as 0. A neighbour
   shut down in the config was captured on Junos OS Evolved only.

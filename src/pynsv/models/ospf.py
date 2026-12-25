@@ -20,6 +20,8 @@ class OspfNeighbor(Record):
 
 class OspfNeighbors(FeatureModel):
     feature: ClassVar[str] = "ospf"
+    # 2: the area on IOS-XE, NX-OS and Junos, and the role on Junos
+    schema_version: ClassVar[int] = 2
 
     neighbors: dict[str, OspfNeighbor] = {}    # keyed "vrf|neighbor_id|interface"
 
@@ -41,7 +43,8 @@ class Ospfv3Neighbors(FeatureModel):
     """OSPFv3 neighbours, in the IPv6 and the IPv4 address family."""
 
     feature: ClassVar[str] = "ospfv3"
-    schema_version: ClassVar[int] = 2    # 2: address_family added, and part of the key
+    # 2: address_family added, and part of the key; the area on IOS-XE, NX-OS and Junos
+    schema_version: ClassVar[int] = 2
 
     # keyed "vrf|address_family|neighbor_id|interface"
     neighbors: dict[str, Ospfv3Neighbor] = {}

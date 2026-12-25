@@ -1,0 +1,54 @@
+{
+  "neighbors": {
+    "default|ipv4|10.255.0.1|Ethernet0/1": {
+      "vrf": "default",
+      "address_family": "ipv4",
+      "neighbor_id": "10.255.0.1",
+      "interface": "Ethernet0/1",
+      "state": "full",
+      "role": "drother",
+      "area": "0.0.0.7",
+      "address": "fe80::a8c1:abff:fec2:d8b8"
+    },
+    "default|ipv4|10.255.0.4|Ethernet0/1": {
+      "vrf": "default",
+      "address_family": "ipv4",
+      "neighbor_id": "10.255.0.4",
+      "interface": "Ethernet0/1",
+      "state": "full",
+      "role": "dr",
+      "area": "0.0.0.7",
+      "address": "fe80::a8c1:abff:fea4:7ac5"
+    },
+    "default|ipv6|10.255.0.1|Ethernet0/1": {
+      "vrf": "default",
+      "address_family": "ipv6",
+      "neighbor_id": "10.255.0.1",
+      "interface": "Ethernet0/1",
+      "state": "2way",
+      "role": "drother",
+      "area": "0.0.0.0",
+      "address": "fe80::a8c1:abff:fec2:d8b8"
+    },
+    "default|ipv6|10.255.0.3|Ethernet0/1": {
+      "vrf": "default",
+      "address_family": "ipv6",
+      "neighbor_id": "10.255.0.3",
+      "interface": "Ethernet0/1",
+      "state": "full",
+      "role": "bdr",
+      "area": "0.0.0.0",
+      "address": "fe80::e6b:ff:fe00:1b08"
+    },
+    "default|ipv6|10.255.0.4|Ethernet0/1": {
+      "vrf": "default",
+      "address_family": "ipv6",
+      "neighbor_id": "10.255.0.4",
+      "interface": "Ethernet0/1",
+      "state": "full",
+      "role": "dr",
+      "area": "0.0.0.0",
+      "address": "fe80::a8c1:abff:fea4:7ac5"
+    }
+  }
+}

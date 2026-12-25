@@ -1,0 +1,12 @@
+          OSPFv3 1 address-family ipv4 (router-id 10.255.0.4)
+
+Neighbor ID     Pri   State           Dead Time   Interface ID    Interface
+10.255.0.1        1   FULL/DROTHER    00:00:38    1               GigabitEthernet0/1
+10.255.0.2        1   FULL/BDR        00:00:36    2               GigabitEthernet0/1
+
+          OSPFv3 1 address-family ipv6 (router-id 10.255.0.4)
+
+Neighbor ID     Pri   State           Dead Time   Interface ID    Interface
+10.255.0.1        1   FULL/DROTHER    00:00:38    1               GigabitEthernet0/1
+10.255.0.2        1   FULL/DROTHER    00:00:37    2               GigabitEthernet0/1
+10.255.0.3        1   FULL/BDR        00:00:36    5               GigabitEthernet0/1

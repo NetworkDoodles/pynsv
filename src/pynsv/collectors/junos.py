@@ -30,6 +30,8 @@ from ._util import (
     attached_default,
     bgp_state,
     blank_to_none,
+    dotted_area,
+    elected_role,
     load_json,
     normalize_mac,
     ospf_state,
@@ -185,9 +187,12 @@ def bgp(output: str) -> BgpNeighbors:
     return BgpNeighbors(neighbors=out)
 
 
-@collector(P, "ospf", "show ospf neighbor instance all | display json")
+# Neither form has a role column. The detail form has the area and names the segment's
+# DR and BDR; the short one is kept for a device or a recording without it.
+@collector(P, "ospf", "show ospf neighbor detail instance all | display json",
+           fallback="show ospf neighbor instance all | display json")
 def ospf(output: str) -> OspfNeighbors:
-    data = load_json(output, "show ospf neighbor instance all")
+    data = load_json(output, "show ospf neighbor detail instance all")
     out: dict[str, OspfNeighbor] = {}
     # "instance all" wraps the neighbours in one group per instance; the plain form doesn't.
     infos = (children(data, "ospf-neighbor-information-all")
@@ -200,12 +205,17 @@ def ospf(output: str) -> OspfNeighbors:
             for row in children(group, "ospf-neighbor"):
                 neighbor_id = val(row, "neighbor-id") or ""
                 interface = val(row, "interface-name") or ""
+                address = val(row, "neighbor-address") or ""
                 out[f"{vrf}|{neighbor_id}|{interface}"] = OspfNeighbor(
                     vrf=vrf,
                     neighbor_id=neighbor_id,
-                    address=val(row, "neighbor-address") or "",
+                    address=address,
                     interface=interface,
                     state=ospf_state(val(row, "ospf-neighbor-state") or ""),  # type: ignore[arg-type]
+                    # The DR and BDR are interface addresses here.
+                    role=elected_role(address, val(row, "dr-address"),  # type: ignore[arg-type]
+                                      val(row, "bdr-address")),
+                    area=dotted_area(val(row, "ospf-area")),
                 )
     return OspfNeighbors(neighbors=out)
 
@@ -213,9 +223,10 @@ def ospf(output: str) -> OspfNeighbors:
 _REALMS = {"ipv6-unicast": "ipv6", "ipv4-unicast": "ipv4"}
 
 
-@collector(P, "ospfv3", "show ospf3 neighbor instance all | display json")
+@collector(P, "ospfv3", "show ospf3 neighbor detail instance all | display json",
+           fallback="show ospf3 neighbor instance all | display json")
 def ospfv3(output: str) -> Ospfv3Neighbors:
-    data = load_json(output, "show ospf3 neighbor instance all")
+    data = load_json(output, "show ospf3 neighbor detail instance all")
     out: dict[str, Ospfv3Neighbor] = {}
     infos = (children(data, "ospf3-neighbor-information-all")
              or children(data, "ospf3-neighbor-information"))
@@ -240,6 +251,10 @@ def ospfv3(output: str) -> Ospfv3Neighbors:
                         neighbor_id=neighbor_id,
                         interface=interface,
                         state=ospf_state(val(row, "ospf-neighbor-state") or ""),  # type: ignore[arg-type]
+                        # The DR and BDR are router IDs here.
+                        role=elected_role(neighbor_id, val(row, "dr-id"),  # type: ignore[arg-type]
+                                          val(row, "bdr-id")),
+                        area=dotted_area(val(row, "ospf-area")),
                         address=val(row, "neighbor-address"),
                     )
     return Ospfv3Neighbors(neighbors=out)

@@ -27,6 +27,7 @@ from ._util import (
     canonical_interface,
     cidr,
     dotted_area,
+    elected_role,
     load_json,
     load_json_documents,
     normalize_mac,
@@ -149,12 +150,8 @@ def ospfv3(output: str) -> Ospfv3Neighbors:
                 neighbor_id = row["routerId"]
                 interface = canonical_interface(row["interfaceName"], P)
                 # No role column: the neighbour is the DR or BDR if the segment says so.
-                if neighbor_id == row.get("designatedRouter"):
-                    role = "dr"
-                elif neighbor_id == row.get("backupDesignatedRouter"):
-                    role = "bdr"
-                else:
-                    role = "drother" if blank_to_none(row.get("designatedRouter")) else None
+                role = elected_role(neighbor_id, row.get("designatedRouter"),
+                                    row.get("backupDesignatedRouter"))
                 out[f"{vrf}|{family}|{neighbor_id}|{interface}"] = Ospfv3Neighbor(
                     vrf=vrf,
                     address_family=family,  # type: ignore[arg-type]

@@ -150,6 +150,21 @@ def ospf_role(text: str | None) -> str | None:
     return word if word in ("dr", "bdr", "drother") else None
 
 
+def elected_role(who: str | None, dr: Any, bdr: Any) -> str | None:
+    """A neighbour's role from the DR and BDR of its segment, for output with no role column.
+
+    ``who`` is the neighbour the way the DR and BDR are named: its interface address
+    in OSPFv2, its router ID in OSPFv3. No DR means a point-to-point link, or an
+    election that hasn't finished: no role.
+    """
+    dr, bdr = blank_to_none(dr), blank_to_none(bdr)
+    if not who or dr in (None, "0.0.0.0"):
+        return None
+    if who == dr:
+        return "dr"
+    return "bdr" if who == bdr else "drother"
+
+
 def dotted_area(value: Any) -> str | None:
     """OSPF area as dotted quad: 0 -> 0.0.0.0, '0.0.0.10' unchanged."""
     text = blank_to_none(value)

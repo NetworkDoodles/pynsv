@@ -36,6 +36,7 @@ from ._util import (
     canonical_interface,
     canonical_ip,
     cidr,
+    dotted_area,
     normalize_mac,
     ospf_role,
     ospf_state,
@@ -229,11 +230,36 @@ def _vrf_interfaces(output: str) -> dict[str, str]:
     return found
 
 
-@collector(P, "ospf", "show ip ospf neighbor", context="show vrf")
-def ospf(output: str, vrf_table: str = "") -> OspfNeighbors:
-    """The neighbour table covers every process but not its VRF; the interface gives it."""
+# The detail form of both neighbour commands: " Neighbor 10.255.0.1, interface address
+# 10.1.0.1" (no address in the IPv6 family), then "In the area 0 via interface Ethernet0/1".
+_OSPF_DETAIL_NEIGHBOR = re.compile(r"^\s*Neighbor (\d+\.\d+\.\d+\.\d+)(?:,|\s*$)")
+_OSPF_DETAIL_AREA = re.compile(r"^\s+In the area (\S+) via interface (\S+)")
+_OSPF_DETAIL_LINK_LOCAL = re.compile(r"^\s+Neighbor: interface-id \d+, link-local address (\S+)")
+
+
+def _ospf_areas(detail: str) -> dict[tuple[str, str], str | None]:
+    """(Neighbour ID, interface) -> area, from ``show ip ospf neighbor detail``."""
+    found: dict[tuple[str, str], str | None] = {}
+    neighbor = None
+    for line in detail.splitlines():
+        if m := _OSPF_DETAIL_NEIGHBOR.match(line):
+            neighbor = m.group(1)
+        elif neighbor and (m := _OSPF_DETAIL_AREA.match(line)):
+            found[(neighbor, canonical_interface(m.group(2), P))] = dotted_area(m.group(1))
+    return found
+
+
+# The detail output is asked for first: the VRF table is read from its heading to the end.
+@collector(P, "ospf", "show ip ospf neighbor",
+           context=("show ip ospf neighbor detail", "show vrf"))
+def ospf(output: str, context: str = "") -> OspfNeighbors:
+    """The table covers every process, but has neither its VRF nor the area.
+
+    The interface gives the VRF, and the detail form of the command gives the area.
+    """
     out: dict[str, OspfNeighbor] = {}
-    vrfs = _vrf_interfaces(vrf_table)
+    areas = _ospf_areas(context)
+    vrfs = _vrf_interfaces(context)
     for row in _table("show ip ospf neighbor", output):
         state, _, role = row["state"].partition("/")
         interface = canonical_interface(row["interface"], P)
@@ -245,6 +271,7 @@ def ospf(output: str, vrf_table: str = "") -> OspfNeighbors:
             interface=interface,
             state=ospf_state(state),  # type: ignore[arg-type]
             role=ospf_role(role),  # type: ignore[arg-type]
+            area=areas.get((row["neighbor_id"], interface)),
         )
     return OspfNeighbors(neighbors=out)
 
@@ -256,21 +283,46 @@ _V3_HEADER = re.compile(r"^\s*OSPFv3 (?:\d+ address-family (\S+)(?: vrf (\S+))?|
 _V3_ROW = re.compile(r"^(\d+\.\d+\.\d+\.\d+)\s+\d+\s+(\S+?)(?:/\s*(\S+))?\s+\S+\s+\d+\s+(\S+)\s*$")
 
 
+def _ospfv3_details(detail: str) -> dict[tuple[str, str, str, str], tuple[str | None, str | None]]:
+    """(VRF, family, neighbour ID, interface) -> (area, link-local address)."""
+    found: dict[tuple[str, str, str, str], tuple[str | None, str | None]] = {}
+    family, vrf = "ipv6", "default"
+    neighbor = key = None
+    for line in detail.splitlines():
+        if m := _V3_HEADER.match(line):
+            family, vrf = m.group(1) or "ipv6", m.group(2) or "default"
+            neighbor = key = None
+        elif m := _OSPF_DETAIL_NEIGHBOR.match(line):
+            neighbor, key = m.group(1), None
+        elif neighbor and (m := _OSPF_DETAIL_AREA.match(line)):
+            key = (vrf, family, neighbor, canonical_interface(m.group(2), P))
+            found[key] = (dotted_area(m.group(1)), None)
+        elif key and (m := _OSPF_DETAIL_LINK_LOCAL.match(line)):
+            found[key] = (found[key][0], canonical_ip(m.group(1)))
+    return found
+
+
 # Without "vrf *" only the default VRF is listed. The two older forms are for images
 # with no VRFs and for images from before OSPFv3 had address families.
 @collector(P, "ospfv3", "show ospfv3 vrf * neighbor",
-           fallback=("show ospfv3 neighbor", "show ipv6 ospf neighbor"))
-def ospfv3(output: str) -> Ospfv3Neighbors:
-    """A section per address family and VRF. The table has no neighbour address."""
+           fallback=("show ospfv3 neighbor", "show ipv6 ospf neighbor"),
+           context="show ospfv3 vrf * neighbor detail")
+def ospfv3(output: str, detail: str = "") -> Ospfv3Neighbors:
+    """A section per address family and VRF.
+
+    The table has neither the area nor the neighbour's address. The detail form has both.
+    """
     out: dict[str, Ospfv3Neighbor] = {}
     if _nothing_to_read("show ospfv3 neighbor", output):
         return Ospfv3Neighbors(neighbors=out)
+    details = _ospfv3_details(detail)
     family, vrf = "ipv6", "default"
     for line in output.splitlines():
         if m := _V3_HEADER.match(line):
             family, vrf = m.group(1) or "ipv6", m.group(2) or "default"
         elif family in ("ipv4", "ipv6") and (m := _V3_ROW.match(line)):
             interface = canonical_interface(m.group(4), P)
+            area, address = details.get((vrf, family, m.group(1), interface), (None, None))
             out[f"{vrf}|{family}|{m.group(1)}|{interface}"] = Ospfv3Neighbor(
                 vrf=vrf,
                 address_family=family,  # type: ignore[arg-type]
@@ -278,6 +330,8 @@ def ospfv3(output: str) -> Ospfv3Neighbors:
                 interface=interface,
                 state=ospf_state(m.group(2)),  # type: ignore[arg-type]
                 role=ospf_role(m.group(3)),  # type: ignore[arg-type]
+                area=area,
+                address=address,
             )
     return Ospfv3Neighbors(neighbors=out)
 

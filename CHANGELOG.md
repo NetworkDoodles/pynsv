@@ -4,9 +4,9 @@ What changed in each release.
 
 ## Unreleased
 
-Two models changed shape, so take a new baseline after upgrading. A diff
-against a snapshot saved by 0.1.0 names the model that changed, in one line per
-device, instead of listing every neighbour.
+Three models changed, so take a new baseline after upgrading. A diff against a
+snapshot saved by 0.1.0 names the model that changed, in one line per device,
+instead of listing every neighbour.
 
 ### Changed
 
@@ -26,6 +26,13 @@ device, instead of listing every neighbour.
   and every move used to be listed. `pynsv diff` now lists a session that went
   down or came up, and `--include-volatile` lists the moves between the down
   states as well.
+- **OSPF neighbours have their area on every platform.** Only EOS filled in
+  `area` before. IOS-XE now sends `show ip ospf neighbor detail` and `show
+  ospfv3 vrf * neighbor detail` as well, and NX-OS and Junos are read from the
+  detail form of their neighbour commands. Junos neighbours gain a `role`,
+  worked out from the segment's DR and BDR, and IOS-XE OSPFv3 neighbours gain
+  their link-local `address`. The `ospf` model is at version 2 for it. A device
+  or a recording without the detail form still reads, without those fields.
 - **`ospfv3` keys now carry the address family.** OSPFv3 runs once per address
   family, so a router that carries IPv4 and IPv6 is a neighbour twice on the
   same interface. Each neighbour has an `address_family` (`ipv4` or `ipv6`) and

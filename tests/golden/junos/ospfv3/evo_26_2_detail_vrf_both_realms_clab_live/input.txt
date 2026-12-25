@@ -1,0 +1,339 @@
+{
+    "ospf3-neighbor-information-all" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/junos/26.2R0/junos-routing"},
+        "ospf3-instance-neighbor" : [
+        {
+            "ospf-instance-name" : [
+            {
+                "data" : "master"
+            }
+            ],
+            "ospf3-realm-neighbor" : [
+            {
+                "ospf3-realm-name" : [
+                {
+                    "data" : "ipv6-unicast"
+                }
+                ],
+                "ospf3-neighbor" : [
+                {
+                    "interface-name" : [
+                    {
+                        "data" : "et-0/0/0.0"
+                    }
+                    ],
+                    "ospf-neighbor-state" : [
+                    {
+                        "data" : "Full"
+                    }
+                    ],
+                    "neighbor-id" : [
+                    {
+                        "data" : "10.255.1.2"
+                    }
+                    ],
+                    "neighbor-priority" : [
+                    {
+                        "data" : "1"
+                    }
+                    ],
+                    "activity-timer" : [
+                    {
+                        "data" : "38"
+                    }
+                    ],
+                    "neighbor-address" : [
+                    {
+                        "data" : "fe80::a8c1:abff:fe66:e987"
+                    }
+                    ],
+                    "ospf-area" : [
+                    {
+                        "data" : "0.0.0.0"
+                    }
+                    ],
+                    "options" : [
+                    {
+                        "data" : "0x13"
+                    }
+                    ],
+                    "ospf3-interface-index" : [
+                    {
+                        "data" : "1"
+                    }
+                    ],
+                    "dr-id" : [
+                    {
+                        "data" : "10.255.1.2"
+                    }
+                    ],
+                    "bdr-id" : [
+                    {
+                        "data" : "10.255.1.1"
+                    }
+                    ],
+                    "neighbor-up-time" : [
+                    {
+                        "data" : "02:28:31",
+                        "attributes" : {"junos:seconds" : "8911"}
+                    }
+                    ],
+                    "neighbor-adjacency-time" : [
+                    {
+                        "data" : "02:28:31",
+                        "attributes" : {"junos:seconds" : "8911"}
+                    }
+                    ]
+                }
+                ]
+            },
+            {
+                "ospf3-realm-name" : [
+                {
+                    "data" : "ipv4-unicast"
+                }
+                ],
+                "ospf3-neighbor" : [
+                {
+                    "interface-name" : [
+                    {
+                        "data" : "et-0/0/0.0"
+                    }
+                    ],
+                    "ospf-neighbor-state" : [
+                    {
+                        "data" : "Full"
+                    }
+                    ],
+                    "neighbor-id" : [
+                    {
+                        "data" : "10.255.1.2"
+                    }
+                    ],
+                    "neighbor-priority" : [
+                    {
+                        "data" : "1"
+                    }
+                    ],
+                    "activity-timer" : [
+                    {
+                        "data" : "36"
+                    }
+                    ],
+                    "neighbor-address" : [
+                    {
+                        "data" : "fe80::a8c1:abff:fe66:e987"
+                    }
+                    ],
+                    "ospf-area" : [
+                    {
+                        "data" : "0.0.0.0"
+                    }
+                    ],
+                    "options" : [
+                    {
+                        "data" : "0x113"
+                    }
+                    ],
+                    "ospf3-interface-index" : [
+                    {
+                        "data" : "1"
+                    }
+                    ],
+                    "dr-id" : [
+                    {
+                        "data" : "10.255.1.2"
+                    }
+                    ],
+                    "bdr-id" : [
+                    {
+                        "data" : "10.255.1.1"
+                    }
+                    ],
+                    "neighbor-up-time" : [
+                    {
+                        "data" : "02:23:13",
+                        "attributes" : {"junos:seconds" : "8593"}
+                    }
+                    ],
+                    "neighbor-adjacency-time" : [
+                    {
+                        "data" : "02:23:13",
+                        "attributes" : {"junos:seconds" : "8593"}
+                    }
+                    ]
+                }
+                ]
+            }
+            ]
+        },
+        {
+            "ospf-instance-name" : [
+            {
+                "data" : "RED"
+            }
+            ],
+            "ospf3-realm-neighbor" : [
+            {
+                "ospf3-realm-name" : [
+                {
+                    "data" : "ipv6-unicast"
+                }
+                ],
+                "ospf3-neighbor" : [
+                {
+                    "interface-name" : [
+                    {
+                        "data" : "et-0/0/1.0"
+                    }
+                    ],
+                    "ospf-neighbor-state" : [
+                    {
+                        "data" : "Full"
+                    }
+                    ],
+                    "neighbor-id" : [
+                    {
+                        "data" : "10.2.21.2"
+                    }
+                    ],
+                    "neighbor-priority" : [
+                    {
+                        "data" : "1"
+                    }
+                    ],
+                    "activity-timer" : [
+                    {
+                        "data" : "30"
+                    }
+                    ],
+                    "neighbor-address" : [
+                    {
+                        "data" : "fe80::a8c1:abff:feaf:ec92"
+                    }
+                    ],
+                    "ospf-area" : [
+                    {
+                        "data" : "0.0.0.0"
+                    }
+                    ],
+                    "options" : [
+                    {
+                        "data" : "0x13"
+                    }
+                    ],
+                    "ospf3-interface-index" : [
+                    {
+                        "data" : "2"
+                    }
+                    ],
+                    "dr-id" : [
+                    {
+                        "data" : "10.2.21.2"
+                    }
+                    ],
+                    "bdr-id" : [
+                    {
+                        "data" : "10.2.21.1"
+                    }
+                    ],
+                    "neighbor-up-time" : [
+                    {
+                        "data" : "02:28:28",
+                        "attributes" : {"junos:seconds" : "8908"}
+                    }
+                    ],
+                    "neighbor-adjacency-time" : [
+                    {
+                        "data" : "02:28:28",
+                        "attributes" : {"junos:seconds" : "8908"}
+                    }
+                    ]
+                }
+                ]
+            },
+            {
+                "ospf3-realm-name" : [
+                {
+                    "data" : "ipv4-unicast"
+                }
+                ],
+                "ospf3-neighbor" : [
+                {
+                    "interface-name" : [
+                    {
+                        "data" : "et-0/0/1.0"
+                    }
+                    ],
+                    "ospf-neighbor-state" : [
+                    {
+                        "data" : "Full"
+                    }
+                    ],
+                    "neighbor-id" : [
+                    {
+                        "data" : "10.2.21.2"
+                    }
+                    ],
+                    "neighbor-priority" : [
+                    {
+                        "data" : "1"
+                    }
+                    ],
+                    "activity-timer" : [
+                    {
+                        "data" : "37"
+                    }
+                    ],
+                    "neighbor-address" : [
+                    {
+                        "data" : "fe80::a8c1:abff:feaf:ec92"
+                    }
+                    ],
+                    "ospf-area" : [
+                    {
+                        "data" : "0.0.0.0"
+                    }
+                    ],
+                    "options" : [
+                    {
+                        "data" : "0x113"
+                    }
+                    ],
+                    "ospf3-interface-index" : [
+                    {
+                        "data" : "2"
+                    }
+                    ],
+                    "dr-id" : [
+                    {
+                        "data" : "10.2.21.2"
+                    }
+                    ],
+                    "bdr-id" : [
+                    {
+                        "data" : "10.2.21.1"
+                    }
+                    ],
+                    "neighbor-up-time" : [
+                    {
+                        "data" : "02:28:32",
+                        "attributes" : {"junos:seconds" : "8912"}
+                    }
+                    ],
+                    "neighbor-adjacency-time" : [
+                    {
+                        "data" : "02:28:32",
+                        "attributes" : {"junos:seconds" : "8912"}
+                    }
+                    ]
+                }
+                ]
+            }
+            ]
+        }
+        ]
+    }
+    ]
+}
