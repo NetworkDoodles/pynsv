@@ -42,7 +42,7 @@ command, and it never enters config mode.
 pip install pynsv              # models, snapshots, diffs, the pytest plugin, replay
 pip install "pynsv[ssh]"       # adds SSH, for talking to real devices
 pip install "pynsv[genie]"     # adds Genie's parser library for other show commands
-pip install "pynsv[mcp]"       # adds the MCP server, pynsv-mcp
+pip install "pynsv[mcp]"       # adds the MCP server, pynsv-mcp (from 0.2.0)
 ```
 
 Python 3.11 or newer.
@@ -171,7 +171,8 @@ It is built around the check before and after a change: `pynsv_take_snapshot`
 before, `pynsv_check_baseline` after. Like the rest of pyNSV it only sends
 `show` commands. The testbed and the snapshot directory come from the server's
 own configuration, never from the client, and the testbed can be a pyATS file.
-See [docs/mcp.md](docs/mcp.md).
+See [docs/mcp.md](docs/mcp.md). The server is new in 0.2.0, and that page has
+the install line to use until 0.2.0 is on PyPI.
 
 ## What it doesn't do yet
 

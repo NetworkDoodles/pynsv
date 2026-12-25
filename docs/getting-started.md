@@ -6,7 +6,7 @@
 pip install pynsv              # models, snapshots, diffs, the pytest plugin, replay
 pip install "pynsv[ssh]"       # adds SSH, for talking to real devices
 pip install "pynsv[genie]"     # adds Genie's parser library for other show commands
-pip install "pynsv[mcp]"       # adds the MCP server, pynsv-mcp
+pip install "pynsv[mcp]"       # adds the MCP server, pynsv-mcp (from 0.2.0)
 ```
 
 Python 3.11 or newer.
