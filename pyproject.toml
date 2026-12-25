@@ -38,6 +38,9 @@ dependencies = [
 ssh = ["scrapli>=2026.10"]
 # Genie's open parser library, plus two packages its modules import but don't declare.
 genie = ["genie.libs.parser>=26.11", "packaging", "netaddr"]
+# The MCP server (pynsv-mcp), on the official SDK. 2.3 is the oldest release the
+# tests have run on. 1.x has a different server class.
+mcp = ["mcp>=2.3,<3"]
 
 [project.urls]
 Documentation = "https://pynsv.readthedocs.io"
@@ -47,6 +50,7 @@ Changelog = "https://gitlab.com/networkdoodles/pynsv/-/blob/main/CHANGELOG.md"
 
 [project.scripts]
 pynsv = "pynsv.cli:main"
+pynsv-mcp = "pynsv.mcp:main"
 
 [project.entry-points.pytest11]
 pynsv = "pynsv.pytest_plugin"

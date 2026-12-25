@@ -1,0 +1,286 @@
+"""The MCP server: pyNSV's operations as tools and its model schemas as resources.
+
+Built on the official MCP Python SDK. The tools are thin: each one takes its
+arguments, calls ``Service`` and returns the answer it gets, as an object and
+as text. What a caller did wrong comes back in that answer (``status: refused``)
+with a hint, so the next call can be the right one. Only a broken call or a bug
+is an MCP error.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import sys
+from collections.abc import Callable
+from typing import Annotated, Any, TypeVar
+
+from mcp.server import MCPServer
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from pydantic import Field
+
+from .. import __version__
+from ..collectors import PLATFORMS
+from ..models import FEATURES, MODELS
+from ..transport import TransportFactory
+from .config import Settings
+from .redact import RedactingFormatter, Redactor
+from .service import DEFAULT_LIMIT, MAX_LIMIT, Service
+
+INSTRUCTIONS = """\
+pyNSV reads the operational state of network devices (Cisco IOS-XE, Cisco NX-OS, \
+Arista EOS, Juniper Junos) and returns it in one form whatever the vendor. It only \
+sends show commands and cannot change a device.
+
+It reads six features: interfaces, bgp, ospf, ospfv3, routes, lldp.
+
+- To look at the network now: pynsv_list_devices, then pynsv_get_state.
+- To check a change: pynsv_take_snapshot before it, pynsv_check_baseline after it.
+- To compare two saved snapshots: pynsv_diff_snapshots.
+- To read output somebody pasted: pynsv_parse_output.
+
+Every result has a "status": ok, partial, failed or refused. "refused" means the \
+request was not acceptable, and "error" says what to change. A device or feature \
+that could not be read is listed with the reason. Report it as not read, never as \
+having no neighbours, routes or interfaces.
+"""
+
+_F = TypeVar("_F", bound=Callable[..., Any])
+
+# What a tool does to the world, for clients that decide what needs approval.
+_LOCAL = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=False)
+_READS_DEVICES = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=True)
+_SAVES_A_FILE = ToolAnnotations(read_only_hint=False, destructive_hint=False,
+                                idempotent_hint=False, open_world_hint=True)
+
+
+def _listed(values: tuple[str, ...]) -> dict[str, Any]:
+    """Advertise the allowed values without making the SDK reject the others.
+
+    A wrong value then reaches the tool, which answers with the list of right ones.
+    """
+    return {"enum": list(values)}
+
+
+# What every tool returns: any JSON object, as structured content and as text.
+Answer = Annotated[CallToolResult, dict[str, Any]]
+
+Devices = Annotated[list[str] | str | None, Field(
+    description="Device names, as pynsv_list_devices gives them. Leave out for every device.")]
+Feature = Annotated[str, Field(
+    description="What to read.", json_schema_extra=_listed(FEATURES))]
+Features = Annotated[list[str] | str | None, Field(
+    description="Any of: " + ", ".join(FEATURES) + ". Leave out for all of them.")]
+Platform = Annotated[str, Field(
+    description="The device's operating system.", json_schema_extra=_listed(PLATFORMS))]
+Limit = Annotated[int, Field(
+    description=f"The most rows to return, 0 to {MAX_LIMIT}. 0 returns the summary only.",
+    json_schema_extra={"minimum": 0, "maximum": MAX_LIMIT})]
+Offset = Annotated[int, Field(
+    description="Rows to skip. For the next page, pass next_offset from the last answer.",
+    json_schema_extra={"minimum": 0})]
+Volatile = Annotated[bool, Field(
+    description="Also compare counters that move on a healthy network, such as interface "
+                "error counts. Leave false for a change check.")]
+
+
+def _about(fn: Callable[..., Any]) -> str:
+    """A tool's docstring as its description: paragraphs kept, the line wrapping undone."""
+    return "\n\n".join(" ".join(part.split()) for part in (fn.__doc__ or "").split("\n\n"))
+
+
+def _answer(answer: dict[str, Any]) -> CallToolResult:
+    """An answer for both kinds of client: the object itself, and the same thing as text.
+
+    The text is written here, compactly, so its size doesn't depend on how a given
+    SDK release chooses to print JSON.
+    """
+    text = json.dumps(answer, separators=(",", ":"), ensure_ascii=False)
+    return CallToolResult(content=[TextContent(type="text", text=text)],
+                          structured_content=answer)
+
+
+def configure_logging(level: str, redactor: Redactor) -> None:
+    """Log to standard error, with login values removed. Standard output is the protocol."""
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(RedactingFormatter(
+        redactor, "%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    root = logging.getLogger()
+    root.handlers[:] = [handler]
+    root.setLevel(level)
+
+
+def build_server(settings: Settings, factory: TransportFactory | None = None,
+                 redactor: Redactor | None = None) -> MCPServer:
+    """The server for these settings. ``factory`` replaces how devices are reached, for tests."""
+    service = Service(settings, factory, redactor)
+    mcp = MCPServer(
+        "pynsv",
+        title="pyNSV network state",
+        instructions=INSTRUCTIONS,
+        website_url="https://pynsv.readthedocs.io/",
+        version=__version__,
+        # Only what main() didn't already set up: the SDK leaves a configured root logger alone.
+        log_level=settings.log_level,  # type: ignore[arg-type]
+    )
+
+    def tool(name: str, title: str, annotations: ToolAnnotations) -> Callable[[_F], _F]:
+        def register(fn: _F) -> _F:
+            return mcp.tool(name=name, title=title, description=_about(fn),
+                            annotations=annotations)(fn)
+        return register
+
+    @tool("pynsv_list_devices", "List devices", _LOCAL)
+    def list_devices(
+        platform: Annotated[str | None, Field(
+            description="Only devices running this operating system.",
+            json_schema_extra=_listed(PLATFORMS))] = None,
+        limit: Limit = 100,
+        offset: Offset = 0,
+    ) -> Answer:
+        """List the network devices this server can read: name, platform (iosxe, nxos, eos or
+        junos), management address and port, and whether a login is available for each.
+        Start here: the other tools take these device names."""
+        return _answer(service.list_devices(platform, limit, offset))
+
+    @tool("pynsv_list_features", "Describe features", _LOCAL)
+    def list_features(
+        feature: Annotated[str | None, Field(
+            description="Describe only this feature.",
+            json_schema_extra=_listed(FEATURES))] = None,
+        platform: Annotated[str | None, Field(
+            description="Show the commands for this operating system only.",
+            json_schema_extra=_listed(PLATFORMS))] = None,
+    ) -> Answer:
+        """Describe what can be read: each feature, the fields of its records, the filters
+        pynsv_get_state takes for it, and the show commands sent on each platform (the main
+        command first). Touches no device."""
+        return _answer(service.list_features(feature, platform))
+
+    @tool("pynsv_get_state", "Read network state", _READS_DEVICES)
+    def get_state(
+        feature: Feature,
+        devices: Devices = None,
+        snapshot: Annotated[str | None, Field(
+            description="Read from this saved snapshot instead of from the devices.")] = None,
+        vrf: Annotated[str | None, Field(
+            description="Only this VRF, for example default. For bgp, ospf, ospfv3 and "
+                        "routes.")] = None,
+        prefix: Annotated[str | None, Field(
+            description="Routes only. With a mask (10.1.0.0/16): that prefix and every route "
+                        "inside it. A bare address (10.1.2.3): the route each device would "
+                        "use to reach it.")] = None,
+        protocol: Annotated[str | None, Field(
+            description="Routes only: how the route was learned, for example bgp, ospf, "
+                        "static or connected.")] = None,
+        neighbor: Annotated[str | None, Field(
+            description="Only this neighbour. For bgp, ospf and ospfv3: an address or router "
+                        "ID. For lldp: a system name, chassis ID or management "
+                        "address.")] = None,
+        interface: Annotated[str | None, Field(
+            description="Only this interface, for example Ethernet1 or Gi0/1. For routes, "
+                        "those whose next hop leaves by it.")] = None,
+        state: Annotated[str | None, Field(
+            description="Only records in this state. interfaces: up, down or admin_down. "
+                        "bgp: established, idle, active and so on. ospf and ospfv3: full, "
+                        "2way, init and so on.")] = None,
+        limit: Limit = DEFAULT_LIMIT,
+        offset: Offset = 0,
+    ) -> Answer:
+        """Read one feature from the devices and return it in the same form for every vendor.
+        Reads live with show commands, unless snapshot names a saved one.
+
+        Returns, per device, how many records there are and a breakdown (BGP sessions by
+        state, routes by protocol), then one page of records. Filter before raising limit:
+        a routing table can hold thousands of routes. A device that could not be read is
+        listed under devices with a status other than ok and has nothing in records."""
+        return _answer(service.get_state(feature, devices, snapshot, vrf, prefix, protocol,
+                                         neighbor, interface, state, limit, offset))
+
+    @tool("pynsv_take_snapshot", "Save a snapshot", _SAVES_A_FILE)
+    def take_snapshot(
+        name: Annotated[str, Field(
+            description="A name for the snapshot: up to 64 letters, digits, dots, dashes and "
+                        "underscores, for example before-change-1234. Must not exist yet.")],
+        devices: Devices = None,
+        features: Features = None,
+    ) -> Answer:
+        """Read the state of the devices and save it under a name, to compare against later.
+        Take one before a change. Devices are only sent show commands. The snapshot is the
+        one thing written, and an existing snapshot is never replaced.
+
+        Returns, per device, how many records were read for each feature and what could not
+        be read."""
+        return _answer(service.take_snapshot(name, devices, features))
+
+    @tool("pynsv_list_snapshots", "List snapshots", _LOCAL)
+    def list_snapshots(limit: Limit = 100, offset: Offset = 0) -> Answer:
+        """List the saved snapshots, newest first: the name, when it was taken, how many
+        devices it holds, which features, and how many reads failed."""
+        return _answer(service.list_snapshots(limit, offset))
+
+    @tool("pynsv_diff_snapshots", "Compare two snapshots", _LOCAL)
+    def diff_snapshots(
+        before: Annotated[str, Field(description="The earlier snapshot's name.")],
+        after: Annotated[str, Field(description="The later snapshot's name.")],
+        devices: Devices = None,
+        features: Features = None,
+        include_volatile: Volatile = False,
+        limit: Limit = DEFAULT_LIMIT,
+        offset: Offset = 0,
+    ) -> Answer:
+        """Compare two saved snapshots: what was added, removed or changed, per device and
+        feature, with the value before and after. Touches no device.
+
+        verdict is unchanged only if everything was compared and nothing differs. Anything
+        read on one side only is listed under not_compared and is never shown as a change."""
+        return _answer(service.diff_snapshots(before, after, devices, features,
+                                              include_volatile, limit, offset))
+
+    @tool("pynsv_check_baseline", "Check against a baseline", _READS_DEVICES)
+    def check_baseline(
+        baseline: Annotated[str, Field(
+            description="The snapshot to compare against, as pynsv_list_snapshots names it.")],
+        devices: Devices = None,
+        features: Features = None,
+        include_volatile: Volatile = False,
+        limit: Limit = DEFAULT_LIMIT,
+    ) -> Answer:
+        """Read the devices now and compare them with a saved snapshot, in one call. This is
+        the check to run after a change. It reads the devices and features the baseline holds
+        unless narrowed, and saves nothing.
+
+        verdict is unchanged (everything compared, nothing differs), changed (see changes),
+        or incomplete (nothing differs in what was read, but something could not be read:
+        see not_compared)."""
+        return _answer(service.check_baseline(baseline, devices, features, include_volatile, limit))
+
+    @tool("pynsv_parse_output", "Parse pasted output", _LOCAL)
+    def parse_output(
+        platform: Platform,
+        feature: Feature,
+        output: Annotated[str, Field(
+            description="What the device printed, as it printed it.")],
+        context: Annotated[str | None, Field(
+            description="For the features that need more commands: their outputs, one after "
+                        "another. The answer names the commands, in that order, under "
+                        "expects.context_commands.")] = None,
+        limit: Limit = DEFAULT_LIMIT,
+        offset: Offset = 0,
+    ) -> Answer:
+        """Turn show command output that somebody pasted into the same records
+        pynsv_get_state returns. Works offline: no device and no testbed. The output must be
+        from the main command for that platform and feature, which pynsv_list_features gives
+        and the answer repeats under expects."""
+        return _answer(service.parse_output(platform, feature, output, context, limit, offset))
+
+    def add_schema(feature: str) -> None:
+        @mcp.resource(f"pynsv://schema/{feature}", name=f"{feature}-schema",
+                      title=f"JSON Schema of {feature}",
+                      description=f"The model pyNSV returns for {feature}, as JSON Schema.",
+                      mime_type="application/schema+json")
+        def schema() -> str:
+            return json.dumps(MODELS[feature].model_json_schema(), indent=2)
+
+    for feature in FEATURES:
+        add_schema(feature)
+    return mcp
