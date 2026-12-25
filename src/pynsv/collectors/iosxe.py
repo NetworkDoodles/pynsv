@@ -25,7 +25,7 @@ from ..models import (
     Route,
     Routes,
 )
-from . import ParseError, collector
+from . import Each, ParseError, collector
 from ._util import (
     attached_default,
     bgp_state,
@@ -288,8 +288,11 @@ def _v6_protocol(code: str) -> str:
 def _ipv6_routes(output: str) -> dict[str, Route]:
     """``show ipv6 route``: a line for the prefix, then one line per next hop."""
     out: dict[str, Route] = {}
-    if _nothing_to_read("show ipv6 route", output):
-        return out
+    # The default table's output comes first, then one table per VRF. Only the
+    # first can be a refusal or "not enabled"; a VRF with no table adds nothing.
+    first = output.split("IPv6 Routing Table", 1)[0]
+    if first.strip():
+        _nothing_to_read("show ipv6 route", first)
     vrf, current = "default", None
     for line in output.splitlines():
         if m := _V6_TABLE.match(line):
@@ -316,9 +319,24 @@ def _ipv6_routes(output: str) -> dict[str, Route]:
     return out
 
 
-# There is no "vrf *" for IPv6, so IPv6 routes are the default VRF's only.
+_VRF_PROTOCOLS = re.compile(r"^(?:ipv4|ipv6)(?:,(?:ipv4|ipv6))*$")
+
+
+def _ipv6_vrfs(output: str) -> list[str]:
+    """The VRFs in ``show vrf`` that have an IPv6 address family."""
+    names = []
+    for line in output.splitlines():
+        words = line.split()
+        if len(words) > 1 and any(
+                _VRF_PROTOCOLS.match(w) and "ipv6" in w for w in words[1:]):
+            names.append(words[0])
+    return names
+
+
+# There is no "vrf *" for IPv6, so each VRF's IPv6 table is asked for by name.
 @collector(P, "routes", "show ip route vrf *", fallback="show ip route",
-           context="show ipv6 route")
+           context="show ipv6 route",
+           each=Each("show vrf", "show ipv6 route vrf {name}", _ipv6_vrfs))
 def routes(output: str, ipv6: str = "") -> Routes:
     out: dict[str, Route] = _ipv6_routes(ipv6)
     for row in _table("show ip route", output):

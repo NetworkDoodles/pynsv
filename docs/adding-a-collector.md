@@ -31,6 +31,19 @@ arrives as a second argument; a device that doesn't know it gets an empty
 string, so the function has to cope without it. In a golden case the second
 command's output goes in `context.txt`.
 
+A table with no "all VRFs" form needs a command per VRF. `each` names the
+command that lists them, the command to repeat, and a function that reads the
+names out of the listing:
+
+```python
+@collector("iosxe", "routes", "show ip route vrf *", fallback="show ip route",
+           context="show ipv6 route",
+           each=Each("show vrf", "show ipv6 route vrf {name}", _ipv6_vrfs))
+```
+
+Each answer is added to the end of the second argument, so in a golden case
+they go in `context.txt` after the `context` command's output.
+
 If the second command is needed to get a fact right and it is missing, raise
 `ParseError`. Don't fill the gap with a default.
 

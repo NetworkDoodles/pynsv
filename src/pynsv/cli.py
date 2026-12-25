@@ -86,6 +86,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{'':<18} or, where that isn't known: {found.fallback}")
             if found.context:
                 print(f"{'':<18} with: {found.context}")
+            if found.each:
+                print(f"{'':<18} and, for each name in '{found.each.listing}': "
+                      f"{found.each.command.format(name='<name>')}")
         return 0
     except (InventoryError, ParseError, OSError, ValueError) as exc:
         print(f"pynsv: {exc}", file=sys.stderr)

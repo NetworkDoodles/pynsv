@@ -4,13 +4,16 @@ A collector is the command to send and a function that turns the device's output
 into the feature model. Register one with ``@collector``; nothing else needs to
 know it exists.
 
-Two optional extras, for platforms whose CLI can't say it all in one command:
+Three optional extras, for platforms whose CLI can't say it all in one command:
 
 ``fallback``  a command to send when the device doesn't know the first one.
               Its output goes to the same function.
 ``context``   a second command whose output the function gets as a second
               argument: the table that says which VRF an interface or a
               neighbour belongs to, say. A device that doesn't know it gets "".
+``each``      a command to repeat per VRF (or per anything else the device
+              lists), for tables with no "all" form. Its output is added to
+              the end of the second argument.
 """
 from __future__ import annotations
 
@@ -24,6 +27,14 @@ PLATFORMS: tuple[str, ...] = ("iosxe", "nxos", "eos", "junos")
 
 
 @dataclass(frozen=True)
+class Each:
+    """A command to repeat for every name found in another command's output."""
+    listing: str                            # the command that lists the names
+    command: str                            # sent once per name, with {name} filled in
+    names: Callable[[str], list[str]]       # reads the names out of the listing
+
+
+@dataclass(frozen=True)
 class Collector:
     platform: str
     feature: str
@@ -31,6 +42,7 @@ class Collector:
     parse: Callable[..., FeatureModel]
     fallback: str | None = None
     context: str | None = None
+    each: Each | None = None
 
     @property
     def commands(self) -> tuple[str, ...]:
@@ -39,7 +51,7 @@ class Collector:
 
     def read(self, output: str, context: str = "") -> FeatureModel:
         """Turn saved output into the model."""
-        return self.parse(output, context) if self.context else self.parse(output)
+        return self.parse(output, context) if self.context or self.each else self.parse(output)
 
     def run(self, send: Callable[[str], str]) -> FeatureModel:
         """Send what's needed through ``send`` and return the model."""
@@ -51,12 +63,19 @@ class Collector:
             if not self.fallback:
                 raise
             output = send(self.fallback)
-        if not self.context:
+        if not self.context and not self.each:
             return self.parse(output)
-        try:
-            context = send(self.context)
-        except CommandNotSupported:
-            context = ""
+
+        def ask(command: str) -> str:
+            try:
+                return send(command)
+            except CommandNotSupported:
+                return ""
+
+        context = ask(self.context) if self.context else ""
+        if self.each:
+            for name in self.each.names(ask(self.each.listing)):
+                context += "\n" + ask(self.each.command.format(name=name))
         return self.parse(output, context)
 
 
@@ -65,12 +84,13 @@ _loaded = False
 
 
 def collector(platform: str, feature: str, command: str, *,
-              fallback: str | None = None, context: str | None = None):
+              fallback: str | None = None, context: str | None = None,
+              each: Each | None = None):
     def register(fn: Callable[..., FeatureModel]) -> Callable[..., FeatureModel]:
         key = (platform, feature)
         if key in _REGISTRY:
             raise ValueError(f"two collectors registered for {platform}/{feature}")
-        _REGISTRY[key] = Collector(platform, feature, command, fn, fallback, context)
+        _REGISTRY[key] = Collector(platform, feature, command, fn, fallback, context, each)
         return fn
     return register
 

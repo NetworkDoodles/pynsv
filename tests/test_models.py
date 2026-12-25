@@ -148,8 +148,40 @@ def test_a_collector_falls_back_and_tolerates_a_missing_second_command():
     assert collectors.get("iosxe", "routes").run(send).routes
     ospf = collectors.get("iosxe", "ospf").run(send).neighbors
     assert ospf and {n.vrf for n in ospf.values()} == {"default"}
-    assert sent == ["show ip route vrf *", "show ip route", "show ipv6 route",
+    assert sent == ["show ip route vrf *", "show ip route", "show ipv6 route", "show vrf",
                     "show ip ospf neighbor", "show vrf"]
+
+
+def test_iosxe_asks_for_ipv6_routes_in_each_vrf_that_has_ipv6():
+    from pynsv.collectors.iosxe import _ipv6_vrfs
+    from pynsv.transport import CommandNotSupported
+    case = IOSXE / "routes" / "iol_17_18_ipv6_vrf_clab_live"
+    listing = """\
+  Name                             Default RD            Protocols   Interfaces
+  BLUE                             <not set>             ipv4,ipv6   Lo200
+                                                                     Et0/3
+  GREEN                            <not set>             ipv4
+  SIX                              65000:6               ipv6
+"""
+    assert _ipv6_vrfs(listing) == ["BLUE", "SIX"]
+    assert _ipv6_vrfs("") == []
+    sent = []
+
+    def send(command):
+        sent.append(command)
+        if command == "show vrf":
+            return listing
+        if command == "show ip route vrf *":
+            return (case / "input.txt").read_text()
+        if command == "show ipv6 route vrf BLUE":
+            return (case / "context.txt").read_text()
+        raise CommandNotSupported("% IPv6 routing table SIX does not exist")
+
+    routes = collectors.get("iosxe", "routes").run(send).routes
+    assert sent == ["show ip route vrf *", "show ipv6 route", "show vrf",
+                    "show ipv6 route vrf BLUE", "show ipv6 route vrf SIX"]
+    assert routes["BLUE|2001:db8:d::/48"].next_hops[0].address == "2001:db8:b::2"
+    assert routes["BLUE|2001:db8:c::/48"].next_hops[0].interface == "Null0"
 
 
 # --- IPv6

@@ -27,7 +27,9 @@ captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved.
   don't know it. Those report the default VRF only.
 - OSPFv3 uses `show ospfv3 neighbor`, and `show ipv6 ospf neighbor` on images
   that don't know it.
-- IPv6 routes are the default VRF's only: there is no `show ipv6 route vrf *`.
+- There is no `show ipv6 route vrf *`, so IPv6 routes cost one extra command per
+  VRF: `show vrf` names the VRFs with an IPv6 address family, and each is asked
+  for with `show ipv6 route vrf <name>`.
 - IPv6 addresses are printed in upper case by the device and stored in lower
   case, so they match the other platforms.
 - VRFs were tested on IOSv 15.9 and IOL 17.18. The Catalyst 9300, 9800 and

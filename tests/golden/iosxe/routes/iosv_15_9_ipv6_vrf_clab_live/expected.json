@@ -1,0 +1,290 @@
+{
+  "routes": {
+    "default|ff00::/8": {
+      "vrf": "default",
+      "prefix": "ff00::/8",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Null0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "BLUE|2001:db8:b::/64": {
+      "vrf": "BLUE",
+      "prefix": "2001:db8:b::/64",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Loopback200"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "BLUE|2001:db8:b::1/128": {
+      "vrf": "BLUE",
+      "prefix": "2001:db8:b::1/128",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Loopback200"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "BLUE|2001:db8:c::/48": {
+      "vrf": "BLUE",
+      "prefix": "2001:db8:c::/48",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Null0"
+        }
+      ],
+      "preference": 1,
+      "metric": 0
+    },
+    "BLUE|2001:db8:d::/48": {
+      "vrf": "BLUE",
+      "prefix": "2001:db8:d::/48",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": "2001:db8:b::2",
+          "interface": null
+        }
+      ],
+      "preference": 1,
+      "metric": 0
+    },
+    "BLUE|ff00::/8": {
+      "vrf": "BLUE",
+      "prefix": "ff00::/8",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Null0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "clab-mgmt|::/0": {
+      "vrf": "clab-mgmt",
+      "prefix": "::/0",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": "3fff:172:20:20::1",
+          "interface": null
+        }
+      ],
+      "preference": 1,
+      "metric": 0
+    },
+    "clab-mgmt|3fff:172:20:20::/64": {
+      "vrf": "clab-mgmt",
+      "prefix": "3fff:172:20:20::/64",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "clab-mgmt|3fff:172:20:20::4/128": {
+      "vrf": "clab-mgmt",
+      "prefix": "3fff:172:20:20::4/128",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "clab-mgmt|ff00::/8": {
+      "vrf": "clab-mgmt",
+      "prefix": "ff00::/8",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Null0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.1.0.0/24": {
+      "vrf": "default",
+      "prefix": "10.1.0.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/1"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.1.0.4/32": {
+      "vrf": "default",
+      "prefix": "10.1.0.4/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/1"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.1.14.0/30": {
+      "vrf": "default",
+      "prefix": "10.1.14.0/30",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/2"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.1.14.1/32": {
+      "vrf": "default",
+      "prefix": "10.1.14.1/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/2"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|10.255.0.1/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.1/32",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "10.1.0.1",
+          "interface": null
+        }
+      ],
+      "preference": 20,
+      "metric": 0
+    },
+    "default|10.255.0.2/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.2/32",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "10.1.0.2",
+          "interface": null
+        }
+      ],
+      "preference": 20,
+      "metric": 0
+    },
+    "default|10.255.0.3/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.3/32",
+      "protocol": "bgp",
+      "next_hops": [
+        {
+          "address": "10.1.14.2",
+          "interface": null
+        }
+      ],
+      "preference": 20,
+      "metric": 0
+    },
+    "default|10.255.0.4/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.4/32",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Loopback0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "clab-mgmt|0.0.0.0/0": {
+      "vrf": "clab-mgmt",
+      "prefix": "0.0.0.0/0",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": "172.20.20.1",
+          "interface": null
+        }
+      ],
+      "preference": 1,
+      "metric": 0
+    },
+    "clab-mgmt|172.20.20.0/24": {
+      "vrf": "clab-mgmt",
+      "prefix": "172.20.20.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "clab-mgmt|172.20.20.4/32": {
+      "vrf": "clab-mgmt",
+      "prefix": "172.20.20.4/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "GigabitEthernet0/0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "BLUE|192.0.2.1/32": {
+      "vrf": "BLUE",
+      "prefix": "192.0.2.1/32",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Loopback200"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    }
+  }
+}
