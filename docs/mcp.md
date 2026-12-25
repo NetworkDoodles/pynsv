@@ -136,10 +136,10 @@ device has never had (`not_supported` before and after) is listed there too, but
 it doesn't make the check incomplete.
 
 A BGP session that is down moves between `idle`, `connect` and `active` by
-itself. The check reports each move as a change of `state`, although the session
-was down before and still is. A neighbour shut down in the config has `admin_up`
-false, so a session taken down on purpose shows that change beside the change
-of `state`.
+itself. The check takes those as one: it lists a session that went down or came
+up, and not one that was down before and still is. A neighbour shut down in the
+config has `admin_up` false, so a session taken down on purpose shows that
+change beside the change of `state`.
 
 A baseline saved by an earlier release can hold a model in its old shape. Its
 rows are not compared with the new ones. Each device is listed in `not_compared`
@@ -147,7 +147,8 @@ for that feature with `"reason": "model_changed"`, and the fix is to take a new
 baseline.
 
 Counters that move on a healthy network (interface error counts) are left out,
-as they are in `pynsv diff`. Pass `include_volatile` to compare them too.
+as they are in `pynsv diff`. Pass `include_volatile` to compare them too, and to
+list a down BGP session that went from one down state to another.
 
 To keep the state after the change as well, take a second snapshot and use
 `pynsv_diff_snapshots`.
@@ -159,7 +160,7 @@ Every answer is a JSON object with a `status`:
 | Status | Meaning |
 |---|---|
 | `ok` | Everything asked for was done. |
-| `partial` | Some devices or features could not be read. The answer says which. |
+| `partial` | Some devices or features could not be read. The answer says which. A snapshot or check is still `ok` when all that is missing is a feature a device doesn't run. |
 | `failed` | Nothing could be read. |
 | `refused` | The request was not acceptable. `error` says why, and usually what would work. |
 

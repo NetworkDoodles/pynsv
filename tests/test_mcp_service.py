@@ -627,13 +627,57 @@ def test_a_feature_the_device_has_never_had_is_not_a_gap(example, tmp_path):
     root = recording(example, tmp_path, show_ospfv3_neighbor_json=unknown)
     svc = Service(Settings(testbed=example / "testbed.yaml", replay=root,
                            snapshot_dir=tmp_path / "snapshots"))
-    assert svc.take_snapshot("base")["devices"]["leaf1"]["not_read"]["ospfv3"]["reason"] == (
-        "not_supported")
+    taken = svc.take_snapshot("base")
+    assert taken["devices"]["leaf1"]["not_read"]["ospfv3"]["reason"] == "not_supported"
+    # Listed, but nothing was there to read: the snapshot is whole.
+    assert (taken["status"], taken["devices"]["leaf1"]["status"]) == ("ok", "ok")
+    assert "note" not in taken
     answer = svc.check_baseline("base")
-    assert (answer["verdict"], answer["complete"]) == ("unchanged", True)
+    assert (answer["status"], answer["verdict"], answer["complete"]) == ("ok", "unchanged", True)
+    assert answer["devices_not_fully_read"] == {}
     assert answer["not_compared"] == [{"device": "leaf1", "feature": "ospfv3",
                                        "before": "not_supported", "after": "not_supported",
                                        "detail": "% Invalid input detected at '^' marker."}]
+
+
+def test_a_feature_a_device_does_not_run_beside_one_that_failed_is_still_partial(
+        example, tmp_path):
+    root = recording(example, tmp_path,
+                     show_ospfv3_neighbor_json="% Invalid input detected at '^' marker.\n")
+    (root / "leaf1" / "show_lldp_neighbors_detail_json.txt").unlink()
+    svc = Service(Settings(testbed=example / "testbed.yaml", replay=root,
+                           snapshot_dir=tmp_path / "snapshots"))
+    taken = svc.take_snapshot("base")
+    assert (taken["status"], taken["devices"]["leaf1"]["status"]) == ("partial", "partial")
+    assert "incomplete" in taken["note"]
+    # Asked for nothing but the feature it doesn't run, there is nothing to save.
+    assert svc.take_snapshot("none", devices="leaf1", features="ospfv3")["saved"] is False
+
+
+def test_a_bgp_session_that_was_down_and_still_is_is_not_a_change(example, tmp_path):
+    name = "show_ip_bgp_summary_vrf_all_json"
+    text = (example / "recordings" / "after" / "leaf1" / f"{name}.txt").read_text()
+    assert text.count('"Active"') == 1
+
+    def service(root: Path) -> Service:
+        return Service(Settings(testbed=example / "testbed.yaml", replay=root,
+                                snapshot_dir=tmp_path / "snapshots"))
+
+    service(example / "recordings" / "after").take_snapshot("base")
+    later = service(recording(example, tmp_path,
+                              **{name: text.replace('"Active"', '"Connect"')}))
+    answer = later.check_baseline("base", features="bgp")
+    assert (answer["verdict"], answer["complete"], answer["changes"]) == ("unchanged", True, [])
+    moved = later.check_baseline("base", features="bgp", include_volatile=True)
+    assert moved["verdict"] == "changed"
+    assert [(c["device"], c["key"], c["field"], c["before"], c["after"])
+            for c in moved["changes"]] == [
+        ("leaf1", "default|10.0.13.2", "state", "active", "connect")]
+    listed = later.list_features(feature="bgp")["features"]["bgp"]
+    assert listed["taken_as_one_by_default"] == {
+        "state": ["active", "connect", "idle", "openconfirm", "opensent"]}
+    assert "taken_as_one_by_default" not in later.list_features(
+        feature="ospf")["features"]["ospf"]
 
 
 def test_a_baseline_device_that_left_the_testbed(example, snapshots, tmp_path):

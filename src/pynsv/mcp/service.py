@@ -743,7 +743,10 @@ class Service:
                 read[feature] = len(_table(entry.features[feature]))
             else:
                 not_read[feature] = {"reason": why[0], "detail": self._said(why[1])}
-        report["status"] = "ok" if not not_read else "partial" if read else "failed"
+        # A feature the device doesn't run is listed, but there was nothing to read.
+        gaps = [f for f, why in not_read.items() if why["reason"] != "not_supported"]
+        report["status"] = ("ok" if not not_read or (read and not gaps)
+                            else "partial" if read else "failed")
         report["records"] = read
         if not_read:
             report["not_read"] = not_read
@@ -815,6 +818,9 @@ class Service:
                 "filters": list(facts.filters),
                 "filter_values": values,
                 "not_compared_by_default": sorted(MODELS[name].volatile),
+                **({"taken_as_one_by_default": {field: sorted(values) for field, values
+                                                in MODELS[name].alike.items()}}
+                   if MODELS[name].alike else {}),
                 "commands": {p: sent[(name, p)] for p in platforms if (name, p) in sent},
                 "not_supported_on": [p for p in platforms if (name, p) not in sent],
             }

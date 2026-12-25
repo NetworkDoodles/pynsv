@@ -79,8 +79,9 @@ Offset = Annotated[int, Field(
     description="Rows to skip. For the next page, pass next_offset from the last answer.",
     json_schema_extra={"minimum": 0})]
 Volatile = Annotated[bool, Field(
-    description="Also compare counters that move on a healthy network, such as interface "
-                "error counts. Leave false for a change check.")]
+    description="Also compare what moves on a healthy network: counters such as interface "
+                "error counts, and a BGP session that is down going from one down state to "
+                "another. Leave false for a change check.")]
 
 
 def _about(fn: Callable[..., Any]) -> str:
