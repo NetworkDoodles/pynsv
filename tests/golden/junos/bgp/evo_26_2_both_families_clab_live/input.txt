@@ -1,0 +1,1153 @@
+{
+    "bgp-information" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/junos/26.2R0/junos-routing"},
+        "bgp-peer" : [
+        {
+            "attributes" : {"junos:style" : "detail"},
+            "peer-address" : [
+            {
+                "data" : "10.2.12.2+179"
+            }
+            ],
+            "peer-as" : [
+            {
+                "data" : "65012"
+            }
+            ],
+            "local-address" : [
+            {
+                "data" : "10.2.12.1+42528"
+            }
+            ],
+            "local-as" : [
+            {
+                "data" : "65011"
+            }
+            ],
+            "peer-group" : [
+            {
+                "data" : "EXT"
+            }
+            ],
+            "peer-cfg-rti" : [
+            {
+                "data" : "master"
+            }
+            ],
+            "peer-fwd-rti" : [
+            {
+                "data" : "master"
+            }
+            ],
+            "peer-type" : [
+            {
+                "data" : "External"
+            }
+            ],
+            "peer-state" : [
+            {
+                "data" : "Established"
+            }
+            ],
+            "peer-flags" : [
+            {
+                "data" : "Sync"
+            }
+            ],
+            "rsync-flags" : [
+            {
+            }
+            ],
+            "last-state" : [
+            {
+                "data" : "OpenConfirm"
+            }
+            ],
+            "last-event" : [
+            {
+                "data" : "RecvKeepAlive"
+            }
+            ],
+            "last-error" : [
+            {
+                "data" : "None"
+            }
+            ],
+            "bgp-option-information" : [
+            {
+                "export-policy" : [
+                {
+                    "data" : "PYNSV-DIRECT"
+                }
+                ],
+                "send-community-type" : [
+                {
+                }
+                ],
+                "bgp-options" : [
+                {
+                    "data" : "AddressFamily PeerAS Refresh"
+                }
+                ],
+                "bgp-options2" : [
+                {
+                }
+                ],
+                "bgp-options-extended" : [
+                {
+                    "data" : "GracefulShutdownRcv"
+                }
+                ],
+                "bgp-options-extended2" : [
+                {
+                }
+                ],
+                "address-families" : [
+                {
+                    "data" : "inet-unicast inet6-unicast"
+                }
+                ],
+                "holdtime" : [
+                {
+                    "data" : "90"
+                }
+                ],
+                "preference" : [
+                {
+                    "data" : "170"
+                }
+                ],
+                "gshut-recv-local-preference" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ],
+            "flap-count" : [
+            {
+                "data" : "0"
+            }
+            ],
+            "elapsed-time" : [
+            {
+                "data" : "3:36",
+                "attributes" : {"junos:seconds" : "216"}
+            }
+            ],
+            "recv-ebgp-origin-validation-state" : [
+            {
+                "data" : "Reject"
+            }
+            ],
+            "bgp-malformed-attributes" : [
+            {
+                "malformed-information" : [
+                {
+                    "log-interval" : [
+                    {
+                        "data" : "300"
+                    }
+                    ],
+                    "route-limit" : [
+                    {
+                        "data" : "1000"
+                    }
+                    ]
+                }
+                ]
+            }
+            ],
+            "peer-id" : [
+            {
+                "data" : "10.255.1.2"
+            }
+            ],
+            "local-id" : [
+            {
+                "data" : "10.255.1.1"
+            }
+            ],
+            "active-holdtime" : [
+            {
+                "data" : "90"
+            }
+            ],
+            "keepalive-interval" : [
+            {
+                "data" : "30"
+            }
+            ],
+            "group-index" : [
+            {
+                "data" : "0"
+            }
+            ],
+            "peer-index" : [
+            {
+                "data" : "0"
+            }
+            ],
+            "snmp-index" : [
+            {
+                "data" : "0"
+            }
+            ],
+            "bgp-peer-iosession" : [
+            {
+                "iosession-thread-name" : [
+                {
+                    "data" : "bgpio-0"
+                }
+                ],
+                "iosession-state" : [
+                {
+                    "data" : "Enabled"
+                }
+                ]
+            }
+            ],
+            "bgp-bfd" : [
+            {
+                "bfd-configuration-state" : [
+                {
+                    "data" : "disabled"
+                }
+                ],
+                "bfd-operational-state" : [
+                {
+                    "data" : "down"
+                }
+                ]
+            }
+            ],
+            "local-interface-name" : [
+            {
+                "data" : "et-0/0/0.0"
+            }
+            ],
+            "local-interface-index" : [
+            {
+                "data" : "526"
+            }
+            ],
+            "peer-restart-nlri-configured" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "nlri-type-peer" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "nlri-type-session" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "loop-check-display" : [
+            {
+                "data" : "AS loop check: Domain Scoped"
+            }
+            ],
+            "peer-refresh-capability" : [
+            {
+                "data" : "2"
+            }
+            ],
+            "peer-4byte-as-capability-advertised" : [
+            {
+                "data" : "65012"
+            }
+            ],
+            "peer-addpath-ronly-nlri" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "peer-addpath-send-not-negotiated-nlri" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "detail"},
+                "name" : [
+                {
+                    "data" : "inet.0"
+                }
+                ],
+                "rib-bit" : [
+                {
+                    "data" : "20000"
+                }
+                ],
+                "bgp-rib-state" : [
+                {
+                    "data" : "BGP restart is complete"
+                }
+                ],
+                "send-state" : [
+                {
+                    "data" : "in sync"
+                }
+                ],
+                "active-prefix-count" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "received-prefix-count" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "accepted-prefix-count" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "advertised-prefix-count" : [
+                {
+                    "data" : "2"
+                }
+                ]
+            },
+            {
+                "attributes" : {"junos:style" : "detail"},
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ],
+                "rib-bit" : [
+                {
+                    "data" : "30000"
+                }
+                ],
+                "bgp-rib-state" : [
+                {
+                    "data" : "BGP restart is complete"
+                }
+                ],
+                "send-state" : [
+                {
+                    "data" : "in sync"
+                }
+                ],
+                "active-prefix-count" : [
+                {
+                    "data" : "2"
+                }
+                ],
+                "received-prefix-count" : [
+                {
+                    "data" : "2"
+                }
+                ],
+                "accepted-prefix-count" : [
+                {
+                    "data" : "2"
+                }
+                ],
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "advertised-prefix-count" : [
+                {
+                    "data" : "2"
+                }
+                ]
+            }
+            ],
+            "peer-stale-route-time-configured" : [
+            {
+                "data" : "300"
+            }
+            ],
+            "peer-no-restart" : [
+            {
+                "data" : [null]
+            }
+            ],
+            "peer-restart-flags-received" : [
+            {
+                "data" : "Restarting Notification"
+            }
+            ],
+            "peer-restart-nlri-negotiated" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "peer-end-of-rib-received" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "peer-end-of-rib-sent" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "peer-end-of-rib-scheduled" : [
+            {
+            }
+            ],
+            "peer-no-llgr-helper" : [
+            {
+                "data" : [null]
+            }
+            ],
+            "peer-inb-conv-info" : [
+            {
+                "attributes" : {"junos:style" : "detail"},
+                "inb-conv-status" : [
+                {
+                    "data" : "Complete"
+                }
+                ],
+                "inb-conv-time" : [
+                {
+                    "data" : "0",
+                    "attributes" : {"junos:seconds" : "0"}
+                }
+                ],
+                "inb-conv-reason" : [
+                {
+                    "data" : "Received end-of-rib for all NLRI"
+                }
+                ]
+            }
+            ],
+            "bgp-family-stat" : [
+            {
+                "attributes" : {"junos:style" : "detail"},
+                "nlri-type" : [
+                {
+                    "data" : "inet-unicast"
+                }
+                ],
+                "bgp-nlri-send-time" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "bgp-nlri-recv-time" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            },
+            {
+                "attributes" : {"junos:style" : "detail"},
+                "nlri-type" : [
+                {
+                    "data" : "inet6-unicast"
+                }
+                ],
+                "bgp-nlri-send-time" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "bgp-nlri-recv-time" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ],
+            "last-received" : [
+            {
+                "data" : "22"
+            }
+            ],
+            "last-sent" : [
+            {
+                "data" : "18"
+            }
+            ],
+            "last-checked" : [
+            {
+                "data" : "216"
+            }
+            ],
+            "input-messages" : [
+            {
+                "data" : "17"
+            }
+            ],
+            "input-updates" : [
+            {
+                "data" : "7"
+            }
+            ],
+            "input-refreshes" : [
+            {
+                "data" : "0"
+            }
+            ],
+            "input-octets" : [
+            {
+                "data" : "568"
+            }
+            ],
+            "output-messages" : [
+            {
+                "data" : "12"
+            }
+            ],
+            "output-updates" : [
+            {
+                "data" : "3"
+            }
+            ],
+            "output-refreshes" : [
+            {
+                "data" : "0"
+            }
+            ],
+            "output-octets" : [
+            {
+                "data" : "404"
+            }
+            ],
+            "bgp-output-queue" : [
+            {
+                "number" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "count" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "table-name" : [
+                {
+                    "data" : "inet.0"
+                }
+                ],
+                "rib-adv-nlri" : [
+                {
+                    "data" : "inet-unicast"
+                }
+                ]
+            },
+            {
+                "number" : [
+                {
+                    "data" : "2"
+                }
+                ],
+                "count" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "table-name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ],
+                "rib-adv-nlri" : [
+                {
+                    "data" : "inet6-unicast"
+                }
+                ]
+            }
+            ]
+        },
+        {
+            "attributes" : {"junos:style" : "detail"},
+            "peer-address" : [
+            {
+                "data" : "10.2.21.2+179"
+            }
+            ],
+            "peer-as" : [
+            {
+                "data" : "65012"
+            }
+            ],
+            "local-address" : [
+            {
+                "data" : "10.2.21.1+41090"
+            }
+            ],
+            "local-as" : [
+            {
+                "data" : "65011"
+            }
+            ],
+            "peer-group" : [
+            {
+                "data" : "EXT-RED"
+            }
+            ],
+            "peer-cfg-rti" : [
+            {
+                "data" : "RED"
+            }
+            ],
+            "peer-fwd-rti" : [
+            {
+                "data" : "RED"
+            }
+            ],
+            "peer-type" : [
+            {
+                "data" : "External"
+            }
+            ],
+            "peer-state" : [
+            {
+                "data" : "Established"
+            }
+            ],
+            "peer-flags" : [
+            {
+                "data" : "Sync"
+            }
+            ],
+            "rsync-flags" : [
+            {
+            }
+            ],
+            "last-state" : [
+            {
+                "data" : "OpenConfirm"
+            }
+            ],
+            "last-event" : [
+            {
+                "data" : "RecvKeepAlive"
+            }
+            ],
+            "last-error" : [
+            {
+                "data" : "None"
+            }
+            ],
+            "bgp-option-information" : [
+            {
+                "export-policy" : [
+                {
+                    "data" : "PYNSV-DIRECT"
+                }
+                ],
+                "send-community-type" : [
+                {
+                }
+                ],
+                "bgp-options" : [
+                {
+                    "data" : "AddressFamily PeerAS Refresh"
+                }
+                ],
+                "bgp-options2" : [
+                {
+                }
+                ],
+                "bgp-options-extended" : [
+                {
+                    "data" : "GracefulShutdownRcv"
+                }
+                ],
+                "bgp-options-extended2" : [
+                {
+                }
+                ],
+                "address-families" : [
+                {
+                    "data" : "inet-unicast inet6-unicast"
+                }
+                ],
+                "holdtime" : [
+                {
+                    "data" : "90"
+                }
+                ],
+                "preference" : [
+                {
+                    "data" : "170"
+                }
+                ],
+                "gshut-recv-local-preference" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ],
+            "flap-count" : [
+            {
+                "data" : "0"
+            }
+            ],
+            "elapsed-time" : [
+            {
+                "data" : "3:32",
+                "attributes" : {"junos:seconds" : "212"}
+            }
+            ],
+            "recv-ebgp-origin-validation-state" : [
+            {
+                "data" : "Reject"
+            }
+            ],
+            "bgp-malformed-attributes" : [
+            {
+                "malformed-information" : [
+                {
+                    "log-interval" : [
+                    {
+                        "data" : "300"
+                    }
+                    ],
+                    "route-limit" : [
+                    {
+                        "data" : "1000"
+                    }
+                    ]
+                }
+                ]
+            }
+            ],
+            "peer-id" : [
+            {
+                "data" : "10.2.21.2"
+            }
+            ],
+            "local-id" : [
+            {
+                "data" : "10.2.21.1"
+            }
+            ],
+            "active-holdtime" : [
+            {
+                "data" : "90"
+            }
+            ],
+            "keepalive-interval" : [
+            {
+                "data" : "30"
+            }
+            ],
+            "group-index" : [
+            {
+                "data" : "1"
+            }
+            ],
+            "peer-index" : [
+            {
+                "data" : "0"
+            }
+            ],
+            "snmp-index" : [
+            {
+                "data" : "1"
+            }
+            ],
+            "bgp-peer-iosession" : [
+            {
+                "iosession-thread-name" : [
+                {
+                    "data" : "bgpio-0"
+                }
+                ],
+                "iosession-state" : [
+                {
+                    "data" : "Enabled"
+                }
+                ]
+            }
+            ],
+            "bgp-bfd" : [
+            {
+                "bfd-configuration-state" : [
+                {
+                    "data" : "disabled"
+                }
+                ],
+                "bfd-operational-state" : [
+                {
+                    "data" : "down"
+                }
+                ]
+            }
+            ],
+            "local-interface-name" : [
+            {
+                "data" : "et-0/0/1.0"
+            }
+            ],
+            "local-interface-index" : [
+            {
+                "data" : "528"
+            }
+            ],
+            "peer-restart-nlri-configured" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "nlri-type-peer" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "nlri-type-session" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "loop-check-display" : [
+            {
+                "data" : "AS loop check: Domain Scoped"
+            }
+            ],
+            "peer-refresh-capability" : [
+            {
+                "data" : "2"
+            }
+            ],
+            "peer-4byte-as-capability-advertised" : [
+            {
+                "data" : "65012"
+            }
+            ],
+            "peer-addpath-ronly-nlri" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "peer-addpath-send-not-negotiated-nlri" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "detail"},
+                "name" : [
+                {
+                    "data" : "RED.inet.0"
+                }
+                ],
+                "rib-bit" : [
+                {
+                    "data" : "40000"
+                }
+                ],
+                "bgp-rib-state" : [
+                {
+                    "data" : "BGP restart is complete"
+                }
+                ],
+                "vpn-rib-state" : [
+                {
+                    "data" : "VPN restart is complete"
+                }
+                ],
+                "send-state" : [
+                {
+                    "data" : "in sync"
+                }
+                ],
+                "active-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "received-prefix-count" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "accepted-prefix-count" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "advertised-prefix-count" : [
+                {
+                    "data" : "1"
+                }
+                ]
+            },
+            {
+                "attributes" : {"junos:style" : "detail"},
+                "name" : [
+                {
+                    "data" : "RED.inet6.0"
+                }
+                ],
+                "rib-bit" : [
+                {
+                    "data" : "50000"
+                }
+                ],
+                "bgp-rib-state" : [
+                {
+                    "data" : "BGP restart is complete"
+                }
+                ],
+                "vpn-rib-state" : [
+                {
+                    "data" : "VPN restart is complete"
+                }
+                ],
+                "send-state" : [
+                {
+                    "data" : "in sync"
+                }
+                ],
+                "active-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "received-prefix-count" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "accepted-prefix-count" : [
+                {
+                    "data" : "1"
+                }
+                ],
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "advertised-prefix-count" : [
+                {
+                    "data" : "1"
+                }
+                ]
+            }
+            ],
+            "peer-stale-route-time-configured" : [
+            {
+                "data" : "300"
+            }
+            ],
+            "peer-no-restart" : [
+            {
+                "data" : [null]
+            }
+            ],
+            "peer-restart-flags-received" : [
+            {
+                "data" : "Restarting Notification"
+            }
+            ],
+            "peer-restart-nlri-negotiated" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "peer-end-of-rib-received" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "peer-end-of-rib-sent" : [
+            {
+                "data" : "inet-unicast inet6-unicast"
+            }
+            ],
+            "peer-end-of-rib-scheduled" : [
+            {
+            }
+            ],
+            "peer-no-llgr-helper" : [
+            {
+                "data" : [null]
+            }
+            ],
+            "peer-inb-conv-info" : [
+            {
+                "attributes" : {"junos:style" : "detail"},
+                "inb-conv-status" : [
+                {
+                    "data" : "Complete"
+                }
+                ],
+                "inb-conv-time" : [
+                {
+                    "data" : "0",
+                    "attributes" : {"junos:seconds" : "0"}
+                }
+                ],
+                "inb-conv-reason" : [
+                {
+                    "data" : "Received end-of-rib for all NLRI"
+                }
+                ]
+            }
+            ],
+            "bgp-family-stat" : [
+            {
+                "attributes" : {"junos:style" : "detail"},
+                "nlri-type" : [
+                {
+                    "data" : "inet-unicast"
+                }
+                ],
+                "bgp-nlri-send-time" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "bgp-nlri-recv-time" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            },
+            {
+                "attributes" : {"junos:style" : "detail"},
+                "nlri-type" : [
+                {
+                    "data" : "inet6-unicast"
+                }
+                ],
+                "bgp-nlri-send-time" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "bgp-nlri-recv-time" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ],
+            "last-received" : [
+            {
+                "data" : "24"
+            }
+            ],
+            "last-sent" : [
+            {
+                "data" : "17"
+            }
+            ],
+            "last-checked" : [
+            {
+                "data" : "212"
+            }
+            ],
+            "input-messages" : [
+            {
+                "data" : "15"
+            }
+            ],
+            "input-updates" : [
+            {
+                "data" : "5"
+            }
+            ],
+            "input-refreshes" : [
+            {
+                "data" : "0"
+            }
+            ],
+            "input-octets" : [
+            {
+                "data" : "447"
+            }
+            ],
+            "output-messages" : [
+            {
+                "data" : "11"
+            }
+            ],
+            "output-updates" : [
+            {
+                "data" : "2"
+            }
+            ],
+            "output-refreshes" : [
+            {
+                "data" : "0"
+            }
+            ],
+            "output-octets" : [
+            {
+                "data" : "304"
+            }
+            ],
+            "bgp-output-queue" : [
+            {
+                "number" : [
+                {
+                    "data" : "3"
+                }
+                ],
+                "count" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "table-name" : [
+                {
+                    "data" : "RED.inet.0"
+                }
+                ],
+                "rib-adv-nlri" : [
+                {
+                    "data" : "inet-unicast"
+                }
+                ]
+            },
+            {
+                "number" : [
+                {
+                    "data" : "4"
+                }
+                ],
+                "count" : [
+                {
+                    "data" : "0"
+                }
+                ],
+                "table-name" : [
+                {
+                    "data" : "RED.inet6.0"
+                }
+                ],
+                "rib-adv-nlri" : [
+                {
+                    "data" : "inet6-unicast"
+                }
+                ]
+            }
+            ]
+        }
+        ]
+    }
+    ]
+}

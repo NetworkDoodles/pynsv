@@ -16,7 +16,10 @@ BGP, OSPF and LLDP were up on all four when the test cases under
 `tests/golden/*/*/*live*` were captured. IPv6 routes and IPv6 BGP sessions were
 captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved. OSPFv3 in both
 address families, in the default table and in a VRF, was captured on IOSv, IOL,
-cEOS and Junos OS Evolved.
+cEOS and Junos OS Evolved. BGP sessions that carry IPv4 and IPv6 together, in
+the default table and in a VRF, and a neighbour shut down in the config were
+captured on the same five. A session with an address family configured on one
+end only was captured on IOSv, IOL, cEOS and Nexus 9000v.
 
 ## Known limits
 
@@ -43,6 +46,11 @@ cEOS and Junos OS Evolved.
   OSPF commands. Those are reported as not supported, not as errors.
 - Two BGP neighbours that never came up can swap between `idle` and `active`
   from one read to the next, which shows in a diff.
+- A BGP neighbour is listed when the summary has it under IPv4, IPv6, VPNv4 or
+  VPNv6 unicast. One that carries only another family (EVPN, multicast) is not
+  listed. A neighbour outside a VRF that carries the VPN routes themselves is
+  listed with its state and no address families, because its count is of VPN
+  routes.
 - Virtual images (IOSv, IOL) print no speed line, so `speed_mbps` is empty there.
 
 **NX-OS**
@@ -54,10 +62,21 @@ cEOS and Junos OS Evolved.
 - A feature that isn't enabled (`feature bgp`, `feature ospf`, `feature lldp`)
   answers `% Invalid command`, so it is reported as not supported, the same as
   a feature the image doesn't have.
+- The JSON summary doesn't mark a BGP neighbour that is up without one of its
+  address families. It shows `Established` and 0 prefixes, where the text output
+  says `(No Cap)`. pyNSV works it out from the family's count of capable peers,
+  which names the neighbour only when exactly as many neighbours are up with 0
+  prefixes as the count says are missing. When it can't tell which neighbour it
+  is, the family keeps a count of 0 for each of them.
+- A BGP neighbour that carries only families other than IPv4 and IPv6 unicast
+  is not listed.
 
 **EOS**
 
-- Nothing known.
+- BGP is read from `show ip bgp summary` and `show ipv6 bgp summary`, which
+  list the neighbours activated for IPv4 and for IPv6 unicast. A neighbour
+  activated only for another family, such as an EVPN overlay session, is in
+  neither and is not listed.
 
 **Junos**
 
@@ -68,6 +87,12 @@ cEOS and Junos OS Evolved.
 - Classic Junos lists its internal `.local.` interface and its units along with
   the real ports.
 - No OSPF role: `show ospf neighbor` doesn't give one.
+- A BGP address family configured on one end only was not captured on Junos, so
+  it is not known whether such a family reads as no count or as 0. A neighbour
+  shut down in the config was captured on Junos OS Evolved only.
+- Junos lists every BGP neighbour, so one that carries only families other than
+  IPv4 and IPv6 unicast appears with no address families. That has not been
+  tested.
 - OSPFv3 reads the `ipv6-unicast` and `ipv4-unicast` realms. The multicast
   realms are left out.
 - `show interfaces extensive` is large. Expect a few megabytes on a chassis with

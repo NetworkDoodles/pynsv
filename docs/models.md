@@ -27,16 +27,38 @@ live on them. They carry the parent's admin and oper state.
 
 ## bgp
 
-Keyed `vrf|address`. IPv4 and IPv6 unicast sessions.
+Keyed `vrf|address`. One entry per neighbour, whichever address families its
+session carries.
 
 | Field | Meaning |
 |---|---|
 | `vrf` | `default` for the global table |
 | `remote_as` | 4-byte AS numbers as a plain integer |
 | `state` | `idle`, `connect`, `active`, `opensent`, `openconfirm`, `established` |
-| `prefixes_received` | `None` unless the session is established |
+| `admin_up` | `False` when the neighbour is shut down in the config. Its state is then `idle` |
+| `address_families` | The unicast families the neighbour is configured for, `ipv4` and `ipv6`, each with its own `prefixes_received` |
 
-An administratively shut neighbour is `idle`; the model doesn't yet say why.
+A family's `prefixes_received` is `None` while the session is down. It is also
+`None` when the session came up without that family because only one end has it
+configured: the neighbour is `established` and that family has no count.
+
+```json
+"default|10.1.0.2": {
+  "vrf": "default",
+  "address": "10.1.0.2",
+  "remote_as": 65002,
+  "state": "established",
+  "admin_up": true,
+  "address_families": {
+    "ipv4": {"prefixes_received": 3},
+    "ipv6": {"prefixes_received": 5}
+  }
+}
+```
+
+In a test, `neighbor.prefixes_received` is every family added up, or `None`
+when no family has a count. It is worked out from `address_families` and is not
+stored in a snapshot.
 
 ## ospf
 
@@ -95,5 +117,22 @@ chassis id.
 
 - `ospfv3` covers the unicast address families. Junos multicast realms are not
   read.
-- A BGP neighbour has one `prefixes_received`. For a neighbour that carries both
-  IPv4 and IPv6 routes it is the IPv4 count.
+- `bgp` lists the neighbours configured for IPv4 or IPv6 unicast and counts
+  those two families. A neighbour that carries only other families, such as an
+  EVPN overlay session, is not listed on IOS-XE, NX-OS or EOS.
+
+## Model versions
+
+Each model has a version number, and a snapshot records the version of every
+model it holds. The number goes up when what a model stores changes shape: a
+key gains a part, a field moves or is renamed. When two snapshots hold different
+versions of a model, `pynsv diff` says so in one line per device instead of
+listing every row as changed, because none of that would be a change on the
+network:
+
+```
+leaf1  bgp  ~ (model changed between the two snapshots: take a new baseline): 1 -> 2
+```
+
+Take a new baseline with the version you are running and compare against that.
+`bgp` and `ospfv3` are at version 2; the other models are at version 1.

@@ -1,0 +1,31 @@
+{
+  "neighbors": {
+    "default|10.1.0.2": {
+      "vrf": "default",
+      "address": "10.1.0.2",
+      "remote_as": 65002,
+      "state": "established",
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 2
+        },
+        "ipv6": {
+          "prefixes_received": null
+        }
+      }
+    },
+    "default|10.1.14.2": {
+      "vrf": "default",
+      "address": "10.1.14.2",
+      "remote_as": 65003,
+      "state": "established",
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 3
+        }
+      }
+    }
+  }
+}

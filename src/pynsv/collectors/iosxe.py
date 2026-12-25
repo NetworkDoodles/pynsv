@@ -11,6 +11,7 @@ from typing import Any
 from ntc_templates.parse import parse_output
 
 from ..models import (
+    BgpAddressFamily,
     BgpNeighbor,
     BgpNeighbors,
     Interface,
@@ -25,9 +26,11 @@ from ..models import (
     Route,
     Routes,
 )
+from ..models.bgp import BgpFamily
 from . import Each, ParseError, collector
 from ._util import (
     attached_default,
+    bgp_shut,
     bgp_state,
     blank_to_none,
     canonical_interface,
@@ -113,13 +116,20 @@ def interfaces(output: str) -> Interfaces:
 
 _BGP_NEIGHBOR = re.compile(r"^BGP neighbor is (\S+?),\s+(?:vrf (\S+?),\s+)?remote AS")
 _BGP_FAMILY = re.compile(r"^For address family: (.+?)\s*$")
-# The families whose neighbours this model lists. A neighbour in several is read once.
-_BGP_FAMILIES = ("", "IPv4 Unicast", "IPv6 Unicast", "VPNv4 Unicast", "VPNv6 Unicast")
+# The summary's sections that are read, and the family each one counts prefixes for.
+# The two VPN sections hold a VRF's own neighbours; no heading at all is IPv4.
+_BGP_FAMILIES: dict[str, BgpFamily] = {
+    "": "ipv4", "IPv4 Unicast": "ipv4", "IPv6 Unicast": "ipv6",
+    "VPNv4 Unicast": "ipv4", "VPNv6 Unicast": "ipv6",
+}
 # Neighbor  V  AS  MsgRcvd  MsgSent  TblVer  InQ  OutQ  Up/Down  State/PfxRcd
-# A long IPv6 address pushes the rest of its row onto the next line.
+# A long IPv6 address pushes the rest of its row onto the next line. The last column
+# is a prefix count, a state that can be two words ("Idle (Admin)"), or "(NoNeg)".
 _BGP_ROW = re.compile(
     r"^(?P<address>\*?[0-9A-Fa-f.:]+)?\s+4\s+(?P<asn>\d+(?:\.\d+)?)"
-    r"(?:\s+\d+){5}\s+\S+\s+(?P<last>\S+)")
+    r"(?:\s+\d+){5}\s+\S+\s+(?P<last>\S.*?)\s*$")
+# In place of a count: the session is up, but the two ends did not agree this family.
+_BGP_NOT_NEGOTIATED = "(NoNeg)"
 _BGP_ADDRESS_ONLY = re.compile(r"^\*?[0-9A-Fa-f.:]+$")
 
 
@@ -165,7 +175,10 @@ def _bgp_vrfs(neighbors: str) -> dict[str, list[tuple[str, str]]]:
 @collector(P, "bgp", "show ip bgp all summary",
            context="show ip bgp all neighbors | include ^BGP neighbor is|^For address family")
 def bgp(output: str, neighbors: str = "") -> BgpNeighbors:
-    """The summary has state and prefix counts; only the neighbour list names the VRF."""
+    """The summary has state and prefix counts; only the neighbour list names the VRF.
+
+    A neighbour has a row in the section of every family it is configured for.
+    """
     out: dict[str, BgpNeighbor] = {}
     vrfs = _bgp_vrfs(neighbors)
     for family, address, remote_as, last in _bgp_rows(output):
@@ -181,17 +194,20 @@ def bgp(output: str, neighbors: str = "") -> BgpNeighbors:
                 raise ParseError(f"can't tell which VRF BGP neighbour {address} is in")
             listed.remove(match)
             vrf = match[1]
-        key = f"{vrf}|{address}"
-        if key in out:
-            continue
         received = to_int(last)
-        out[key] = BgpNeighbor(
+        up = received is not None or last == _BGP_NOT_NEGOTIATED
+        peer = out.setdefault(f"{vrf}|{address}", BgpNeighbor(
             vrf=vrf,
             address=address,
             remote_as=remote_as,
-            state="established" if received is not None else bgp_state(last),  # type: ignore[arg-type]
-            prefixes_received=received,
-        )
+            state="established" if up else bgp_state(last),  # type: ignore[arg-type]
+            admin_up=not bgp_shut(last),
+        ))
+        if family.startswith("VPN") and vrf == "default":
+            # The neighbours that carry the VPN routes themselves are listed here too.
+            # Their count is of VPN routes, which this model has no family for.
+            continue
+        peer.address_families[_BGP_FAMILIES[family]] = BgpAddressFamily(prefixes_received=received)
     return BgpNeighbors(neighbors=out)
 
 

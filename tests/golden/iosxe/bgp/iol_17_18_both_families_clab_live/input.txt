@@ -1,0 +1,66 @@
+For address family: IPv4 Unicast
+BGP router identifier 10.255.0.2, local AS number 65002
+BGP table version is 25, main routing table version 25
+4 network entries using 992 bytes of memory
+6 path entries using 816 bytes of memory
+6/4 BGP path/bestpath attribute entries using 1824 bytes of memory
+5 BGP AS-PATH entries using 168 bytes of memory
+0 BGP route-map cache entries using 0 bytes of memory
+0 BGP filter-list cache entries using 0 bytes of memory
+BGP using 3800 total bytes of memory
+BGP activity 33/19 prefixes, 58/37 paths, scan interval 60 secs
+6 networks peaked at 14:27:52 Dec 24 2026 UTC (12:31:35.515 ago)
+
+Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+10.1.0.1        4        65001      16      17       25    0    0 00:03:54        2
+10.1.0.4        4        65004      19      20       25    0    0 00:03:58        3
+10.1.0.98       4        65098       0       0        1    0    0 never    Active
+
+For address family: IPv6 Unicast
+BGP router identifier 10.255.0.2, local AS number 65002
+BGP table version is 6, main routing table version 6
+7 network entries using 1904 bytes of memory
+10 path entries using 1600 bytes of memory
+7/3 BGP path/bestpath attribute entries using 2128 bytes of memory
+5 BGP AS-PATH entries using 168 bytes of memory
+0 BGP route-map cache entries using 0 bytes of memory
+0 BGP filter-list cache entries using 0 bytes of memory
+BGP using 5800 total bytes of memory
+BGP activity 33/19 prefixes, 58/37 paths, scan interval 60 secs
+7 networks peaked at 02:58:19 Dec 25 2026 UTC (00:01:08.515 ago)
+
+Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+10.1.0.1        4        65001      16      17        6    0    0 00:03:54        3
+10.1.0.4        4        65004      19      20        6    0    0 00:03:58        5
+
+For address family: VPNv4 Unicast
+BGP router identifier 10.255.0.2, local AS number 65002
+BGP table version is 13, main routing table version 13
+2 network entries using 528 bytes of memory
+3 path entries using 408 bytes of memory
+2/1 BGP path/bestpath attribute entries using 640 bytes of memory
+5 BGP AS-PATH entries using 168 bytes of memory
+0 BGP route-map cache entries using 0 bytes of memory
+0 BGP filter-list cache entries using 0 bytes of memory
+BGP using 1744 total bytes of memory
+BGP activity 33/19 prefixes, 58/37 paths, scan interval 60 secs
+3 networks peaked at 14:29:18 Dec 24 2026 UTC (12:30:09.515 ago)
+
+Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+10.9.0.4        4        65004      11      11       13    0    0 00:03:51        1
+
+For address family: VPNv6 Unicast
+BGP router identifier 10.255.0.2, local AS number 65002
+BGP table version is 2, main routing table version 2
+1 network entries using 288 bytes of memory
+2 path entries using 336 bytes of memory
+2/1 BGP path/bestpath attribute entries using 640 bytes of memory
+5 BGP AS-PATH entries using 168 bytes of memory
+0 BGP route-map cache entries using 0 bytes of memory
+0 BGP filter-list cache entries using 0 bytes of memory
+BGP using 1432 total bytes of memory
+BGP activity 33/19 prefixes, 58/37 paths, scan interval 60 secs
+1 networks peaked at 02:55:28 Dec 25 2026 UTC (00:03:59.516 ago)
+
+Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+10.9.0.4        4        65004      11      11        2    0    0 00:03:51        1

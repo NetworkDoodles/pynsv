@@ -100,9 +100,17 @@ def bgp_state(text: str) -> str:
     word = re.sub(r"[^a-z]", "", text.split("(")[0].lower())
     if word.startswith("estab"):
         return "established"
+    if word == "shut":
+        # NX-OS, for a neighbour shut down in the config: 'Shut (Admin)'.
+        return "idle"
     if word in _BGP_STATES:
         return word
     raise ParseError(f"unknown BGP state '{text}'")
+
+
+def bgp_shut(text: str) -> bool:
+    """True when a state says the neighbour is shut down in the config: 'Idle (Admin)'."""
+    return "(admin)" in text.lower().replace(" ", "")
 
 
 _OSPF_STATES = {

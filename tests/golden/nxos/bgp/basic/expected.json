@@ -5,14 +5,24 @@
       "address": "10.0.12.2",
       "remote_as": 65002,
       "state": "established",
-      "prefixes_received": 9
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 9
+        }
+      }
     },
     "default|10.0.13.2": {
       "vrf": "default",
       "address": "10.0.13.2",
       "remote_as": 65003,
       "state": "idle",
-      "prefixes_received": null
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": null
+        }
+      }
     }
   }
 }

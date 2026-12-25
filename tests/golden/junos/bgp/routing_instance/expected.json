@@ -5,7 +5,12 @@
       "address": "172.16.0.2",
       "remote_as": 4200000001,
       "state": "established",
-      "prefixes_received": 3
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 3
+        }
+      }
     }
   }
 }

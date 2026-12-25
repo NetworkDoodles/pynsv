@@ -36,6 +36,9 @@ class Snapshot(BaseModel):
 
     pynsv_version: str = __version__
     created: str = ""
+    # feature -> the version of its model when the snapshot was taken. A snapshot that
+    # doesn't say was saved before models were numbered, when every one was version 1.
+    models: dict[str, int] = {}
     devices: dict[str, DeviceSnapshot] = {}
 
     def save(self, path: str | Path) -> None:
@@ -90,7 +93,8 @@ def learn(testbed: Testbed, factory: TransportFactory, features: Iterable[str] =
     unknown = [f for f in features if f not in MODELS]
     if unknown:
         raise ValueError(f"unknown feature(s): {', '.join(unknown)}. Known: {', '.join(MODELS)}")
-    snapshot = Snapshot(created=datetime.now(UTC).isoformat(timespec="seconds"))
+    snapshot = Snapshot(created=datetime.now(UTC).isoformat(timespec="seconds"),
+                        models={f: MODELS[f].schema_version for f in features})
     for name, device in testbed.devices.items():
         entry = DeviceSnapshot(platform=device.platform)
         snapshot.devices[name] = entry
@@ -114,6 +118,10 @@ def learn(testbed: Testbed, factory: TransportFactory, features: Iterable[str] =
         finally:
             transport.close()
     return snapshot
+
+
+# Stands in for a feature's rows when two snapshots hold different versions of its model.
+MODEL_CHANGED = "(model changed between the two snapshots: take a new baseline)"
 
 
 @dataclass(frozen=True)
@@ -177,6 +185,12 @@ def diff(before: Snapshot, after: Snapshot, include_volatile: bool = False) -> l
             volatile = frozenset() if include_volatile or model is None else model.volatile
             found: list[tuple[tuple[str, ...], str, Any, Any]] = []
             _walk(old.features[feature], new.features[feature], (), volatile, found)
+            versions = (before.models.get(feature, 1), after.models.get(feature, 1))
+            if found and versions[0] != versions[1]:
+                # The model changed shape between the two, so the rows differ whether
+                # or not anything changed on the network. Say that, once.
+                changes.append(Change(name, feature, (MODEL_CHANGED,), "changed", *versions))
+                continue
             changes.extend(Change(name, feature, p, k, b, a)  # type: ignore[arg-type]
                            for p, k, b, a in found)
         for command in sorted(old.commands.keys() | new.commands.keys()):

@@ -6,9 +6,12 @@ a feature's model.
 ```python
 def test_no_bgp_session_is_down(device, learn):
     down = [p.address for p in learn(device, "bgp").neighbors.values()
-            if p.state != "established"]
+            if p.admin_up and p.state != "established"]
     assert not down, f"{device.name}: BGP down to {', '.join(down)}"
 ```
+
+`admin_up` leaves out the neighbours that are shut down in the config on
+purpose.
 
 ```bash
 pytest --testbed lab.yaml                        # live, over SSH

@@ -53,5 +53,6 @@ def test_the_committed_example_baseline_is_current(example, tmp_path):
     fresh = tmp_path / "fresh.json"
     main(["learn", "--testbed", str(example / "testbed.yaml"),
           "--replay", str(example / "recordings" / "before"), "-o", str(fresh)])
-    strip = lambda p: {k: v for k, v in json.loads(p.read_text()).items() if k == "devices"}  # noqa: E731
+    kept = ("devices", "models")
+    strip = lambda p: {k: v for k, v in json.loads(p.read_text()).items() if k in kept}  # noqa: E731
     assert strip(fresh) == strip(example / "baseline.json")

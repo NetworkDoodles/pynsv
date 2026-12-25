@@ -75,3 +75,12 @@ If the second command is needed to get a fact right and it is missing, raise
 Open an issue first. A model is a promise that the same state looks the same on
 every platform, so it needs agreement on field names and on what to do where
 platforms disagree. `docs/models.md` records the decisions made so far.
+
+## Changing what a model stores
+
+Adding, moving or renaming a field, or changing how entries are keyed, changes
+what a saved snapshot looks like. Raise the model's `schema_version` in the same
+change. `pynsv diff` uses it to tell a baseline saved by an older release from a
+change on the network, and reports the first as one line. Then regenerate the
+expected results, say what changed in `CHANGELOG.md`, and update the field table
+in `docs/models.md`.

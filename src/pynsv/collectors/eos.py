@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ..models import (
+    BgpAddressFamily,
     BgpNeighbor,
     BgpNeighbors,
     Interface,
@@ -16,6 +17,7 @@ from ..models import (
     Route,
     Routes,
 )
+from ..models.bgp import BgpFamily
 from . import collector
 from ._util import (
     bgp_state,
@@ -60,29 +62,35 @@ def interfaces(output: str) -> Interfaces:
     return Interfaces(interfaces=out)
 
 
-# The two address families have a summary each, in the same shape.
+# The two address families have a summary each, in the same shape. A neighbour is in
+# the summary of every family it is configured for.
 @collector(P, "bgp", "show ip bgp summary vrf all | json",
            context="show ipv6 bgp summary vrf all | json")
 def bgp(output: str, ipv6: str = "") -> BgpNeighbors:
     out: dict[str, BgpNeighbor] = {}
-    for text, command in ((output, "show ip bgp summary vrf all"),
-                          (ipv6, "show ipv6 bgp summary vrf all")):
+    families: tuple[tuple[BgpFamily, str, str], ...] = (
+        ("ipv4", output, "show ip bgp summary vrf all"),
+        ("ipv6", ipv6, "show ipv6 bgp summary vrf all"),
+    )
+    for family, text, command in families:
         if not text.strip():
             continue
         for vrf, body in load_json(text, command).get("vrfs", {}).items():
             for address, peer in body.get("peers", {}).items():
-                if f"{vrf}|{address}" in out:
-                    continue
-                state = bgp_state(peer.get("peerState", ""))
-                out[f"{vrf}|{address}"] = BgpNeighbor(
+                word = peer.get("peerState", "")
+                # The session is up, but the two ends did not agree this family.
+                negotiated = word != "NotNegotiated"
+                state = bgp_state(word) if negotiated else "established"
+                found = out.setdefault(f"{vrf}|{address}", BgpNeighbor(
                     vrf=vrf,
                     address=address,
                     remote_as=int(peer["asn"]),
                     state=state,  # type: ignore[arg-type]
-                    prefixes_received=(
-                        to_int(peer.get("prefixReceived")) if state == "established" else None
-                    ),
-                )
+                    admin_up=peer.get("peerStateIdleReason") != "Admin",
+                ))
+                counted = negotiated and state == "established"
+                found.address_families[family] = BgpAddressFamily(
+                    prefixes_received=to_int(peer.get("prefixReceived")) if counted else None)
     return BgpNeighbors(neighbors=out)
 
 

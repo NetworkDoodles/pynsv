@@ -5,8 +5,9 @@ from pathlib import Path
 import pytest
 
 from pynsv import collectors
-from pynsv.collectors._util import canonical_interface, normalize_mac
-from pynsv.models import MODELS
+from pynsv.collectors._util import bgp_shut, bgp_state, canonical_interface, normalize_mac
+from pynsv.collectors.nxos import rows
+from pynsv.models import MODELS, BgpAddressFamily
 
 GOLDEN = Path(__file__).parent / "golden"
 
@@ -268,6 +269,127 @@ def test_iosxe_reads_a_bgp_row_that_wraps_and_a_dotted_as_number():
         "                4         1.10      12      14        4    0    0 00:05:01        7\n"
         "2001:DB8::2     4        65002       0       0        1    0    0 never    Idle (Admin)\n")
     found = collectors.get("iosxe", "bgp").read(summary, "").neighbors
-    assert {k: (n.remote_as, n.state, n.prefixes_received) for k, n in found.items()} == {
-        "default|2001:db8:aaaa:bbbb:cccc:dddd:eeee:1": (65546, "established", 7),
-        "default|2001:db8::2": (65002, "idle", None)}
+    assert {k: (n.remote_as, n.state, n.prefixes_received, n.admin_up)
+            for k, n in found.items()} == {
+        "default|2001:db8:aaaa:bbbb:cccc:dddd:eeee:1": (65546, "established", 7, True),
+        "default|2001:db8::2": (65002, "idle", None, False)}
+
+
+# --- BGP: address families, and neighbours that are shut down
+
+BGP_CASES = {"iosxe": "iol_17_18", "eos": "ceos_4_37", "nxos": "n9kv_9_3", "junos": "evo_26_2"}
+
+
+@pytest.mark.parametrize("platform", collectors.PLATFORMS)
+def test_a_bgp_session_that_carries_both_families_has_a_count_for_each(platform):
+    peers = _basic(platform, "bgp", f"{BGP_CASES[platform]}_both_families_clab_live").neighbors
+    both = [p for p in peers.values() if list(p.address_families) == ["ipv4", "ipv6"]]
+    # In the default VRF and in another one.
+    assert len({p.vrf for p in both}) == 2 and "default" in {p.vrf for p in both}
+    for peer in both:
+        counts = [family.prefixes_received for family in peer.address_families.values()]
+        assert all(count is not None for count in counts)
+        assert peer.prefixes_received == sum(counts)
+
+
+@pytest.mark.parametrize("platform", collectors.PLATFORMS)
+def test_a_neighbour_shut_down_in_the_config_is_idle_and_says_why(platform):
+    peers = _basic(platform, "bgp", f"{BGP_CASES[platform]}_neighbor_shut_clab_live").neighbors
+    # Exactly one: a neighbour that is down for another reason is not marked.
+    (shut,) = [p for p in peers.values() if not p.admin_up]
+    assert shut.state == "idle" and shut.prefixes_received is None
+    assert all(family.prefixes_received is None for family in shut.address_families.values())
+    assert any(p.state == "established" for p in peers.values())
+
+
+def test_nxos_tells_an_idle_neighbour_from_one_that_is_shut():
+    peers = _basic("nxos", "bgp", "n9kv_9_3_neighbor_shut_clab_live").neighbors
+    assert {key: p.admin_up for key, p in peers.items() if p.state == "idle"} == {
+        "default|10.1.0.1": False, "BLUE|10.9.14.1": True}
+
+
+@pytest.mark.parametrize("platform", ["iosxe", "eos", "nxos"])
+def test_a_family_the_two_ends_did_not_agree_has_no_count(platform):
+    case = f"{BGP_CASES[platform]}_family_not_negotiated_clab_live"
+    peers = _basic(platform, "bgp", case).neighbors
+    (partial,) = [p for p in peers.values() if "ipv6" in p.address_families]
+    assert partial.state == "established"
+    assert partial.address_families["ipv6"].prefixes_received is None
+    assert partial.address_families["ipv4"].prefixes_received == partial.prefixes_received
+    assert partial.prefixes_received > 0
+
+
+def test_a_bgp_snapshot_holds_the_families_and_not_their_total():
+    model = _basic("eos", "bgp", "ceos_4_37_both_families_clab_live")
+    assert model.neighbors["default|10.2.12.1"].prefixes_received == 4
+    saved = model.model_dump(mode="json")["neighbors"]["default|10.2.12.1"]
+    assert "prefixes_received" not in saved
+    assert saved["address_families"] == {
+        "ipv4": {"prefixes_received": 2}, "ipv6": {"prefixes_received": 2}}
+
+
+def test_iosxe_reads_a_family_that_was_not_agreed_as_a_session_that_is_up():
+    """'(NoNeg)' stands where the count would be. It is not a state."""
+    summary = (
+        "For address family: IPv6 Unicast\n"
+        "Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd\n"
+        "10.1.0.2        4        65002       0       0        1    0    0 never    (NoNeg)\n")
+    (peer,) = collectors.get("iosxe", "bgp").read(summary, "").neighbors.values()
+    assert (peer.state, peer.admin_up, peer.prefixes_received) == ("established", True, None)
+    assert peer.address_families == {"ipv6": BgpAddressFamily()}
+
+
+def test_iosxe_lists_a_neighbour_that_carries_only_vpn_routes_without_a_family():
+    """The VPN sections hold two kinds of neighbour. One outside a VRF has no unicast count."""
+    folder = GOLDEN / "iosxe" / "bgp" / "iosv_15_9_both_families_clab_live"
+    context = (folder / "context.txt").read_text().replace("10.9.0.2,  vrf RED,", "10.9.0.2,")
+    peers = collectors.get("iosxe", "bgp").read((folder / "input.txt").read_text(), context)
+    moved = peers.neighbors["default|10.9.0.2"]
+    assert (moved.state, moved.address_families, moved.prefixes_received) == (
+        "established", {}, None)
+    # The neighbour that stayed in its VRF still has both of its families.
+    assert list(peers.neighbors["BLUE|10.9.14.2"].address_families) == ["ipv4", "ipv6"]
+
+
+def _nxos_ipv6_with_a_second_neighbour(prefixes):
+    """The capture with one neighbour without IPv6, plus a second one that agreed it."""
+    folder = GOLDEN / "nxos" / "bgp" / "n9kv_9_3_family_not_negotiated_clab_live"
+    data = json.loads((folder / "input.txt").read_text())
+    (saf,) = [saf for vrf in rows(data, "vrf") for af in rows(vrf, "af")
+              for saf in rows(af, "saf") if saf["af-name"] == "IPv6 Unicast"]
+    (first,) = rows(saf, "neighbor")
+    second = {**first, "neighborid": "10.1.0.1", "neighboras": "65001",
+              "prefixreceived": str(prefixes)}
+    saf["TABLE_neighbor"]["ROW_neighbor"] = [first, second]
+    saf["configuredpeers"], saf["capablepeers"] = "2", "1"
+    return collectors.get("nxos", "bgp").read(json.dumps(data)).neighbors
+
+
+def test_nxos_names_the_neighbour_without_a_family_when_only_one_fits():
+    peers = _nxos_ipv6_with_a_second_neighbour(prefixes=4)
+    assert peers["default|10.1.14.1"].address_families["ipv6"].prefixes_received is None
+    assert peers["default|10.1.0.1"].address_families["ipv6"].prefixes_received == 4
+
+
+def test_nxos_leaves_the_count_at_zero_when_it_cannot_tell_which_neighbour():
+    """Two neighbours up with no prefixes, one of them without the family: either fits."""
+    peers = _nxos_ipv6_with_a_second_neighbour(prefixes=0)
+    assert [peers[key].address_families["ipv6"].prefixes_received
+            for key in ("default|10.1.14.1", "default|10.1.0.1")] == [0, 0]
+
+
+def test_junos_counts_only_the_tables_of_the_neighbours_own_instance():
+    folder = GOLDEN / "junos" / "bgp" / "evo_26_2_both_families_clab_live"
+    text = (folder / "input.txt").read_text()
+    assert '"RED.inet6.0"' in text
+    peers = collectors.get("junos", "bgp").read(text.replace('"RED.inet6.0"', '"BLUE.inet6.0"'))
+    assert peers.neighbors["RED|10.2.21.2"].address_families == {
+        "ipv4": BgpAddressFamily(prefixes_received=1), "ipv6": BgpAddressFamily()}
+
+
+def test_bgp_states_that_say_a_neighbour_is_shut():
+    assert [bgp_state(text) for text in ("Idle (Admin)", "Shut (Admin)", "Idle (PfxCt)")] == [
+        "idle", "idle", "idle"]
+    assert [bgp_shut(text) for text in ("Idle (Admin)", "Shut (Admin)", "Idle(Admin)",
+                                        "Idle (PfxCt)", "Active", "12")] == [
+        True, True, True, False, False, False]

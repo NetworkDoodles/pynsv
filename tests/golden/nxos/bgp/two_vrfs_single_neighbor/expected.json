@@ -5,14 +5,24 @@
       "address": "10.0.12.2",
       "remote_as": 65002,
       "state": "established",
-      "prefixes_received": 0
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 0
+        }
+      }
     },
     "TENANT-A|172.16.0.2": {
       "vrf": "TENANT-A",
       "address": "172.16.0.2",
       "remote_as": 4200000001,
       "state": "active",
-      "prefixes_received": null
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": null
+        }
+      }
     }
   }
 }

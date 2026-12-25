@@ -1,8 +1,12 @@
 import shutil
+from pathlib import Path
 
-from pynsv.models import FEATURES
+from pynsv import collectors
+from pynsv.models import FEATURES, MODELS
 from pynsv.pytest_plugin import make_factory
-from pynsv.snapshot import Snapshot, diff, learn, render
+from pynsv.snapshot import MODEL_CHANGED, DeviceSnapshot, Snapshot, diff, learn, render
+
+GOLDEN = Path(__file__).parent / "golden"
 
 
 def _learn(example, testbed, when, **kwargs):
@@ -37,6 +41,58 @@ def test_diff_finds_the_change_and_ignores_counters(example, example_testbed):
         ("leaf1", "bgp", "prefixes_received"): (12, None),
         ("leaf1", "interfaces", "oper_up"): (True, False),
     }
+
+
+def _bgp_on_r2(case):
+    folder = GOLDEN / "iosxe" / "bgp" / case
+    model = collectors.get("iosxe", "bgp").read(
+        (folder / "input.txt").read_text(), (folder / "context.txt").read_text())
+    return Snapshot(models={"bgp": MODELS["bgp"].schema_version}, devices={
+        "r2": DeviceSnapshot(platform="iosxe", features={"bgp": model.model_dump(mode="json")})})
+
+
+def test_a_bgp_neighbour_shut_down_between_two_snapshots():
+    """Two captures of one router: every family is a line, and so is the reason."""
+    changes = diff(_bgp_on_r2("iol_17_18_both_families_clab_live"),
+                   _bgp_on_r2("iol_17_18_neighbor_shut_clab_live"))
+    assert render(changes).splitlines()[:-2] == [
+        "r2  bgp  ~ neighbors / default|10.1.0.1 / address_families / ipv4 / prefixes_received: "
+        "2 -> None",
+        "r2  bgp  ~ neighbors / default|10.1.0.1 / address_families / ipv6 / prefixes_received: "
+        "3 -> None",
+        "r2  bgp  ~ neighbors / default|10.1.0.1 / admin_up: True -> False",
+        "r2  bgp  ~ neighbors / default|10.1.0.1 / state: 'established' -> 'idle'",
+        "r2  bgp  ~ neighbors / default|10.1.0.4 / address_families / ipv4 / prefixes_received: "
+        "3 -> 2",
+        "r2  bgp  ~ neighbors / default|10.1.0.4 / address_families / ipv6 / prefixes_received: "
+        "5 -> 2",
+    ]
+
+
+def test_a_snapshot_records_the_version_of_each_model_it_holds(example, example_testbed):
+    snapshot = _learn(example, example_testbed, "before", features=["bgp", "lldp"])
+    assert snapshot.models == {"bgp": MODELS["bgp"].schema_version,
+                               "lldp": MODELS["lldp"].schema_version}
+
+
+def test_a_diff_across_two_versions_of_a_model_says_so_instead_of_listing_every_row(
+        example, example_testbed):
+    now = _learn(example, example_testbed, "before", features=["bgp", "lldp"])
+    # As an earlier release saved it: no model versions, and the BGP rows in their old shape.
+    earlier = now.model_copy(deep=True)
+    earlier.models = {}
+    for device in earlier.devices.values():
+        for peer in device.features["bgp"]["neighbors"].values():
+            peer["prefixes_received"] = None
+            del peer["address_families"], peer["admin_up"]
+    changes = diff(earlier, now)
+    assert [(c.device, c.feature, c.path, c.before, c.after) for c in changes] == [
+        (name, "bgp", (MODEL_CHANGED,), 1, MODELS["bgp"].schema_version)
+        for name in ("leaf1", "r1")]
+    assert str(changes[0]) == f"leaf1  bgp  ~ {MODEL_CHANGED}: 1 -> 2"
+    # LLDP is the same model in both, and so is a feature whose rows did not change shape.
+    earlier.models, earlier.devices = {"bgp": 1, "lldp": 0}, now.model_copy(deep=True).devices
+    assert diff(earlier, now) == []
 
 
 def test_diff_includes_counters_when_asked(example, example_testbed):

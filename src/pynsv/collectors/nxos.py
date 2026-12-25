@@ -9,6 +9,7 @@ import re
 from typing import Any
 
 from ..models import (
+    BgpAddressFamily,
     BgpNeighbor,
     BgpNeighbors,
     Interface,
@@ -23,8 +24,10 @@ from ..models import (
     Route,
     Routes,
 )
+from ..models.bgp import BgpFamily
 from . import collector
 from ._util import (
+    bgp_shut,
     bgp_state,
     blank_to_none,
     canonical_interface,
@@ -83,8 +86,27 @@ def interfaces(output: str) -> Interfaces:
     return Interfaces(interfaces=out)
 
 
+_BGP_FAMILIES: dict[str, BgpFamily] = {"IPv4 Unicast": "ipv4", "IPv6 Unicast": "ipv6"}
+
+
+def _bgp_without_family(saf: dict[str, Any], peers: list[dict[str, Any]]) -> set[str]:
+    """The neighbours that are up, but did not agree this address family with the device.
+
+    The text output marks them "(No Cap)". The JSON only counts them out of the family's
+    capable peers, and shows 0 prefixes for them. So they can be named when there are
+    exactly as many neighbours up with 0 prefixes as the count says are missing.
+    """
+    capable = to_int(saf.get("capablepeers"))
+    up = [p for p in peers if bgp_state(str(p.get("state", ""))) == "established"]
+    if capable is None or capable >= len(up):
+        return set()
+    empty = {p["neighborid"] for p in up if to_int(p.get("prefixreceived")) == 0}
+    return empty if len(empty) == len(up) - capable else set()
+
+
 # Not "show ip bgp summary": NX-OS 9.3 has no JSON output for that form.
-# "all" address families, of which the unicast two are read; a neighbour in both is read once.
+# "all" address families, of which the unicast two are read. A neighbour is listed
+# under every family it is configured for.
 @collector(P, "bgp", "show bgp vrf all all summary | json")
 def bgp(output: str) -> BgpNeighbors:
     data = load_json(output, "show bgp vrf all all summary")
@@ -93,22 +115,25 @@ def bgp(output: str) -> BgpNeighbors:
         vrf = vrf_row.get("vrf-name-out", "default")
         for af in rows(vrf_row, "af"):
             for saf in rows(af, "saf"):
-                if saf.get("af-name", "IPv4 Unicast") not in ("IPv4 Unicast", "IPv6 Unicast"):
+                family = _BGP_FAMILIES.get(saf.get("af-name", "IPv4 Unicast"))
+                if family is None:
                     continue
-                for peer in rows(saf, "neighbor"):
-                    state = bgp_state(str(peer.get("state", "")))
+                peers = rows(saf, "neighbor")
+                without = _bgp_without_family(saf, peers)
+                for peer in peers:
+                    word = str(peer.get("state", ""))
+                    state = bgp_state(word)
                     address = peer["neighborid"]
-                    if f"{vrf}|{address}" in out:
-                        continue
-                    out[f"{vrf}|{address}"] = BgpNeighbor(
+                    found = out.setdefault(f"{vrf}|{address}", BgpNeighbor(
                         vrf=vrf,
                         address=address,
                         remote_as=int(peer["neighboras"]),
                         state=state,  # type: ignore[arg-type]
-                        prefixes_received=(
-                            to_int(peer.get("prefixreceived")) if state == "established" else None
-                        ),
-                    )
+                        admin_up=not bgp_shut(word),
+                    ))
+                    counted = state == "established" and address not in without
+                    found.address_families[family] = BgpAddressFamily(
+                        prefixes_received=to_int(peer.get("prefixreceived")) if counted else None)
     return BgpNeighbors(neighbors=out)
 
 

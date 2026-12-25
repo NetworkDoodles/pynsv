@@ -9,6 +9,7 @@ import re
 from typing import Any
 
 from ..models import (
+    BgpAddressFamily,
     BgpNeighbor,
     BgpNeighbors,
     Interface,
@@ -23,6 +24,7 @@ from ..models import (
     Route,
     Routes,
 )
+from ..models.bgp import BgpFamily
 from . import collector
 from ._util import (
     attached_default,
@@ -119,6 +121,26 @@ def interfaces(output: str) -> Interfaces:
     return Interfaces(interfaces=out)
 
 
+# What a neighbour's options call the two unicast families.
+_BGP_FAMILIES: dict[str, BgpFamily] = {"inet-unicast": "ipv4", "inet6-unicast": "ipv6"}
+_BGP_UNICAST: tuple[BgpFamily, ...] = ("ipv4", "ipv6")
+
+
+def _bgp_configured(options: dict[str, Any]) -> list[BgpFamily]:
+    """The unicast families set for a neighbour. With no family set, Junos uses IPv4."""
+    listed = val(options, "address-families")
+    if listed is None:
+        return ["ipv4"]
+    return [_BGP_FAMILIES[name] for name in listed.split() if name in _BGP_FAMILIES]
+
+
+def _bgp_shut(options: dict[str, Any]) -> bool:
+    """A neighbour shut down in the config has Shutdown among its options."""
+    words = " ".join(val(options, key) or ""
+                     for key in ("bgp-options", "bgp-options2", "bgp-options-extended"))
+    return "Shutdown" in words.split()
+
+
 # "neighbor", not "summary": the summary names a peer's routing instance only through
 # its tables, so a peer that is down in an instance looks like it is in the default one.
 @collector(P, "bgp", "show bgp neighbor | display json")
@@ -132,19 +154,33 @@ def bgp(output: str) -> BgpNeighbors:
             state = bgp_state(val(peer, "peer-state") or "")
             instance = val(peer, "peer-cfg-rti")
             vrf = None if instance is None else "default" if instance == "master" else instance
-            received = None
+            options = next(iter(children(peer, "bgp-option-information")), {})
+            received: dict[BgpFamily, int | None] = {}
             for rib in children(peer, "bgp-rib"):
-                rib_vrf = _vrf(val(rib, "name"))
-                if rib_vrf:
-                    vrf, received = vrf or rib_vrf, to_int(val(rib, "received-prefix-count"))
-                    break
+                table = val(rib, "name") or ""
+                rib_vrf = _vrf(table)
+                if rib_vrf is None:
+                    continue
+                vrf = vrf or rib_vrf
+                # Only the tables of the neighbour's own instance are its unicast
+                # families; it can list other instances' tables that its routes reach.
+                if rib_vrf == vrf:
+                    family: BgpFamily = "ipv6" if table.endswith("inet6.0") else "ipv4"
+                    received[family] = to_int(val(rib, "received-prefix-count"))
             vrf = vrf or "default"
+            up = state == "established"
+            configured = _bgp_configured(options)
             out[f"{vrf}|{address}"] = BgpNeighbor(
                 vrf=vrf,
                 address=address,
                 remote_as=int(val(peer, "peer-as") or 0),
                 state=state,  # type: ignore[arg-type]
-                prefixes_received=received if state == "established" else None,
+                admin_up=not _bgp_shut(options),
+                address_families={
+                    family: BgpAddressFamily(prefixes_received=received.get(family) if up else None)
+                    for family in _BGP_UNICAST
+                    if family in configured or (up and family in received)
+                },
             )
     return BgpNeighbors(neighbors=out)
 

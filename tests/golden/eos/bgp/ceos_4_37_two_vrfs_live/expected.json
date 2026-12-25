@@ -5,14 +5,24 @@
       "address": "10.2.12.1",
       "remote_as": 65010,
       "state": "established",
-      "prefixes_received": 1
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 1
+        }
+      }
     },
     "RED|10.2.21.1": {
       "vrf": "RED",
       "address": "10.2.21.1",
       "remote_as": 65010,
       "state": "established",
-      "prefixes_received": 0
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 0
+        }
+      }
     }
   }
 }

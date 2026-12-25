@@ -5,28 +5,48 @@
       "address": "10.1.0.2",
       "remote_as": 65002,
       "state": "established",
-      "prefixes_received": 3
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 3
+        }
+      }
     },
     "default|10.1.14.2": {
       "vrf": "default",
       "address": "10.1.14.2",
       "remote_as": 65003,
       "state": "established",
-      "prefixes_received": 3
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 3
+        }
+      }
     },
     "default|2001:db8:1::2": {
       "vrf": "default",
       "address": "2001:db8:1::2",
       "remote_as": 65002,
       "state": "established",
-      "prefixes_received": 3
+      "admin_up": true,
+      "address_families": {
+        "ipv6": {
+          "prefixes_received": 3
+        }
+      }
     },
     "RED|10.9.0.2": {
       "vrf": "RED",
       "address": "10.9.0.2",
       "remote_as": 65002,
       "state": "established",
-      "prefixes_received": 2
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 2
+        }
+      }
     }
   }
 }

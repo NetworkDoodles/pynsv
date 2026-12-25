@@ -27,7 +27,7 @@ uv run pynsv diff baseline.json after.snapshot.json
 ```
 
 ```
-leaf1  bgp  ~ neighbors / default|10.0.12.2 / prefixes_received: 12 -> None
+leaf1  bgp  ~ neighbors / default|10.0.12.2 / address_families / ipv4 / prefixes_received: 12 -> None
 leaf1  bgp  ~ neighbors / default|10.0.12.2 / state: 'established' -> 'idle'
 leaf1  interfaces  ~ interfaces / Ethernet1 / oper_up: True -> False
 
