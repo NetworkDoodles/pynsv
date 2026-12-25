@@ -52,14 +52,17 @@ Only EOS fills in `area` today. Junos doesn't report `role` in this command.
 
 ## ospfv3
 
-Keyed `vrf|neighbor_id|interface`. OSPFv3 neighbours in the IPv6 address family.
+Keyed `vrf|address_family|neighbor_id|interface`. OSPFv3 runs once per address
+family, so a router that carries both IPv4 and IPv6 is two neighbours on the
+same interface.
 
 | Field | Notes |
 |---|---|
+| `address_family` | `ipv6` or `ipv4`. NX-OS runs OSPFv3 for IPv6 only |
 | `state` | Same values as `ospf` |
 | `role` | The neighbour's role. EOS has no role column, so it is worked out from the segment's DR and BDR |
 | `area` | Reported by EOS only |
-| `address` | The neighbour's link-local address. NX-OS and Junos report it; IOS-XE and EOS don't |
+| `address` | The neighbour's link-local address, in both families. NX-OS and Junos report it; IOS-XE and EOS don't |
 
 ## routes
 
@@ -90,6 +93,7 @@ chassis id.
 
 ## Known limits
 
-- `ospfv3` covers the IPv6 address family. OSPFv3 carrying IPv4 is not read.
+- `ospfv3` covers the unicast address families. Junos multicast realms are not
+  read.
 - A BGP neighbour has one `prefixes_received`. For a neighbour that carries both
   IPv4 and IPv6 routes it is the IPv4 count.

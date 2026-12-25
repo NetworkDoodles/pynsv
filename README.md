@@ -160,6 +160,8 @@ normalize to. See [CONTRIBUTING.md](CONTRIBUTING.md).
 Issues and merge requests go to [GitLab](https://gitlab.com/networkdoodles/pynsv).
 The GitHub repository is a read-only mirror.
 
+[CHANGELOG.md](CHANGELOG.md) lists what changed in each release.
+
 ## Licence
 
 Apache-2.0.

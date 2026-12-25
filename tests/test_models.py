@@ -184,6 +184,62 @@ def test_iosxe_asks_for_ipv6_routes_in_each_vrf_that_has_ipv6():
     assert routes["BLUE|2001:db8:c::/48"].next_hops[0].interface == "Null0"
 
 
+def test_a_collector_tries_each_fallback_in_turn():
+    from pynsv.transport import CommandNotSupported
+    oldest = GOLDEN / "iosxe" / "ospfv3" / "iol_17_18_ipv6_ospf_command_clab_live" / "input.txt"
+    sent = []
+
+    def send(command):
+        sent.append(command)
+        if command != "show ipv6 ospf neighbor":
+            raise CommandNotSupported(f"% Invalid input detected at '^' marker. ({command})")
+        return oldest.read_text()
+
+    neighbors = collectors.get("iosxe", "ospfv3").run(send).neighbors
+    assert sent == ["show ospfv3 vrf * neighbor", "show ospfv3 neighbor",
+                    "show ipv6 ospf neighbor"]
+    assert len(neighbors) == 3 and {n.address_family for n in neighbors.values()} == {"ipv6"}
+
+    def refuse(command):
+        raise CommandNotSupported(f"% Invalid input detected at '^' marker. ({command})")
+
+    # A device that knows none of them hasn't got the feature.
+    with pytest.raises(CommandNotSupported, match="show ipv6 ospf neighbor"):
+        collectors.get("iosxe", "ospfv3").run(refuse)
+
+
+# --- OSPFv3 address families
+
+OSPFV3_BOTH = {"iosxe": "iol_17_18_vrf_both_families_clab_live",
+               "eos": "ceos_4_37_vrf_both_families_clab_live",
+               "junos": "evo_26_2_vrf_both_realms_clab_live"}
+
+
+@pytest.mark.parametrize("platform", sorted(OSPFV3_BOTH))
+def test_a_router_can_be_an_ospfv3_neighbour_once_per_family(platform):
+    """The same router on the same interface is two entries, in a VRF as well."""
+    neighbors = _basic(platform, "ospfv3", OSPFV3_BOTH[platform]).neighbors
+    seen = {}
+    for key, n in neighbors.items():
+        assert key == f"{n.vrf}|{n.address_family}|{n.neighbor_id}|{n.interface}"
+        seen.setdefault((n.vrf, n.neighbor_id, n.interface), set()).add(n.address_family)
+    twice = {vrf for (vrf, _, _), families in seen.items() if families == {"ipv4", "ipv6"}}
+    assert twice == {"default", "RED"}
+
+
+def test_nxos_ospfv3_is_ipv6_only():
+    neighbors = _basic("nxos", "ospfv3", "n9kv_9_3_vrf_clab_live").neighbors
+    assert {n.address_family for n in neighbors.values()} == {"ipv6"}
+    assert {n.vrf for n in neighbors.values()} == {"default", "BLUE"}
+
+
+def test_junos_leaves_out_the_multicast_realms():
+    folder = GOLDEN / "junos" / "ospfv3" / "evo_26_2_vrf_both_realms_clab_live"
+    text = (folder / "input.txt").read_text().replace("ipv4-unicast", "ipv4-multicast")
+    neighbors = collectors.get("junos", "ospfv3").read(text).neighbors
+    assert len(neighbors) == 2 and {n.address_family for n in neighbors.values()} == {"ipv6"}
+
+
 # --- IPv6
 
 IPV6_CASES = {"iosxe": "iol_17_18", "eos": "ceos_4_37", "nxos": "n9kv_9_3", "junos": "evo_26_2"}

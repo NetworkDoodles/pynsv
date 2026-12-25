@@ -140,6 +140,7 @@ def _protocol(client: str) -> str:
 
 
 # Needs "feature ospfv3"; without it the command is unknown and the feature is reported unsupported.
+# NX-OS runs OSPFv3 for IPv6 only, so every neighbour here is in that family.
 @collector(P, "ospfv3", "show ospfv3 neighbors vrf all | json")
 def ospfv3(output: str) -> Ospfv3Neighbors:
     data = load_json(output, "show ospfv3 neighbors vrf all")
@@ -148,7 +149,7 @@ def ospfv3(output: str) -> Ospfv3Neighbors:
         vrf = ctx.get("cname", "default")
         for row in rows(ctx, "nbr"):
             interface = canonical_interface(row["intf"], P)
-            out[f"{vrf}|{row['rid']}|{interface}"] = Ospfv3Neighbor(
+            out[f"{vrf}|ipv6|{row['rid']}|{interface}"] = Ospfv3Neighbor(
                 vrf=vrf,
                 neighbor_id=row["rid"],
                 interface=interface,

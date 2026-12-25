@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .transport import (
     CommandNotSupported,
+    NotRecorded,
     Transport,
     TransportError,
     ensure_read_only,
@@ -51,7 +52,7 @@ class ReplayTransport:
     def send(self, command: str) -> str:
         path = self.folder / filename(ensure_read_only(command))
         if not path.is_file():
-            raise TransportError(f"{self.device_name}: '{command}' was not recorded ({path.name})")
+            raise NotRecorded(f"{self.device_name}: '{command}' was not recorded ({path.name})")
         text = path.read_text()
         if unknown_command_reply(text):
             raise CommandNotSupported(text)

@@ -1,0 +1,44 @@
+{
+  "neighbors": {
+    "RED|ipv4|10.2.21.1|Ethernet2": {
+      "vrf": "RED",
+      "address_family": "ipv4",
+      "neighbor_id": "10.2.21.1",
+      "interface": "Ethernet2",
+      "state": "full",
+      "role": "bdr",
+      "area": "0.0.0.0",
+      "address": null
+    },
+    "RED|ipv6|10.2.21.1|Ethernet2": {
+      "vrf": "RED",
+      "address_family": "ipv6",
+      "neighbor_id": "10.2.21.1",
+      "interface": "Ethernet2",
+      "state": "full",
+      "role": "bdr",
+      "area": "0.0.0.0",
+      "address": null
+    },
+    "default|ipv4|10.255.1.1|Ethernet1": {
+      "vrf": "default",
+      "address_family": "ipv4",
+      "neighbor_id": "10.255.1.1",
+      "interface": "Ethernet1",
+      "state": "full",
+      "role": "bdr",
+      "area": "0.0.0.0",
+      "address": null
+    },
+    "default|ipv6|10.255.1.1|Ethernet1": {
+      "vrf": "default",
+      "address_family": "ipv6",
+      "neighbor_id": "10.255.1.1",
+      "interface": "Ethernet1",
+      "state": "full",
+      "role": "bdr",
+      "area": "0.0.0.0",
+      "address": null
+    }
+  }
+}

@@ -6,8 +6,8 @@ know it exists.
 
 Three optional extras, for platforms whose CLI can't say it all in one command:
 
-``fallback``  a command to send when the device doesn't know the first one.
-              Its output goes to the same function.
+``fallback``  a command to send when the device doesn't know the first one, or
+              several to try in order. The output goes to the same function.
 ``context``   a second command whose output the function gets as a second
               argument: the table that says which VRF an interface or a
               neighbour belongs to, say. A device that doesn't know it gets "".
@@ -17,7 +17,7 @@ Three optional extras, for platforms whose CLI can't say it all in one command:
 """
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from importlib import import_module
 
@@ -40,14 +40,14 @@ class Collector:
     feature: str
     command: str
     parse: Callable[..., FeatureModel]
-    fallback: str | None = None
+    fallback: tuple[str, ...] = ()
     context: str | None = None
     each: Each | None = None
 
     @property
     def commands(self) -> tuple[str, ...]:
         """Everything this collector may send, the main command first."""
-        return tuple(c for c in (self.command, self.fallback, self.context) if c)
+        return tuple(c for c in (self.command, *self.fallback, self.context) if c)
 
     def read(self, output: str, context: str = "") -> FeatureModel:
         """Turn saved output into the model."""
@@ -55,21 +55,31 @@ class Collector:
 
     def run(self, send: Callable[[str], str]) -> FeatureModel:
         """Send what's needed through ``send`` and return the model."""
-        from ..transport import CommandNotSupported  # transport imports the inventory,
-                                                        # which imports this package
-        try:
-            output = send(self.command)
-        except CommandNotSupported:
-            if not self.fallback:
-                raise
-            output = send(self.fallback)
+        # Imported here: transport imports the inventory, which imports this package.
+        from ..transport import CommandNotSupported, NotRecorded
+
+        # The first command the device knows wins. A replay may hold only the command
+        # an earlier pyNSV asked, so one that wasn't recorded is passed over too.
+        refused: CommandNotSupported | None = None
+        missing: NotRecorded | None = None
+        for command in (self.command, *self.fallback):
+            try:
+                output = send(command)
+                break
+            except CommandNotSupported as exc:
+                refused = exc
+            except NotRecorded as exc:
+                missing = missing or exc
+        else:
+            # Refused by the device if it refused any; otherwise nothing was recorded.
+            raise refused or missing  # type: ignore[misc]
         if not self.context and not self.each:
             return self.parse(output)
 
         def ask(command: str) -> str:
             try:
                 return send(command)
-            except CommandNotSupported:
+            except (CommandNotSupported, NotRecorded):
                 return ""
 
         context = ask(self.context) if self.context else ""
@@ -84,13 +94,15 @@ _loaded = False
 
 
 def collector(platform: str, feature: str, command: str, *,
-              fallback: str | None = None, context: str | None = None,
+              fallback: str | Sequence[str] | None = None, context: str | None = None,
               each: Each | None = None):
+    fallbacks = (fallback,) if isinstance(fallback, str) else tuple(fallback or ())
+
     def register(fn: Callable[..., FeatureModel]) -> Callable[..., FeatureModel]:
         key = (platform, feature)
         if key in _REGISTRY:
             raise ValueError(f"two collectors registered for {platform}/{feature}")
-        _REGISTRY[key] = Collector(platform, feature, command, fn, fallback, context, each)
+        _REGISTRY[key] = Collector(platform, feature, command, fn, fallbacks, context, each)
         return fn
     return register
 

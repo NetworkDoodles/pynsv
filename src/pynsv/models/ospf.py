@@ -26,6 +26,9 @@ class OspfNeighbors(FeatureModel):
 
 class Ospfv3Neighbor(Record):
     vrf: str = "default"
+    # OSPFv3 runs once per address family, so one router can be a neighbour twice
+    # on the same interface.
+    address_family: Literal["ipv4", "ipv6"] = "ipv6"
     neighbor_id: str
     interface: str
     state: OspfState
@@ -35,8 +38,10 @@ class Ospfv3Neighbor(Record):
 
 
 class Ospfv3Neighbors(FeatureModel):
-    """OSPFv3 neighbours in the IPv6 address family."""
+    """OSPFv3 neighbours, in the IPv6 and the IPv4 address family."""
 
     feature: ClassVar[str] = "ospfv3"
+    schema_version: ClassVar[int] = 2    # 2: address_family added, and part of the key
 
-    neighbors: dict[str, Ospfv3Neighbor] = {}    # keyed "vrf|neighbor_id|interface"
+    # keyed "vrf|address_family|neighbor_id|interface"
+    neighbors: dict[str, Ospfv3Neighbor] = {}

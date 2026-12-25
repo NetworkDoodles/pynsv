@@ -52,3 +52,6 @@ The others use the device's own JSON.
 The code is at [gitlab.com/networkdoodles/pynsv](https://gitlab.com/networkdoodles/pynsv),
 under Apache-2.0. Issues and merge requests go there; see
 [CONTRIBUTING](https://gitlab.com/networkdoodles/pynsv/-/blob/main/CONTRIBUTING.md).
+
+What changed in each release is in the
+[changelog](https://gitlab.com/networkdoodles/pynsv/-/blob/main/CHANGELOG.md).

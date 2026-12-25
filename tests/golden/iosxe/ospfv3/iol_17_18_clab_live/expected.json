@@ -1,7 +1,8 @@
 {
   "neighbors": {
-    "default|10.1.0.1|Ethernet0/1": {
+    "default|ipv6|10.1.0.1|Ethernet0/1": {
       "vrf": "default",
+      "address_family": "ipv6",
       "neighbor_id": "10.1.0.1",
       "interface": "Ethernet0/1",
       "state": "2way",
@@ -9,8 +10,9 @@
       "area": null,
       "address": null
     },
-    "default|10.1.0.3|Ethernet0/1": {
+    "default|ipv6|10.1.0.3|Ethernet0/1": {
       "vrf": "default",
+      "address_family": "ipv6",
       "neighbor_id": "10.1.0.3",
       "interface": "Ethernet0/1",
       "state": "full",
@@ -18,8 +20,9 @@
       "area": null,
       "address": null
     },
-    "default|10.1.0.4|Ethernet0/1": {
+    "default|ipv6|10.1.0.4|Ethernet0/1": {
       "vrf": "default",
+      "address_family": "ipv6",
       "neighbor_id": "10.1.0.4",
       "interface": "Ethernet0/1",
       "state": "full",

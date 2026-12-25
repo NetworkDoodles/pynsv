@@ -1,0 +1,143 @@
+{
+    "vrfs": {
+        "default": {
+            "addressFamily": {
+                "ipv4": {
+                    "instanceId": 64,
+                    "ospf3NeighborEntries": [
+                        {
+                            "routerId": "10.255.0.2",
+                            "priority": 1,
+                            "adjacencyState": "full",
+                            "designatedRouter": "10.255.0.4",
+                            "backupDesignatedRouter": "10.255.0.2",
+                            "options": {
+                                "doNotUseInRouteCalc": false,
+                                "externalRoutingCapability": true,
+                                "multicastCapability": false,
+                                "nssaCapability": false,
+                                "activeRouter": true,
+                                "demandCircuitsSupport": false,
+                                "addressFamily": true
+                            },
+                            "areaId": "0.0.0.0",
+                            "interfaceName": "Ethernet1",
+                            "inactivity": 1798159410.37379,
+                            "details": {
+                                "bfdState": "adminDown",
+                                "bfdRequestSent": false,
+                                "stateTime": 1798158815.3738205,
+                                "grNumAttempts": 0
+                            }
+                        },
+                        {
+                            "routerId": "10.255.0.4",
+                            "priority": 1,
+                            "adjacencyState": "full",
+                            "designatedRouter": "10.255.0.4",
+                            "backupDesignatedRouter": "10.255.0.2",
+                            "options": {
+                                "doNotUseInRouteCalc": false,
+                                "externalRoutingCapability": true,
+                                "multicastCapability": false,
+                                "nssaCapability": false,
+                                "activeRouter": true,
+                                "demandCircuitsSupport": false,
+                                "addressFamily": true
+                            },
+                            "areaId": "0.0.0.0",
+                            "interfaceName": "Ethernet1",
+                            "inactivity": 1798159405.3743715,
+                            "details": {
+                                "bfdState": "adminDown",
+                                "bfdRequestSent": false,
+                                "stateTime": 1798158816.3743844,
+                                "grNumAttempts": 0
+                            }
+                        }
+                    ]
+                },
+                "ipv6": {
+                    "instanceId": 0,
+                    "ospf3NeighborEntries": [
+                        {
+                            "routerId": "10.255.0.3",
+                            "priority": 1,
+                            "adjacencyState": "full",
+                            "designatedRouter": "10.255.0.4",
+                            "backupDesignatedRouter": "10.255.0.3",
+                            "options": {
+                                "doNotUseInRouteCalc": true,
+                                "externalRoutingCapability": true,
+                                "multicastCapability": false,
+                                "nssaCapability": false,
+                                "activeRouter": true,
+                                "demandCircuitsSupport": false,
+                                "addressFamily": false
+                            },
+                            "areaId": "0.0.0.0",
+                            "interfaceName": "Ethernet1",
+                            "inactivity": 1798159406.3763292,
+                            "details": {
+                                "bfdState": "adminDown",
+                                "bfdRequestSent": false,
+                                "stateTime": 1798158821.3763556,
+                                "grNumAttempts": 0
+                            }
+                        },
+                        {
+                            "routerId": "10.255.0.4",
+                            "priority": 1,
+                            "adjacencyState": "full",
+                            "designatedRouter": "10.255.0.4",
+                            "backupDesignatedRouter": "10.255.0.3",
+                            "options": {
+                                "doNotUseInRouteCalc": true,
+                                "externalRoutingCapability": true,
+                                "multicastCapability": false,
+                                "nssaCapability": false,
+                                "activeRouter": true,
+                                "demandCircuitsSupport": false,
+                                "addressFamily": false
+                            },
+                            "areaId": "0.0.0.0",
+                            "interfaceName": "Ethernet1",
+                            "inactivity": 1798159405.3767853,
+                            "details": {
+                                "bfdState": "adminDown",
+                                "bfdRequestSent": false,
+                                "stateTime": 1798158816.3767982,
+                                "grNumAttempts": 0
+                            }
+                        },
+                        {
+                            "routerId": "10.255.0.2",
+                            "priority": 1,
+                            "adjacencyState": "2Ways",
+                            "designatedRouter": "10.255.0.4",
+                            "backupDesignatedRouter": "10.255.0.3",
+                            "options": {
+                                "doNotUseInRouteCalc": false,
+                                "externalRoutingCapability": false,
+                                "multicastCapability": false,
+                                "nssaCapability": false,
+                                "activeRouter": false,
+                                "demandCircuitsSupport": false,
+                                "addressFamily": false
+                            },
+                            "areaId": "0.0.0.0",
+                            "interfaceName": "Ethernet1",
+                            "inactivity": 1798159408.37718,
+                            "details": {
+                                "bfdState": "adminDown",
+                                "bfdRequestSent": false,
+                                "stateTime": 1798158777.377204,
+                                "grNumAttempts": 0
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    }
+}

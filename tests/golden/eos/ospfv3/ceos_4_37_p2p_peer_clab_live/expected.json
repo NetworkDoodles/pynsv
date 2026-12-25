@@ -1,7 +1,8 @@
 {
   "neighbors": {
-    "default|10.255.1.1|Ethernet1": {
+    "default|ipv6|10.255.1.1|Ethernet1": {
       "vrf": "default",
+      "address_family": "ipv6",
       "neighbor_id": "10.255.1.1",
       "interface": "Ethernet1",
       "state": "full",

@@ -1,0 +1,22 @@
+          OSPFv3 1 address-family ipv4 (router-id 10.255.0.2)
+
+Neighbor ID     Pri   State           Dead Time   Interface ID    Interface
+10.255.0.1        1   FULL/DROTHER    00:00:33    1               Ethernet0/1
+10.255.0.4        1   FULL/DR         00:00:38    3               Ethernet0/1
+
+          OSPFv3 1 address-family ipv6 (router-id 10.255.0.2)
+
+Neighbor ID     Pri   State           Dead Time   Interface ID    Interface
+10.255.0.1        1   2WAY/DROTHER    00:00:30    1               Ethernet0/1
+10.255.0.3        1   FULL/BDR        00:00:39    5               Ethernet0/1
+10.255.0.4        1   FULL/DR         00:00:38    3               Ethernet0/1
+
+          OSPFv3 1 address-family ipv4 vrf RED (router-id 10.9.0.2)
+
+Neighbor ID     Pri   State           Dead Time   Interface ID    Interface
+10.9.0.4          1   FULL/DR         00:00:39    10              Ethernet0/1.100
+
+          OSPFv3 1 address-family ipv6 vrf RED (router-id 10.9.0.2)
+
+Neighbor ID     Pri   State           Dead Time   Interface ID    Interface
+10.9.0.4          1   FULL/DR         00:00:31    10              Ethernet0/1.100

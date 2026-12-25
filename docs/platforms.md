@@ -14,7 +14,9 @@ What each platform has been run against, and what it can't tell you. Run
 
 BGP, OSPF and LLDP were up on all four when the test cases under
 `tests/golden/*/*/*live*` were captured. IPv6 routes and IPv6 BGP sessions were
-captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved.
+captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved. OSPFv3 in both
+address families, in the default table and in a VRF, was captured on IOSv, IOL,
+cEOS and Junos OS Evolved.
 
 ## Known limits
 
@@ -25,8 +27,10 @@ captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved.
   list and from `show vrf`.
 - Routes use `show ip route vrf *`, and plain `show ip route` on images that
   don't know it. Those report the default VRF only.
-- OSPFv3 uses `show ospfv3 neighbor`, and `show ipv6 ospf neighbor` on images
-  that don't know it.
+- OSPFv3 uses `show ospfv3 vrf * neighbor`, because `show ospfv3 neighbor`
+  lists the default VRF only. Images with no VRFs get `show ospfv3 neighbor`,
+  and images from before OSPFv3 had address families get `show ipv6 ospf
+  neighbor`, which is the default VRF and IPv6 only.
 - There is no `show ipv6 route vrf *`, so IPv6 routes cost one extra command per
   VRF: `show vrf` names the VRFs with an IPv6 address family, and each is asked
   for with `show ipv6 route vrf <name>`.
@@ -45,6 +49,8 @@ captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved.
 
 - OSPFv3 needs `feature ospfv3`. Without it the command is unknown and pyNSV
   reports OSPFv3 as not supported on that device.
+- OSPFv3 carries IPv6 only. NX-OS 9.3 has no IPv4 address family under
+  `router ospfv3`, so every OSPFv3 neighbour there is `ipv6`.
 - A feature that isn't enabled (`feature bgp`, `feature ospf`, `feature lldp`)
   answers `% Invalid command`, so it is reported as not supported, the same as
   a feature the image doesn't have.
@@ -62,6 +68,8 @@ captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved.
 - Classic Junos lists its internal `.local.` interface and its units along with
   the real ports.
 - No OSPF role: `show ospf neighbor` doesn't give one.
+- OSPFv3 reads the `ipv6-unicast` and `ipv4-unicast` realms. The multicast
+  realms are left out.
 - `show interfaces extensive` is large. Expect a few megabytes on a chassis with
   hundreds of ports.
 - Units are listed as their own interfaces (`et-0/0/0.0`), since that is where
@@ -75,3 +83,6 @@ captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved.
 - A feature that is off ("% BGP not active") is an empty table.
 - Old devices that only offer SHA-1 key exchange need `legacy_ssh: true` in the
   testbed. Lab nodes that are rebuilt often need `check_host_key: false`.
+- A recording keeps replaying after an upgrade. Where a newer pyNSV asks a
+  device a different command first, the replay uses the command the recording
+  holds and reads what was known when it was made.

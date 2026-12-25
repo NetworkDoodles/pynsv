@@ -1,0 +1,191 @@
+{
+    "ospf3-neighbor-information-all" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/junos/26.2R0/junos-routing"},
+        "ospf3-instance-neighbor" : [
+        {
+            "ospf-instance-name" : [
+            {
+                "data" : "master"
+            }
+            ],
+            "ospf3-realm-neighbor" : [
+            {
+                "ospf3-realm-name" : [
+                {
+                    "data" : "ipv6-unicast"
+                }
+                ],
+                "ospf3-neighbor" : [
+                {
+                    "interface-name" : [
+                    {
+                        "data" : "et-0/0/0.0"
+                    }
+                    ],
+                    "ospf-neighbor-state" : [
+                    {
+                        "data" : "Full"
+                    }
+                    ],
+                    "neighbor-id" : [
+                    {
+                        "data" : "10.255.1.2"
+                    }
+                    ],
+                    "neighbor-priority" : [
+                    {
+                        "data" : "1"
+                    }
+                    ],
+                    "activity-timer" : [
+                    {
+                        "data" : "38"
+                    }
+                    ],
+                    "neighbor-address" : [
+                    {
+                        "data" : "fe80::a8c1:abff:fe66:e987"
+                    }
+                    ]
+                }
+                ]
+            },
+            {
+                "ospf3-realm-name" : [
+                {
+                    "data" : "ipv4-unicast"
+                }
+                ],
+                "ospf3-neighbor" : [
+                {
+                    "interface-name" : [
+                    {
+                        "data" : "et-0/0/0.0"
+                    }
+                    ],
+                    "ospf-neighbor-state" : [
+                    {
+                        "data" : "Full"
+                    }
+                    ],
+                    "neighbor-id" : [
+                    {
+                        "data" : "10.255.1.2"
+                    }
+                    ],
+                    "neighbor-priority" : [
+                    {
+                        "data" : "1"
+                    }
+                    ],
+                    "activity-timer" : [
+                    {
+                        "data" : "36"
+                    }
+                    ],
+                    "neighbor-address" : [
+                    {
+                        "data" : "fe80::a8c1:abff:fe66:e987"
+                    }
+                    ]
+                }
+                ]
+            }
+            ]
+        },
+        {
+            "ospf-instance-name" : [
+            {
+                "data" : "RED"
+            }
+            ],
+            "ospf3-realm-neighbor" : [
+            {
+                "ospf3-realm-name" : [
+                {
+                    "data" : "ipv6-unicast"
+                }
+                ],
+                "ospf3-neighbor" : [
+                {
+                    "interface-name" : [
+                    {
+                        "data" : "et-0/0/1.0"
+                    }
+                    ],
+                    "ospf-neighbor-state" : [
+                    {
+                        "data" : "Full"
+                    }
+                    ],
+                    "neighbor-id" : [
+                    {
+                        "data" : "10.2.21.2"
+                    }
+                    ],
+                    "neighbor-priority" : [
+                    {
+                        "data" : "1"
+                    }
+                    ],
+                    "activity-timer" : [
+                    {
+                        "data" : "30"
+                    }
+                    ],
+                    "neighbor-address" : [
+                    {
+                        "data" : "fe80::a8c1:abff:feaf:ec92"
+                    }
+                    ]
+                }
+                ]
+            },
+            {
+                "ospf3-realm-name" : [
+                {
+                    "data" : "ipv4-unicast"
+                }
+                ],
+                "ospf3-neighbor" : [
+                {
+                    "interface-name" : [
+                    {
+                        "data" : "et-0/0/1.0"
+                    }
+                    ],
+                    "ospf-neighbor-state" : [
+                    {
+                        "data" : "Full"
+                    }
+                    ],
+                    "neighbor-id" : [
+                    {
+                        "data" : "10.2.21.2"
+                    }
+                    ],
+                    "neighbor-priority" : [
+                    {
+                        "data" : "1"
+                    }
+                    ],
+                    "activity-timer" : [
+                    {
+                        "data" : "37"
+                    }
+                    ],
+                    "neighbor-address" : [
+                    {
+                        "data" : "fe80::a8c1:abff:feaf:ec92"
+                    }
+                    ]
+                }
+                ]
+            }
+            ]
+        }
+        ]
+    }
+    ]
+}

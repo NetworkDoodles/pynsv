@@ -1,7 +1,18 @@
+from pathlib import Path
+
 import pytest
 
+from pynsv import collectors
 from pynsv.replay import RecordingTransport, ReplayTransport, filename, scrub
-from pynsv.transport import ReadOnlyError, TransportError, ensure_read_only
+from pynsv.transport import (
+    CommandNotSupported,
+    NotRecorded,
+    ReadOnlyError,
+    TransportError,
+    ensure_read_only,
+)
+
+GOLDEN = Path(__file__).parent / "golden"
 
 
 class Fake:
@@ -110,3 +121,48 @@ def test_unknown_command_wording_per_platform():
     assert unknown_command_reply("error: syntax error: lldp\n")
     assert unknown_command_reply("% BGP not active\n") is None
     assert unknown_command_reply('{"interfaces": {}}') is None
+
+
+
+# --- Recordings made by an earlier pyNSV, which asked a different command
+
+REFUSAL = "% Invalid input detected at '^' marker.\n"
+
+
+def _replay(tmp_path, files):
+    folder = tmp_path / "r1"
+    folder.mkdir()
+    for name, text in files.items():
+        (folder / name).write_text(text)
+    replay = ReplayTransport(tmp_path, "r1")
+    replay.open()
+    return replay
+
+
+def test_a_recording_that_holds_only_an_older_command_still_replays(tmp_path):
+    """0.1.0 asked IOS-XE for "show ospfv3 neighbor"; later versions ask a wider command first."""
+    then = (GOLDEN / "iosxe" / "ospfv3" / "iol_17_18_clab_live" / "input.txt").read_text()
+    replay = _replay(tmp_path, {"show_ospfv3_neighbor.txt": then})
+    neighbors = collectors.get("iosxe", "ospfv3").run(replay.send).neighbors
+    assert len(neighbors) == 3
+
+
+def test_a_recording_with_none_of_the_commands_is_an_error_naming_the_first(tmp_path):
+    replay = _replay(tmp_path, {})
+    with pytest.raises(NotRecorded, match=r"'show ospfv3 vrf \* neighbor' was not recorded"):
+        collectors.get("iosxe", "ospfv3").run(replay.send)
+
+
+def test_a_recording_where_the_device_refused_is_still_not_supported(tmp_path):
+    replay = _replay(tmp_path, {"show_ospfv3_neighbor.txt": REFUSAL,
+                                "show_ipv6_ospf_neighbor.txt": REFUSAL})
+    with pytest.raises(CommandNotSupported):
+        collectors.get("iosxe", "ospfv3").run(replay.send)
+
+
+def test_a_second_command_the_recording_lacks_is_passed_over(tmp_path):
+    """A recording from before a collector gained its second command reads as it did then."""
+    table = (GOLDEN / "iosxe" / "ospf" / "iosv_15_9_clab_live" / "input.txt").read_text()
+    replay = _replay(tmp_path, {"show_ip_ospf_neighbor.txt": table})
+    neighbors = collectors.get("iosxe", "ospf").run(replay.send).neighbors
+    assert neighbors and {n.vrf for n in neighbors.values()} == {"default"}

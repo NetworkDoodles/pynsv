@@ -16,6 +16,15 @@ class CommandNotSupported(TransportError):
     """The device doesn't know the command: its image has no such feature."""
 
 
+class NotRecorded(TransportError):
+    """A replay was asked for a command its recording doesn't hold.
+
+    Usually the recording was made by an earlier pyNSV that asked a different
+    question, so a collector treats it as a command the device didn't know and
+    moves on to the next one it can use.
+    """
+
+
 # How each CLI says "I don't have that command": IOS-XE/NX-OS/EOS, then Junos.
 _UNKNOWN_COMMAND = re.compile(
     r"^\s*(% ?(Invalid|Incomplete|Unknown) (input|command).*"

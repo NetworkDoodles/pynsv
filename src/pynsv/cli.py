@@ -82,8 +82,8 @@ def main(argv: list[str] | None = None) -> int:
             return _genie(args)
         for found in collectors.available():
             print(f"{found.platform:<6} {found.feature:<11} {found.command}")
-            if found.fallback:
-                print(f"{'':<18} or, where that isn't known: {found.fallback}")
+            for fallback in found.fallback:
+                print(f"{'':<18} or, where that isn't known: {fallback}")
             if found.context:
                 print(f"{'':<18} with: {found.context}")
             if found.each:

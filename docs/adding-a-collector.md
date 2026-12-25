@@ -26,7 +26,8 @@ def ospf(output: str, vrf_table: str = "") -> OspfNeighbors: ...
 ```
 
 `fallback` is sent when the device doesn't know the first command, and its
-output goes to the same function. `context` is a second command whose output
+output goes to the same function. Give a tuple to try several in order.
+`context` is a second command whose output
 arrives as a second argument; a device that doesn't know it gets an empty
 string, so the function has to cope without it. In a golden case the second
 command's output goes in `context.txt`.
