@@ -29,8 +29,8 @@ Documentation: <https://pynsv.readthedocs.io>
 
 IOS-XE text is parsed with [ntc-templates](https://github.com/networktocode/ntc-templates).
 The others use the device's own JSON. `pynsv collectors` lists the exact
-command each one sends. [docs/models.md](docs/models.md) describes every field, and
-[docs/platforms.md](docs/platforms.md) lists what each platform was tested on
+command each one sends. [docs/models.md](https://pynsv.readthedocs.io/en/latest/models/) describes every field, and
+[docs/platforms.md](https://pynsv.readthedocs.io/en/latest/platforms/) lists what each platform was tested on
 and what it can't report.
 
 pyNSV only reads. It refuses to send anything that isn't a single `show`
@@ -148,7 +148,7 @@ def test_running_the_approved_release(device, genie):
 ```
 
 Those results are Genie's own dicts, not pyNSV models. See
-[docs/genie.md](docs/genie.md).
+[docs/genie.md](https://pynsv.readthedocs.io/en/latest/genie/).
 
 ## From an MCP client
 
@@ -171,8 +171,7 @@ It is built around the check before and after a change: `pynsv_take_snapshot`
 before, `pynsv_check_baseline` after. Like the rest of pyNSV it only sends
 `show` commands. The testbed and the snapshot directory come from the server's
 own configuration, never from the client, and the testbed can be a pyATS file.
-See [docs/mcp.md](docs/mcp.md). The server is new in 0.2.0, and that page has
-the install line to use until 0.2.0 is on PyPI.
+See [docs/mcp.md](https://pynsv.readthedocs.io/en/latest/mcp/).
 
 ## What it doesn't do yet
 
@@ -183,12 +182,12 @@ the install line to use until 0.2.0 is on PyPI.
 ## Contributing
 
 The most useful thing you can send is real device output and what it should
-normalize to. See [CONTRIBUTING.md](CONTRIBUTING.md).
+normalize to. See [CONTRIBUTING.md](https://gitlab.com/networkdoodles/pynsv/-/blob/main/CONTRIBUTING.md).
 
 Issues and merge requests go to [GitLab](https://gitlab.com/networkdoodles/pynsv).
 The GitHub repository is a read-only mirror.
 
-[CHANGELOG.md](CHANGELOG.md) lists what changed in each release.
+[CHANGELOG.md](https://gitlab.com/networkdoodles/pynsv/-/blob/main/CHANGELOG.md) lists what changed in each release.
 
 ## Licence
 

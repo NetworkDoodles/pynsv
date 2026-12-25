@@ -8,15 +8,8 @@ of pyNSV: devices get `show` commands and nothing else.
 pip install "pynsv[mcp,ssh]"
 ```
 
-The server is new in 0.2.0. Until that release is on PyPI, install it from the
-repository:
-
-```bash
-pip install "pynsv[mcp,ssh] @ git+https://gitlab.com/networkdoodles/pynsv.git"
-```
-
-That adds the official MCP Python SDK and a `pynsv-mcp` command. The server
-never calls a language model and needs no API key.
+That adds the official MCP Python SDK and a `pynsv-mcp` command. It needs pyNSV
+0.2.0 or later. The server never calls a language model and needs no API key.
 
 ## Start it
 

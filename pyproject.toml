@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pynsv"
-version = "0.2.0.dev0"
+version = "0.2.0"
 description = "Multi-vendor network state testing: collect, normalize, snapshot and diff, driven from pytest"
 readme = "README.md"
 license = "Apache-2.0"

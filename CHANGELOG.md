@@ -2,7 +2,7 @@
 
 What changed in each release.
 
-## Unreleased
+## 0.2.0 - 2026-12-25
 
 Three models changed, so take a new baseline after upgrading. A diff against a
 snapshot saved by 0.1.0 names the model that changed, in one line per device,
