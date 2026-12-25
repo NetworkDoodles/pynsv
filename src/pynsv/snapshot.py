@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -151,7 +151,8 @@ def _skipped(key: str, volatile: frozenset[str]) -> bool:
 
 
 def _walk(before: Any, after: Any, path: tuple[str, ...], volatile: frozenset[str],
-          found: list[tuple[tuple[str, ...], str, Any, Any]]) -> None:
+          found: list[tuple[tuple[str, ...], str, Any, Any]],
+          alike: Mapping[str, frozenset[str]] | None = None) -> None:
     if isinstance(before, dict) and isinstance(after, dict):
         for key in sorted(before.keys() | after.keys()):
             if _skipped(key, volatile):
@@ -162,8 +163,11 @@ def _walk(before: Any, after: Any, path: tuple[str, ...], volatile: frozenset[st
             elif key not in after:
                 found.append((here, "removed", before[key], None))
             else:
-                _walk(before[key], after[key], here, volatile, found)
+                _walk(before[key], after[key], here, volatile, found, alike)
     elif before != after:
+        same = alike.get(path[-1]) if alike and path else None
+        if same and isinstance(before, str) and before in same and after in same:
+            return      # two names for one condition, such as a BGP session that is down
         found.append((path, "changed", before, after))
 
 
@@ -182,9 +186,12 @@ def diff(before: Snapshot, after: Snapshot, include_volatile: bool = False) -> l
                 changes.append(Change(name, feature, ("(not collected on one side)",), kind))
                 continue
             model = MODELS.get(feature)
-            volatile = frozenset() if include_volatile or model is None else model.volatile
+            volatile: frozenset[str] = frozenset()
+            alike: Mapping[str, frozenset[str]] | None = None
+            if model is not None and not include_volatile:
+                volatile, alike = model.volatile, model.alike
             found: list[tuple[tuple[str, ...], str, Any, Any]] = []
-            _walk(old.features[feature], new.features[feature], (), volatile, found)
+            _walk(old.features[feature], new.features[feature], (), volatile, found, alike)
             versions = (before.models.get(feature, 1), after.models.get(feature, 1))
             if found and versions[0] != versions[1]:
                 # The model changed shape between the two, so the rows differ whether

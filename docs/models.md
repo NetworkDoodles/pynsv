@@ -38,6 +38,11 @@ session carries.
 | `admin_up` | `False` when the neighbour is shut down in the config. Its state is then `idle` |
 | `address_families` | The unicast families the neighbour is configured for, `ipv4` and `ipv6`, each with its own `prefixes_received`. Empty for a neighbour that carries only other families |
 
+A session that is down moves between `idle`, `connect` and `active` by itself,
+so a diff takes every state but `established` as one. It lists a session that
+went down or came up, and not one that was down before and still is.
+`--include-volatile` lists those moves as well.
+
 A family's `prefixes_received` is `None` while the session is down. It is also
 `None` when the session came up without that family because only one end has it
 configured: the neighbour is `established` and that family has no count.

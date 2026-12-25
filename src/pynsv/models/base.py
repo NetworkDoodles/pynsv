@@ -17,8 +17,14 @@ class FeatureModel(Record):
 
     ``volatile`` names fields that change on a healthy network (counters, timers).
     A diff leaves them out unless asked.
+
+    ``alike`` names, for a field, values that a diff takes as one because a device
+    moves between them with nothing changing: a BGP session that is down goes from
+    idle to active and back. A diff lists a move between them only when asked for
+    the volatile fields.
     """
 
     feature: ClassVar[str]
     schema_version: ClassVar[int] = 1
     volatile: ClassVar[frozenset[str]] = frozenset()
+    alike: ClassVar[dict[str, frozenset[str]]] = {}

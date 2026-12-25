@@ -21,6 +21,11 @@ device, instead of listing every neighbour.
   on IOS-XE, NX-OS and EOS. It is now listed with its state, `admin_up` and no
   address families. On EOS that takes one more command,
   `show bgp neighbors vrf all | json`.
+- **A BGP session that is down in both snapshots is no longer a change.** A
+  session that is down moves between `idle`, `connect` and `active` by itself,
+  and every move used to be listed. `pynsv diff` now lists a session that went
+  down or came up, and `--include-volatile` lists the moves between the down
+  states as well.
 - **`ospfv3` keys now carry the address family.** OSPFv3 runs once per address
   family, so a router that carries IPv4 and IPv6 is a neighbour twice on the
   same interface. Each neighbour has an `address_family` (`ipv4` or `ipv6`) and

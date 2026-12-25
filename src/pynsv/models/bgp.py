@@ -36,5 +36,9 @@ class BgpNeighbor(Record):
 class BgpNeighbors(FeatureModel):
     feature: ClassVar[str] = "bgp"
     schema_version: ClassVar[int] = 2    # 2: prefix counts per address family, and admin_up
+    # A session that is down wanders between these by itself. Down before and down after
+    # is not a change, whichever of them it was in each time.
+    alike: ClassVar[dict[str, frozenset[str]]] = {
+        "state": frozenset({"idle", "connect", "active", "opensent", "openconfirm"})}
 
     neighbors: dict[str, BgpNeighbor] = {}    # keyed "vrf|address"

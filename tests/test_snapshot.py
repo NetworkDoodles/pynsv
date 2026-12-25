@@ -69,6 +69,40 @@ def test_a_bgp_neighbour_shut_down_between_two_snapshots():
     ]
 
 
+def _one_neighbour(feature, table, **fields):
+    return Snapshot(models={feature: MODELS[feature].schema_version}, devices={
+        "r1": DeviceSnapshot(platform="iosxe", features={feature: {table: {"k": fields}}})})
+
+
+def test_a_bgp_session_that_is_down_before_and_after_is_not_a_change():
+    """A session that is down moves between idle, connect and active by itself."""
+    def bgp(state, admin_up=True):
+        return _one_neighbour("bgp", "neighbors", state=state, admin_up=admin_up)
+
+    for was, now in (("active", "idle"), ("idle", "connect"), ("connect", "opensent"),
+                     ("openconfirm", "active")):
+        assert diff(bgp(was), bgp(now)) == []
+        moved = diff(bgp(was), bgp(now), include_volatile=True)
+        assert [(c.path[-1], c.before, c.after) for c in moved] == [("state", was, now)]
+    # Going down and coming up are changes, from and to any of them.
+    for was, now in (("established", "idle"), ("established", "active"), ("idle", "established"),
+                     ("opensent", "established")):
+        assert [(c.before, c.after) for c in diff(bgp(was), bgp(now))] == [(was, now)]
+    # Shutting a session that was already down still shows, as the reason it is down.
+    assert [(c.path[-1], c.before, c.after) for c in diff(bgp("active"), bgp("idle", False))] == [
+        ("admin_up", True, False)]
+
+
+def test_only_bgp_treats_its_down_states_as_one():
+    def ospf(state):
+        return _one_neighbour("ospf", "neighbors", state=state)
+
+    assert [(c.before, c.after) for c in diff(ospf("init"), ospf("exstart"))] == [
+        ("init", "exstart")]
+    assert MODELS["bgp"].alike["state"] == {"idle", "connect", "active", "opensent", "openconfirm"}
+    assert all(not model.alike for name, model in MODELS.items() if name != "bgp")
+
+
 def test_a_snapshot_records_the_version_of_each_model_it_holds(example, example_testbed):
     snapshot = _learn(example, example_testbed, "before", features=["bgp", "lldp"])
     assert snapshot.models == {"bgp": MODELS["bgp"].schema_version,
