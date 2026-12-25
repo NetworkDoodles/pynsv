@@ -19,7 +19,8 @@ address families, in the default table and in a VRF, was captured on IOSv, IOL,
 cEOS and Junos OS Evolved. BGP sessions that carry IPv4 and IPv6 together, in
 the default table and in a VRF, and a neighbour shut down in the config were
 captured on the same five. A session with an address family configured on one
-end only was captured on IOSv, IOL, cEOS and Nexus 9000v.
+end only was captured on IOSv, IOL, cEOS and Nexus 9000v, and so were sessions
+that carry only EVPN or VPNv4 routes.
 
 ## Known limits
 
@@ -46,11 +47,11 @@ end only was captured on IOSv, IOL, cEOS and Nexus 9000v.
   OSPF commands. Those are reported as not supported, not as errors.
 - Two BGP neighbours that never came up can swap between `idle` and `active`
   from one read to the next, which shows in a diff.
-- A BGP neighbour is listed when the summary has it under IPv4, IPv6, VPNv4 or
-  VPNv6 unicast. One that carries only another family (EVPN, multicast) is not
-  listed. A neighbour outside a VRF that carries the VPN routes themselves is
-  listed with its state and no address families, because its count is of VPN
-  routes.
+- BGP prefixes are counted where the summary lists a neighbour under IPv4 or
+  IPv6 unicast, and under VPNv4 or VPNv6 unicast for a neighbour in a VRF. A
+  neighbour in any other part of the summary is listed with its state and no
+  address families: an EVPN session, or a VPNv4 session outside a VRF, whose
+  count is of VPN routes.
 - Virtual images (IOSv, IOL) print no speed line, so `speed_mbps` is empty there.
 
 **NX-OS**
@@ -68,15 +69,14 @@ end only was captured on IOSv, IOL, cEOS and Nexus 9000v.
   which names the neighbour only when exactly as many neighbours are up with 0
   prefixes as the count says are missing. When it can't tell which neighbour it
   is, the family keeps a count of 0 for each of them.
-- A BGP neighbour that carries only families other than IPv4 and IPv6 unicast
-  is not listed.
 
 **EOS**
 
-- BGP is read from `show ip bgp summary` and `show ipv6 bgp summary`, which
+- BGP takes three commands. `show ip bgp summary` and `show ipv6 bgp summary`
   list the neighbours activated for IPv4 and for IPv6 unicast. A neighbour
   activated only for another family, such as an EVPN overlay session, is in
-  neither and is not listed.
+  neither, so `show bgp neighbors` is read for those. Its JSON runs to about
+  10 KB a neighbour.
 
 **Junos**
 

@@ -1,6 +1,8 @@
 import json
+from pathlib import Path
 
 from pynsv.cli import main
+from pynsv.collectors._util import load_json_documents
 
 GOLDEN = "tests/golden"
 
@@ -12,6 +14,9 @@ def test_collectors_lists_every_pair(capsys):
     extra = [line.strip() for line in lines if line.startswith(" ")]
     assert "with: show vrf" in extra
     assert "with: show ipv6 route vrf all | json" in extra
+    # A collector with two extra commands lists both, in the order they are sent.
+    at = extra.index("with: show ipv6 bgp summary vrf all | json")
+    assert extra[at + 1] == "with: show bgp neighbors vrf all | json"
     assert "or, where that isn't known: show ip route" in extra
 
 
@@ -20,6 +25,19 @@ def test_parse(capsys):
                  f"{GOLDEN}/nxos/bgp/basic/input.txt"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["neighbors"]["default|10.0.12.2"]["state"] == "established"
+
+
+def test_parse_takes_the_output_of_each_extra_command(tmp_path, capsys):
+    case = Path(GOLDEN) / "eos" / "bgp" / "ceos_4_37_evpn_only_clab_live"
+    files = []
+    for n, document in enumerate(
+            load_json_documents((case / "context.txt").read_text(), "context.txt")):
+        files.append(tmp_path / f"{n}.json")
+        files[-1].write_text(json.dumps(document))
+    assert len(files) == 2
+    assert main(["parse", "--platform", "eos", "--feature", "bgp", str(case / "input.txt"),
+                 "--context", str(files[0]), "--context", str(files[1])]) == 0
+    assert json.loads(capsys.readouterr().out) == json.loads((case / "expected.json").read_text())
 
 
 def test_parse_reports_output_it_cannot_read(tmp_path, capsys):

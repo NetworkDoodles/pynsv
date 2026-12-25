@@ -105,8 +105,8 @@ def _bgp_without_family(saf: dict[str, Any], peers: list[dict[str, Any]]) -> set
 
 
 # Not "show ip bgp summary": NX-OS 9.3 has no JSON output for that form.
-# "all" address families, of which the unicast two are read. A neighbour is listed
-# under every family it is configured for.
+# "all" address families. A neighbour is listed under every family it is configured
+# for; the unicast two are counted, and a neighbour in any other is listed without one.
 @collector(P, "bgp", "show bgp vrf all all summary | json")
 def bgp(output: str) -> BgpNeighbors:
     data = load_json(output, "show bgp vrf all all summary")
@@ -116,10 +116,8 @@ def bgp(output: str) -> BgpNeighbors:
         for af in rows(vrf_row, "af"):
             for saf in rows(af, "saf"):
                 family = _BGP_FAMILIES.get(saf.get("af-name", "IPv4 Unicast"))
-                if family is None:
-                    continue
                 peers = rows(saf, "neighbor")
-                without = _bgp_without_family(saf, peers)
+                without = _bgp_without_family(saf, peers) if family else set()
                 for peer in peers:
                     word = str(peer.get("state", ""))
                     state = bgp_state(word)
@@ -131,6 +129,8 @@ def bgp(output: str) -> BgpNeighbors:
                         state=state,  # type: ignore[arg-type]
                         admin_up=not bgp_shut(word),
                     ))
+                    if family is None:
+                        continue
                     counted = state == "established" and address not in without
                     found.address_families[family] = BgpAddressFamily(
                         prefixes_received=to_int(peer.get("prefixreceived")) if counted else None)

@@ -30,7 +30,10 @@ output goes to the same function. Give a tuple to try several in order.
 `context` is a second command whose output
 arrives as a second argument; a device that doesn't know it gets an empty
 string, so the function has to cope without it. In a golden case the second
-command's output goes in `context.txt`.
+command's output goes in `context.txt`. Give a tuple to send several: their
+outputs arrive one after another in that argument, and go in `context.txt` the
+same way. `load_json_documents` reads them back when they are JSON. Tell them
+apart by what they hold, because any of them can be missing.
 
 A table with no "all VRFs" form needs a command per VRF. `each` names the
 command that lists them, the command to repeat, and a function that reads the

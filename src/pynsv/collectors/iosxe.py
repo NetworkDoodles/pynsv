@@ -116,8 +116,9 @@ def interfaces(output: str) -> Interfaces:
 
 _BGP_NEIGHBOR = re.compile(r"^BGP neighbor is (\S+?),\s+(?:vrf (\S+?),\s+)?remote AS")
 _BGP_FAMILY = re.compile(r"^For address family: (.+?)\s*$")
-# The summary's sections that are read, and the family each one counts prefixes for.
-# The two VPN sections hold a VRF's own neighbours; no heading at all is IPv4.
+# The summary's sections whose prefix counts are kept, and the family each one counts
+# for. The two VPN sections hold a VRF's own neighbours; no heading at all is IPv4.
+# A neighbour in any other section (EVPN, multicast) is listed without a family.
 _BGP_FAMILIES: dict[str, BgpFamily] = {
     "": "ipv4", "IPv4 Unicast": "ipv4", "IPv6 Unicast": "ipv6",
     "VPNv4 Unicast": "ipv4", "VPNv6 Unicast": "ipv6",
@@ -182,18 +183,15 @@ def bgp(output: str, neighbors: str = "") -> BgpNeighbors:
     out: dict[str, BgpNeighbor] = {}
     vrfs = _bgp_vrfs(neighbors)
     for family, address, remote_as, last in _bgp_rows(output):
-        if family not in _BGP_FAMILIES:
-            continue
-        vrf = "default"
-        if family.startswith("VPN"):
-            # One address can be a neighbour in two VRFs; both commands list them in
-            # the same order, so take them off the front as they come.
-            listed = vrfs.get(family, [])
-            match = next((pair for pair in listed if pair[0] == address), None)
-            if match is None:
-                raise ParseError(f"can't tell which VRF BGP neighbour {address} is in")
+        # One address can be a neighbour in two VRFs; both commands list them in
+        # the same order, so take them off the front as they come.
+        listed = vrfs.get(family, [])
+        match = next((pair for pair in listed if pair[0] == address), None)
+        if match is not None:
             listed.remove(match)
-            vrf = match[1]
+        elif family.startswith("VPN"):
+            raise ParseError(f"can't tell which VRF BGP neighbour {address} is in")
+        vrf = match[1] if match else "default"
         received = to_int(last)
         up = received is not None or last == _BGP_NOT_NEGOTIATED
         peer = out.setdefault(f"{vrf}|{address}", BgpNeighbor(
@@ -203,11 +201,12 @@ def bgp(output: str, neighbors: str = "") -> BgpNeighbors:
             state="established" if up else bgp_state(last),  # type: ignore[arg-type]
             admin_up=not bgp_shut(last),
         ))
-        if family.startswith("VPN") and vrf == "default":
-            # The neighbours that carry the VPN routes themselves are listed here too.
-            # Their count is of VPN routes, which this model has no family for.
+        counted = _BGP_FAMILIES.get(family)
+        if counted is None or (family.startswith("VPN") and vrf == "default"):
+            # A section this model has no family for. The VPN sections are among them
+            # for the neighbours that carry the VPN routes themselves.
             continue
-        peer.address_families[_BGP_FAMILIES[family]] = BgpAddressFamily(prefixes_received=received)
+        peer.address_families[counted] = BgpAddressFamily(prefixes_received=received)
     return BgpNeighbors(neighbors=out)
 
 

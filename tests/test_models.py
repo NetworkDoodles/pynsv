@@ -5,7 +5,13 @@ from pathlib import Path
 import pytest
 
 from pynsv import collectors
-from pynsv.collectors._util import bgp_shut, bgp_state, canonical_interface, normalize_mac
+from pynsv.collectors._util import (
+    bgp_shut,
+    bgp_state,
+    canonical_interface,
+    load_json_documents,
+    normalize_mac,
+)
 from pynsv.collectors.nxos import rows
 from pynsv.models import MODELS, BgpAddressFamily
 
@@ -393,3 +399,113 @@ def test_bgp_states_that_say_a_neighbour_is_shut():
     assert [bgp_shut(text) for text in ("Idle (Admin)", "Shut (Admin)", "Idle(Admin)",
                                         "Idle (PfxCt)", "Active", "12")] == [
         True, True, True, False, False, False]
+
+
+# --- BGP: neighbours that carry only other address families
+
+OTHER_FAMILIES = [("iosxe", "iol_17_18_evpn_and_vpn_only_clab_live"),
+                  ("iosxe", "iosv_15_9_vpn_only_clab_live"),
+                  ("nxos", "n9kv_9_3_evpn_only_clab_live"),
+                  ("eos", "ceos_4_37_evpn_only_clab_live")]
+
+
+@pytest.mark.parametrize(("platform", "case"), OTHER_FAMILIES)
+def test_a_neighbour_that_carries_only_another_family_is_listed_without_one(platform, case):
+    """EVPN and VPN sessions between loopbacks: their state is read, their routes aren't counted."""
+    peers = _basic(platform, "bgp", case).neighbors
+    others = {key: peer for key, peer in peers.items() if not peer.address_families}
+    assert others and all(key.startswith("default|10.255.0.") for key in others)
+    assert any(peer.state == "established" for peer in others.values())
+    assert all(peer.prefixes_received is None for peer in others.values())
+    # One of them is shut down in the config, and says so.
+    assert [key for key, peer in others.items() if not peer.admin_up] == ["default|10.255.0.97"]
+    # The neighbours with unicast routes are beside them, read as before.
+    assert any(peer.prefixes_received for peer in peers.values())
+
+
+def _eos_other_families():
+    folder = GOLDEN / "eos" / "bgp" / "ceos_4_37_evpn_only_clab_live"
+    summary6, neighbor_list = (
+        json.dumps(document)
+        for document in load_json_documents((folder / "context.txt").read_text(), "context.txt"))
+    return (folder / "input.txt").read_text(), summary6, neighbor_list
+
+
+def test_eos_tells_a_neighbour_that_is_shut_from_one_it_cannot_reach():
+    peers = _basic("eos", "bgp", "ceos_4_37_evpn_only_clab_live").neighbors
+    assert {key: peer.admin_up for key, peer in peers.items() if peer.state == "idle"} == {
+        "default|10.255.0.96": True, "default|10.255.0.97": False}
+
+
+def test_eos_reads_the_two_summaries_as_before_without_the_neighbour_list():
+    """What a recording made by an earlier release holds."""
+    summary, summary6, neighbor_list = _eos_other_families()
+    read = collectors.get("eos", "bgp").read
+    whole = read(summary, summary6 + "\n" + neighbor_list).neighbors
+    without = read(summary, summary6).neighbors
+    assert set(whole) - set(without) == {"default|10.255.0.2", "default|10.255.0.3",
+                                         "default|10.255.0.96", "default|10.255.0.97"}
+    assert all(whole[key] == peer for key, peer in without.items())
+    # The outputs are told apart by what they hold, not by where they come.
+    assert read(summary, neighbor_list + "\n" + summary6).neighbors == whole
+    assert read(summary, "").neighbors == without
+
+
+def test_a_collector_can_send_several_extra_commands():
+    from pynsv.transport import CommandNotSupported
+    summary, summary6, neighbor_list = _eos_other_families()
+    answers = {"show ip bgp summary vrf all | json": summary,
+               "show ipv6 bgp summary vrf all | json": summary6,
+               "show bgp neighbors vrf all | json": neighbor_list}
+    found = collectors.get("eos", "bgp")
+    assert found.commands == tuple(answers)
+    sent = []
+
+    def send(command):
+        sent.append(command)
+        return answers[command]
+
+    assert found.run(send) == _basic("eos", "bgp", "ceos_4_37_evpn_only_clab_live")
+    assert sent == list(answers)
+
+    def without_the_last(command):
+        if command == "show bgp neighbors vrf all | json":
+            raise CommandNotSupported("% Invalid input")
+        return answers[command]
+
+    # A device that doesn't know one of them is read from the rest.
+    assert set(found.run(without_the_last).neighbors) == {
+        "default|10.1.0.2", "default|10.1.0.3", "default|10.1.0.99"}
+
+
+def test_several_json_documents_in_one_text():
+    text = 'leaf1#show a | json\n{"a": 1}\n\n{"b": {"c": [1, 2]}}\n'
+    assert load_json_documents(text, "show a") == [{"a": 1}, {"b": {"c": [1, 2]}}]
+    assert load_json_documents("", "show a") == []
+    with pytest.raises(collectors.ParseError, match="'show a' returned JSON that doesn't parse"):
+        load_json_documents('{"a": 1}\n{"b": ', "show a")
+
+
+def test_iosxe_takes_the_vrf_of_a_neighbour_in_any_section_from_the_neighbour_list():
+    """No capture of this one: the neighbour list is edited to put the neighbour in a VRF."""
+    folder = GOLDEN / "iosxe" / "bgp" / "iol_17_18_evpn_and_vpn_only_clab_live"
+    summary = (folder / "input.txt").read_text()
+    listed = (folder / "context.txt").read_text()
+    edited = listed.replace("is 10.255.0.97,  remote AS", "is 10.255.0.97,  vrf RED,  remote AS")
+    assert edited != listed
+    peers = collectors.get("iosxe", "bgp").read(summary, edited).neighbors
+    assert "default|10.255.0.97" not in peers
+    assert (peers["RED|10.255.0.97"].state, peers["RED|10.255.0.97"].address_families) == (
+        "idle", {})
+
+
+def test_junos_lists_a_neighbour_with_no_unicast_family_without_one():
+    """Edited from a capture: no Junos device with an EVPN-only neighbour was at hand."""
+    folder = GOLDEN / "junos" / "bgp" / "evo_26_2_both_families_clab_live"
+    text = (folder / "input.txt").read_text()
+    edited = (text.replace("inet-unicast inet6-unicast", "evpn")
+              .replace('"RED.inet.0"', '"RED.evpn.0"').replace('"RED.inet6.0"', '"RED.evpn.0"')
+              .replace('"inet.0"', '"bgp.evpn.0"').replace('"inet6.0"', '"bgp.evpn.0"'))
+    peers = collectors.get("junos", "bgp").read(edited).neighbors
+    assert {key: (peer.state, peer.address_families) for key, peer in peers.items()} == {
+        "default|10.2.12.2": ("established", {}), "RED|10.2.21.2": ("established", {})}

@@ -16,6 +16,11 @@ device, instead of listing every neighbour.
   `prefixes_received` under `ipv4` and `ipv6` for the families it is configured
   for. In a test, `neighbor.prefixes_received` still works and is the families
   added up. A snapshot stores the families only.
+- **BGP neighbours that carry only other address families are listed.** An
+  EVPN overlay session, or a VPNv4 session between two PE routers, was left out
+  on IOS-XE, NX-OS and EOS. It is now listed with its state, `admin_up` and no
+  address families. On EOS that takes one more command,
+  `show bgp neighbors vrf all | json`.
 - **`ospfv3` keys now carry the address family.** OSPFv3 runs once per address
   family, so a router that carries IPv4 and IPv6 is a neighbour twice on the
   same interface. Each neighbour has an `address_family` (`ipv4` or `ipv6`) and
@@ -33,8 +38,9 @@ device, instead of listing every neighbour.
 - OSPFv3 neighbours in the IPv4 address family, on IOS-XE, EOS and Junos. NX-OS
   runs OSPFv3 for IPv6 only.
 - IOS-XE: IPv6 routes in every VRF, not only the default table.
-- Collectors can name several fallback commands, tried in order, and a command
-  to repeat for each VRF.
+- Collectors can name several fallback commands, tried in order, several extra
+  commands, and a command to repeat for each VRF. `pynsv parse` takes
+  `--context` once for each extra command.
 
 ### Fixed
 

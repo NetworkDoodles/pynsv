@@ -1,6 +1,8 @@
 """Arista EOS collectors. Everything is read from the device's own JSON output."""
 from __future__ import annotations
 
+from typing import Any
+
 from ..models import (
     BgpAddressFamily,
     BgpNeighbor,
@@ -26,6 +28,7 @@ from ._util import (
     cidr,
     dotted_area,
     load_json,
+    load_json_documents,
     normalize_mac,
     ospf_role,
     ospf_state,
@@ -62,20 +65,29 @@ def interfaces(output: str) -> Interfaces:
     return Interfaces(interfaces=out)
 
 
+# What the neighbour list gives as the reason a neighbour shut down in the config is idle.
+_BGP_SHUT = "Administratively shut down"
+
+
 # The two address families have a summary each, in the same shape. A neighbour is in
-# the summary of every family it is configured for.
+# the summary of every family it is configured for, and in neither when it carries only
+# another family: an EVPN overlay session, for one. The neighbour list has those as well.
 @collector(P, "bgp", "show ip bgp summary vrf all | json",
-           context="show ipv6 bgp summary vrf all | json")
-def bgp(output: str, ipv6: str = "") -> BgpNeighbors:
+           context=("show ipv6 bgp summary vrf all | json", "show bgp neighbors vrf all | json"))
+def bgp(output: str, others: str = "") -> BgpNeighbors:
     out: dict[str, BgpNeighbor] = {}
-    families: tuple[tuple[BgpFamily, str, str], ...] = (
-        ("ipv4", output, "show ip bgp summary vrf all"),
-        ("ipv6", ipv6, "show ipv6 bgp summary vrf all"),
-    )
-    for family, text, command in families:
-        if not text.strip():
-            continue
-        for vrf, body in load_json(text, command).get("vrfs", {}).items():
+    summaries: list[tuple[BgpFamily, dict[str, Any]]] = []
+    if output.strip():
+        summaries.append(("ipv4", load_json(output, "show ip bgp summary vrf all")))
+    lists: list[dict[str, Any]] = []
+    for document in load_json_documents(others, "show ipv6 bgp summary vrf all"):
+        # The neighbour list keeps its neighbours in "peerList"; a summary in "peers".
+        if any("peerList" in body for body in document.get("vrfs", {}).values()):
+            lists.append(document)
+        else:
+            summaries.append(("ipv6", document))
+    for family, summary in summaries:
+        for vrf, body in summary.get("vrfs", {}).items():
             for address, peer in body.get("peers", {}).items():
                 word = peer.get("peerState", "")
                 # The session is up, but the two ends did not agree this family.
@@ -91,6 +103,18 @@ def bgp(output: str, ipv6: str = "") -> BgpNeighbors:
                 counted = negotiated and state == "established"
                 found.address_families[family] = BgpAddressFamily(
                     prefixes_received=to_int(peer.get("prefixReceived")) if counted else None)
+    for document in lists:
+        for vrf, body in document.get("vrfs", {}).items():
+            for peer in body.get("peerList", []):
+                address = peer["peerAddress"]
+                # Already read from a summary, or one that carries only other families.
+                out.setdefault(f"{vrf}|{address}", BgpNeighbor(
+                    vrf=vrf,
+                    address=address,
+                    remote_as=int(peer["asn"]),
+                    state=bgp_state(peer.get("state", "")),  # type: ignore[arg-type]
+                    admin_up=peer.get("idleReason") != _BGP_SHUT,
+                ))
     return BgpNeighbors(neighbors=out)
 
 

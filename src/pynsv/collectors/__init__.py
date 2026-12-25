@@ -11,6 +11,7 @@ Three optional extras, for platforms whose CLI can't say it all in one command:
 ``context``   a second command whose output the function gets as a second
               argument: the table that says which VRF an interface or a
               neighbour belongs to, say. A device that doesn't know it gets "".
+              Several can be named; their outputs arrive one after another.
 ``each``      a command to repeat per VRF (or per anything else the device
               lists), for tables with no "all" form. Its output is added to
               the end of the second argument.
@@ -41,13 +42,13 @@ class Collector:
     command: str
     parse: Callable[..., FeatureModel]
     fallback: tuple[str, ...] = ()
-    context: str | None = None
+    context: tuple[str, ...] = ()           # sent as well; their output is the second argument
     each: Each | None = None
 
     @property
     def commands(self) -> tuple[str, ...]:
         """Everything this collector may send, the main command first."""
-        return tuple(c for c in (self.command, *self.fallback, self.context) if c)
+        return (self.command, *self.fallback, *self.context)
 
     def read(self, output: str, context: str = "") -> FeatureModel:
         """Turn saved output into the model."""
@@ -82,7 +83,7 @@ class Collector:
             except (CommandNotSupported, NotRecorded):
                 return ""
 
-        context = ask(self.context) if self.context else ""
+        context = "\n".join(ask(command) for command in self.context)
         if self.each:
             for name in self.each.names(ask(self.each.listing)):
                 context += "\n" + ask(self.each.command.format(name=name))
@@ -94,15 +95,16 @@ _loaded = False
 
 
 def collector(platform: str, feature: str, command: str, *,
-              fallback: str | Sequence[str] | None = None, context: str | None = None,
-              each: Each | None = None):
+              fallback: str | Sequence[str] | None = None,
+              context: str | Sequence[str] | None = None, each: Each | None = None):
     fallbacks = (fallback,) if isinstance(fallback, str) else tuple(fallback or ())
+    contexts = (context,) if isinstance(context, str) else tuple(context or ())
 
     def register(fn: Callable[..., FeatureModel]) -> Callable[..., FeatureModel]:
         key = (platform, feature)
         if key in _REGISTRY:
             raise ValueError(f"two collectors registered for {platform}/{feature}")
-        _REGISTRY[key] = Collector(platform, feature, command, fn, fallbacks, context, each)
+        _REGISTRY[key] = Collector(platform, feature, command, fn, fallbacks, contexts, each)
         return fn
     return register
 

@@ -1,0 +1,44 @@
+{
+  "neighbors": {
+    "default|10.1.0.2": {
+      "vrf": "default",
+      "address": "10.1.0.2",
+      "remote_as": 65002,
+      "state": "established",
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 3
+        }
+      }
+    },
+    "default|10.1.14.2": {
+      "vrf": "default",
+      "address": "10.1.14.2",
+      "remote_as": 65003,
+      "state": "established",
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 3
+        }
+      }
+    },
+    "default|10.255.0.2": {
+      "vrf": "default",
+      "address": "10.255.0.2",
+      "remote_as": 65002,
+      "state": "established",
+      "admin_up": true,
+      "address_families": {}
+    },
+    "default|10.255.0.97": {
+      "vrf": "default",
+      "address": "10.255.0.97",
+      "remote_as": 65097,
+      "state": "idle",
+      "admin_up": false,
+      "address_families": {}
+    }
+  }
+}

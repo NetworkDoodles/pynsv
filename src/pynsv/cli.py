@@ -37,8 +37,9 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--platform", required=True, choices=collectors.PLATFORMS)
     p.add_argument("--feature", required=True, choices=FEATURES)
     p.add_argument("file", help="file of device output, or - for stdin")
-    p.add_argument("--context", metavar="FILE",
-                   help="output of the collector's second command, if it has one")
+    p.add_argument("--context", metavar="FILE", action="append", default=[],
+                   help="output of the collector's second command, if it has one; "
+                        "repeat it, in order, for a collector with several")
 
     sub.add_parser("collectors", help="list what can be collected, and the command each sends")
 
@@ -74,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1 if changes else 0
         if args.command == "parse":
             text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text()
-            context = Path(args.context).read_text() if args.context else ""
+            context = "\n".join(Path(name).read_text() for name in args.context)
             model = collectors.get(args.platform, args.feature).read(text, context)
             print(json.dumps(model.model_dump(mode="json"), indent=2))
             return 0
@@ -84,8 +85,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{found.platform:<6} {found.feature:<11} {found.command}")
             for fallback in found.fallback:
                 print(f"{'':<18} or, where that isn't known: {fallback}")
-            if found.context:
-                print(f"{'':<18} with: {found.context}")
+            for extra in found.context:
+                print(f"{'':<18} with: {extra}")
             if found.each:
                 print(f"{'':<18} and, for each name in '{found.each.listing}': "
                       f"{found.each.command.format(name='<name>')}")

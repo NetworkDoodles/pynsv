@@ -92,6 +92,23 @@ def load_json(output: str, command: str) -> dict[str, Any]:
     return data
 
 
+def load_json_documents(output: str, command: str) -> list[dict[str, Any]]:
+    """Every JSON object in the output of several commands, one after another."""
+    decoder = json.JSONDecoder()
+    found: list[dict[str, Any]] = []
+    start = output.find("{")
+    while start >= 0:
+        try:
+            data, end = decoder.raw_decode(output, start)
+        except json.JSONDecodeError as exc:
+            raise ParseError(f"'{command}' returned JSON that doesn't parse: {exc}") from exc
+        if not isinstance(data, dict):
+            raise ParseError(f"'{command}' returned JSON that isn't an object")
+        found.append(data)
+        start = output.find("{", end)
+    return found
+
+
 _BGP_STATES = ("idle", "connect", "active", "opensent", "openconfirm", "established")
 
 

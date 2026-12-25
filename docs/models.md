@@ -36,7 +36,7 @@ session carries.
 | `remote_as` | 4-byte AS numbers as a plain integer |
 | `state` | `idle`, `connect`, `active`, `opensent`, `openconfirm`, `established` |
 | `admin_up` | `False` when the neighbour is shut down in the config. Its state is then `idle` |
-| `address_families` | The unicast families the neighbour is configured for, `ipv4` and `ipv6`, each with its own `prefixes_received` |
+| `address_families` | The unicast families the neighbour is configured for, `ipv4` and `ipv6`, each with its own `prefixes_received`. Empty for a neighbour that carries only other families |
 
 A family's `prefixes_received` is `None` while the session is down. It is also
 `None` when the session came up without that family because only one end has it
@@ -117,9 +117,9 @@ chassis id.
 
 - `ospfv3` covers the unicast address families. Junos multicast realms are not
   read.
-- `bgp` lists the neighbours configured for IPv4 or IPv6 unicast and counts
-  those two families. A neighbour that carries only other families, such as an
-  EVPN overlay session, is not listed on IOS-XE, NX-OS or EOS.
+- `bgp` counts the IPv4 and IPv6 unicast families. A neighbour that carries
+  only other families, such as an EVPN overlay session or a VPNv4 session
+  between two PE routers, is listed with its state and no address families.
 
 ## Model versions
 
