@@ -79,9 +79,9 @@ Offset = Annotated[int, Field(
     description="Rows to skip. For the next page, pass next_offset from the last answer.",
     json_schema_extra={"minimum": 0})]
 Volatile = Annotated[bool, Field(
-    description="Also compare what moves on a healthy network: counters such as interface "
-                "error counts, and a BGP session that is down going from one down state to "
-                "another. Leave false for a change check.")]
+    description="Also list what a change check leaves out: an error counter that fell, and "
+                "a BGP session that is down going from one down state to another. An error "
+                "counter that went up is always listed. Leave false for a change check.")]
 
 
 def _about(fn: Callable[..., Any]) -> str:
@@ -230,7 +230,8 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         offset: Offset = 0,
     ) -> Answer:
         """Compare two saved snapshots: what was added, removed or changed, per device and
-        feature, with the value before and after. Touches no device.
+        feature, with the value before and after. Touches no device. An interface error
+        counter that went up is listed with kind rose.
 
         verdict is unchanged only if everything was compared and nothing differs. Anything
         read on one side only is listed under not_compared and is never shown as a change."""
@@ -254,7 +255,10 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         or incomplete (nothing differs in what was read, but something could not be read).
         complete is false when something could not be compared, whatever the verdict:
         not_compared says what and why. A feature a device has never supported is listed
-        there too, but doesn't count."""
+        there too, but doesn't count.
+
+        An interface error counter that went up is always in changes, with kind rose.
+        ignored_fields names what differed and was left out."""
         return _answer(service.check_baseline(baseline, devices, features, include_volatile, limit))
 
     @tool("pynsv_parse_output", "Parse pasted output", _LOCAL)

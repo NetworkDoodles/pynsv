@@ -2,6 +2,26 @@
 
 What changed in each release.
 
+## Unreleased
+
+### Changed
+
+- **A diff always lists an error counter that went up.** `in_errors` and
+  `out_errors` used to be left out of a diff unless asked for. A rise is now
+  listed by `pynsv diff` (marked `^`), by the `diff` function (kind `rose`) and
+  by the MCP server's change check, where it makes the verdict `changed`. A
+  counter that stayed or fell is still left out unless asked for. A check that
+  answered `unchanged` on a port with a steady error rate now lists that port.
+
+### Added
+
+- **The MCP server names what a check left out.** Every answer from
+  `pynsv_check_baseline` and `pynsv_diff_snapshots` carries `ignored_fields`:
+  by feature, the fields that differed and were not listed.
+  `pynsv_list_features` gives the counters that are listed when higher as
+  `listed_when_higher`.
+- `diff` takes `left_out`, a dict it fills with the same names.
+
 ## 0.2.0 - 2026-12-25
 
 Three models changed, so take a new baseline after upgrading. A diff against a

@@ -56,7 +56,9 @@ def test_learn_then_diff(example, tmp_path, capsys):
     assert main(["diff", before, before]) == 0
     assert main(["diff", before, after]) == 1
     out = capsys.readouterr().out
-    assert "state: 'established' -> 'idle'" in out and "in_errors" not in out
+    assert "state: 'established' -> 'idle'" in out
+    assert "r1  interfaces  ^ interfaces / GigabitEthernet1 / in_errors: 3 -> 9" in out
+    assert out.rstrip().endswith("5 changes.")
 
 
 def test_learn_exits_2_when_something_could_not_be_read(example, tmp_path, capsys):

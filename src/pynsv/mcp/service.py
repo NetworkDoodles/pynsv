@@ -566,6 +566,7 @@ class _Comparison:
     not_compared: list[dict[str, Any]]
     compared: int           # tables read on both sides, so actually compared
     commands: list[str]     # extra Genie commands held in the snapshots; not compared here
+    ignored: dict[str, list[str]] = field(default_factory=dict)     # feature -> fields left out
 
     @property
     def gaps(self) -> list[dict[str, Any]]:
@@ -589,6 +590,7 @@ class _Comparison:
                   **about, "compared": self.compared,
                   "summary": {"changes": len(self.changes), **tally},
                   "changes": page, **paging,
+                  "ignored_fields": self.ignored,
                   "not_compared": self.not_compared[:MAX_LISTED],
                   "not_compared_count": len(self.not_compared)}
         if self.commands:
@@ -818,6 +820,8 @@ class Service:
                 "filters": list(facts.filters),
                 "filter_values": values,
                 "not_compared_by_default": sorted(MODELS[name].volatile),
+                **({"listed_when_higher": sorted(MODELS[name].rising)}
+                   if MODELS[name].rising else {}),
                 **({"taken_as_one_by_default": {field: sorted(values) for field, values
                                                 in MODELS[name].alike.items()}}
                    if MODELS[name].alike else {}),
@@ -951,7 +955,8 @@ class Service:
                 else:
                     not_compared.append(self._gap(name, feature, was, is_now))
         changes: list[dict[str, Any]] = []
-        for change in diff(left, right, include_volatile):
+        left_out: dict[str, set[str]] = {}
+        for change in diff(left, right, include_volatile, left_out):
             if change.path == (MODEL_CHANGED,):
                 # The model changed shape between the two, so its rows say nothing about
                 # the network. That is a table that wasn't compared, not a change.
@@ -973,7 +978,8 @@ class Service:
             if change.kind != "removed":
                 row["after"] = _lean(change.after)
             changes.append(row)
-        return _Comparison(changes, not_compared, compared, sorted(commands))
+        return _Comparison(changes, not_compared, compared, sorted(commands),
+                           {feature: sorted(names) for feature, names in sorted(left_out.items())})
 
     def _gap(self, device: str, feature: str | None, was: tuple[str, str] | None,
              is_now: tuple[str, str] | None) -> dict[str, Any]:

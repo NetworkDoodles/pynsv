@@ -20,6 +20,6 @@ class Interface(Record):
 
 class Interfaces(FeatureModel):
     feature: ClassVar[str] = "interfaces"
-    volatile: ClassVar[frozenset[str]] = frozenset({"in_errors", "out_errors"})
+    rising: ClassVar[frozenset[str]] = frozenset({"in_errors", "out_errors"})
 
     interfaces: dict[str, Interface] = {}     # keyed by interface name

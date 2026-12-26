@@ -82,13 +82,16 @@ anyio.run(main)
 ```
 
 ```
-changed {'changes': 3, 'by_device': {'leaf1': 3}, 'by_feature': {'bgp': 2, 'interfaces': 1}, 'by_kind': {'changed': 3}}
+changed {'changes': 5, 'by_device': {'leaf1': 4, 'r1': 1}, 'by_feature': {'interfaces': 3, 'bgp': 2}, 'by_kind': {'changed': 3, 'rose': 2}}
 {'device': 'leaf1', 'feature': 'bgp', 'kind': 'changed', 'key': 'default|10.0.12.2', 'field': 'address_families.ipv4.prefixes_received', 'before': 12, 'after': None}
 {'device': 'leaf1', 'feature': 'bgp', 'kind': 'changed', 'key': 'default|10.0.12.2', 'field': 'state', 'before': 'established', 'after': 'idle'}
 {'device': 'leaf1', 'feature': 'interfaces', 'kind': 'changed', 'key': 'Ethernet1', 'field': 'oper_up', 'before': True, 'after': False}
+{'device': 'leaf1', 'feature': 'interfaces', 'kind': 'rose', 'key': 'Management1', 'field': 'in_errors', 'before': 0, 'after': 17}
+{'device': 'r1', 'feature': 'interfaces', 'kind': 'rose', 'key': 'GigabitEthernet1', 'field': 'in_errors', 'before': 3, 'after': 9}
 ```
 
-The same three changes `pynsv diff` prints in [Getting started](getting-started.md).
+The same five lines `pynsv diff` prints in [Getting started](getting-started.md).
+The two with the kind `rose` are error counters that went up.
 
 ## The tools
 
@@ -146,9 +149,15 @@ rows are not compared with the new ones. Each device is listed in `not_compared`
 for that feature with `"reason": "model_changed"`, and the fix is to take a new
 baseline.
 
-Counters that move on a healthy network (interface error counts) are left out,
-as they are in `pynsv diff`. Pass `include_volatile` to compare them too, and to
-list a down BGP session that went from one down state to another.
+An interface error counter that went up is always listed, with the kind `rose`,
+whether or not the change was meant to touch that port, and it makes the
+verdict `changed`. One that stayed or fell, which is what clearing the counters
+or a reload does, is left out.
+
+`ignored_fields` names, by feature, every field that differed and was left out:
+an error counter that fell, or the `state` of a BGP session that moved between
+down states. It is empty when nothing was left out. Pass `include_volatile` to
+list those as well.
 
 To keep the state after the change as well, take a second snapshot and use
 `pynsv_diff_snapshots`.

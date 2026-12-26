@@ -20,7 +20,7 @@ Keyed by interface name, as the platform writes it in its config.
 | `speed_mbps` | Operating speed. `None` on virtual interfaces and unresolved auto-speed |
 | `mac_address` | `aa:bb:cc:dd:ee:ff` |
 | `ipv4` | `address/length`, primary first |
-| `in_errors`, `out_errors` | Counters. Volatile: left out of a diff unless asked for |
+| `in_errors`, `out_errors` | Error counters. A diff always lists one that went up, marked `^`. One that stayed or fell is left out unless asked for |
 
 Junos units (`ge-0/0/0.0`) are interfaces in their own right, because addresses
 live on them. They carry the parent's admin and oper state.

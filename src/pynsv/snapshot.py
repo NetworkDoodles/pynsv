@@ -4,10 +4,10 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, TypeGuard
 
 from pydantic import BaseModel, ConfigDict
 
@@ -129,7 +129,7 @@ class Change:
     device: str
     feature: str
     path: tuple[str, ...]
-    kind: Literal["added", "removed", "changed"]
+    kind: Literal["added", "removed", "changed", "rose"]
     before: Any = None
     after: Any = None
 
@@ -140,7 +140,8 @@ class Change:
             return f"{head}  + {where}".rstrip()
         if self.kind == "removed":
             return f"{head}  - {where}".rstrip()
-        return f"{head}  ~ {where}: {self.before!r} -> {self.after!r}"
+        mark = "^" if self.kind == "rose" else "~"
+        return f"{head}  {mark} {where}: {self.before!r} -> {self.after!r}"
 
 
 def _skipped(key: str, volatile: frozenset[str]) -> bool:
@@ -150,29 +151,54 @@ def _skipped(key: str, volatile: frozenset[str]) -> bool:
     return any(v.startswith("(") and re.fullmatch(v, key) for v in volatile)
 
 
-def _walk(before: Any, after: Any, path: tuple[str, ...], volatile: frozenset[str],
-          found: list[tuple[tuple[str, ...], str, Any, Any]],
-          alike: Mapping[str, frozenset[str]] | None = None) -> None:
+@dataclass
+class _Rules:
+    """What a diff leaves out of one table, and what it found it had left out."""
+
+    volatile: frozenset[str] = frozenset()
+    rising: frozenset[str] = frozenset()
+    alike: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    everything: bool = False                            # asked for the volatile fields too
+    left_out: set[str] = field(default_factory=set)     # fields that differed and were left out
+
+
+def _count(value: Any) -> TypeGuard[int]:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _walk(before: Any, after: Any, path: tuple[str, ...], rules: _Rules,
+          found: list[tuple[tuple[str, ...], str, Any, Any]]) -> None:
     if isinstance(before, dict) and isinstance(after, dict):
         for key in sorted(before.keys() | after.keys()):
-            if _skipped(key, volatile):
-                continue
             here = (*path, key)
-            if key not in before:
-                found.append((here, "added", None, after[key]))
+            old, new = before.get(key), after.get(key)
+            if key in rules.rising and _count(old) and _count(new) and new > old:
+                found.append((here, "rose", old, new))      # an error counter: never left out
+            elif not rules.everything and (key in rules.rising or _skipped(key, rules.volatile)):
+                if old != new:
+                    rules.left_out.add(key)
+            elif key not in before:
+                found.append((here, "added", None, new))
             elif key not in after:
-                found.append((here, "removed", before[key], None))
+                found.append((here, "removed", old, None))
             else:
-                _walk(before[key], after[key], here, volatile, found, alike)
+                _walk(old, new, here, rules, found)
     elif before != after:
-        same = alike.get(path[-1]) if alike and path else None
+        same = rules.alike.get(path[-1]) if path and not rules.everything else None
         if same and isinstance(before, str) and before in same and after in same:
+            rules.left_out.add(path[-1])
             return      # two names for one condition, such as a BGP session that is down
         found.append((path, "changed", before, after))
 
 
-def diff(before: Snapshot, after: Snapshot, include_volatile: bool = False) -> list[Change]:
-    """What differs between two snapshots. Counters are left out unless asked for."""
+def diff(before: Snapshot, after: Snapshot, include_volatile: bool = False,
+         left_out: dict[str, set[str]] | None = None) -> list[Change]:
+    """What differs between two snapshots.
+
+    An error counter that went up is always listed. What else moves on a healthy network
+    is left out unless asked for. ``left_out``, when given, is filled with the fields that
+    differed and were left out, by feature.
+    """
     changes: list[Change] = []
     for name in sorted(before.devices.keys() | after.devices.keys()):
         old, new = before.devices.get(name), after.devices.get(name)
@@ -186,18 +212,19 @@ def diff(before: Snapshot, after: Snapshot, include_volatile: bool = False) -> l
                 changes.append(Change(name, feature, ("(not collected on one side)",), kind))
                 continue
             model = MODELS.get(feature)
-            volatile: frozenset[str] = frozenset()
-            alike: Mapping[str, frozenset[str]] | None = None
-            if model is not None and not include_volatile:
-                volatile, alike = model.volatile, model.alike
+            rules = _Rules(everything=include_volatile)
+            if model is not None:
+                rules = _Rules(model.volatile, model.rising, model.alike, include_volatile)
             found: list[tuple[tuple[str, ...], str, Any, Any]] = []
-            _walk(old.features[feature], new.features[feature], (), volatile, found, alike)
+            _walk(old.features[feature], new.features[feature], (), rules, found)
             versions = (before.models.get(feature, 1), after.models.get(feature, 1))
             if found and versions[0] != versions[1]:
                 # The model changed shape between the two, so the rows differ whether
                 # or not anything changed on the network. Say that, once.
                 changes.append(Change(name, feature, (MODEL_CHANGED,), "changed", *versions))
                 continue
+            if left_out is not None and rules.left_out:
+                left_out.setdefault(feature, set()).update(rules.left_out)
             changes.extend(Change(name, feature, p, k, b, a)  # type: ignore[arg-type]
                            for p, k, b, a in found)
         for command in sorted(old.commands.keys() | new.commands.keys()):
@@ -205,10 +232,11 @@ def diff(before: Snapshot, after: Snapshot, include_volatile: bool = False) -> l
                 kind = "added" if command not in old.commands else "removed"
                 changes.append(Change(name, command, ("(not collected on one side)",), kind))
                 continue
-            skip = frozenset() if include_volatile else frozenset(
-                old.volatile.get(command, [])) | frozenset(new.volatile.get(command, []))
+            skip = frozenset(old.volatile.get(command, [])) | frozenset(
+                new.volatile.get(command, []))
             found = []
-            _walk(old.commands[command], new.commands[command], (), skip, found)
+            _walk(old.commands[command], new.commands[command], (),
+                  _Rules(volatile=skip, everything=include_volatile), found)
             changes.extend(Change(name, command, p, k, b, a)  # type: ignore[arg-type]
                            for p, k, b, a in found)
     return changes

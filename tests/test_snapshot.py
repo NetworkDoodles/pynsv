@@ -32,15 +32,41 @@ def test_diff_of_a_snapshot_with_itself_is_empty(example, example_testbed):
     assert render([]) == "No changes."
 
 
-def test_diff_finds_the_change_and_ignores_counters(example, example_testbed):
+def test_diff_finds_the_change_and_the_error_counters_that_rose(example, example_testbed):
     changes = diff(_learn(example, example_testbed, "before"),
                    _learn(example, example_testbed, "after"))
-    found = {(c.device, c.feature, c.path[-1]): (c.before, c.after) for c in changes}
+    found = {(c.device, c.feature, c.path[-1]): (c.kind, c.before, c.after) for c in changes}
     assert found == {
-        ("leaf1", "bgp", "state"): ("established", "idle"),
-        ("leaf1", "bgp", "prefixes_received"): (12, None),
-        ("leaf1", "interfaces", "oper_up"): (True, False),
+        ("leaf1", "bgp", "state"): ("changed", "established", "idle"),
+        ("leaf1", "bgp", "prefixes_received"): ("changed", 12, None),
+        ("leaf1", "interfaces", "oper_up"): ("changed", True, False),
+        ("leaf1", "interfaces", "in_errors"): ("rose", 0, 17),
+        ("r1", "interfaces", "in_errors"): ("rose", 3, 9),
     }
+    assert str(changes[-1]) == "r1  interfaces  ^ interfaces / GigabitEthernet1 / in_errors: 3 -> 9"
+
+
+def test_an_error_counter_is_listed_only_when_it_went_up(example, example_testbed):
+    before = _learn(example, example_testbed, "before", features=["interfaces"])
+
+    def with_errors(count):
+        later = before.model_copy(deep=True)
+        later.devices["r1"].features["interfaces"]["interfaces"]["GigabitEthernet1"][
+            "in_errors"] = count
+        return later
+
+    assert [(c.kind, c.before, c.after) for c in diff(before, with_errors(4))] == [("rose", 3, 4)]
+    # Asking for the volatile fields doesn't turn a rise into something else.
+    assert [c.kind for c in diff(before, with_errors(4), include_volatile=True)] == ["rose"]
+    # Cleared counters, a reload, or a device that stopped reporting the counter.
+    for now in (3, 1, 0, None):
+        left_out: dict[str, set[str]] = {}
+        assert diff(before, with_errors(now), left_out=left_out) == []
+        assert left_out == ({} if now == 3 else {"interfaces": {"in_errors"}})
+    asked = diff(before, with_errors(1), include_volatile=True)
+    assert [(c.kind, c.before, c.after) for c in asked] == [("changed", 3, 1)]
+    # A counter the device didn't report before has nothing to rise from.
+    assert diff(with_errors(None), with_errors(40)) == []
 
 
 def _bgp_on_r2(case):
@@ -81,7 +107,9 @@ def test_a_bgp_session_that_is_down_before_and_after_is_not_a_change():
 
     for was, now in (("active", "idle"), ("idle", "connect"), ("connect", "opensent"),
                      ("openconfirm", "active")):
-        assert diff(bgp(was), bgp(now)) == []
+        left_out: dict[str, set[str]] = {}
+        assert diff(bgp(was), bgp(now), left_out=left_out) == []
+        assert left_out == {"bgp": {"state"}}
         moved = diff(bgp(was), bgp(now), include_volatile=True)
         assert [(c.path[-1], c.before, c.after) for c in moved] == [("state", was, now)]
     # Going down and coming up are changes, from and to any of them.

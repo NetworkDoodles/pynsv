@@ -242,8 +242,9 @@ def test_list_features_describes_all_six_for_every_platform(after):
     assert routes["commands"]["eos"][0] == "show ip route vrf all | json"
     assert routes["fields"]["next_hops"] == (
         "list of {address: string | null, interface: string | null}")
-    assert answer["features"]["interfaces"]["not_compared_by_default"] == [
-        "in_errors", "out_errors"]
+    assert answer["features"]["interfaces"]["not_compared_by_default"] == []
+    assert answer["features"]["interfaces"]["listed_when_higher"] == ["in_errors", "out_errors"]
+    assert "listed_when_higher" not in routes
     one = after.list_features(feature="bgp", platform="junos")
     assert list(one["features"]) == ["bgp"]
     assert list(one["features"]["bgp"]["commands"]) == ["junos"]
@@ -351,13 +352,13 @@ def test_nothing_is_saved_when_the_request_is_wrong(after, snapshots):
     assert sorted(p.name for p in snapshots.iterdir()) == ["baseline.json"]
 
 
-def test_diff_snapshots_finds_the_three_changes(after):
+def test_diff_snapshots_finds_the_change_and_the_error_counters_that_rose(after):
     after.take_snapshot("after-change")
     answer = after.diff_snapshots("baseline", "after-change")
     assert (answer["status"], answer["verdict"], answer["complete"]) == ("ok", "changed", True)
-    assert answer["summary"] == {"changes": 3, "by_device": {"leaf1": 3},
-                                 "by_feature": {"bgp": 2, "interfaces": 1},
-                                 "by_kind": {"changed": 3}}
+    assert answer["summary"] == {"changes": 5, "by_device": {"leaf1": 4, "r1": 1},
+                                 "by_feature": {"interfaces": 3, "bgp": 2},
+                                 "by_kind": {"changed": 3, "rose": 2}}
     assert answer["changes"] == [
         {"device": "leaf1", "feature": "bgp", "kind": "changed", "key": "default|10.0.12.2",
          "field": "address_families.ipv4.prefixes_received", "before": 12, "after": None},
@@ -365,18 +366,31 @@ def test_diff_snapshots_finds_the_three_changes(after):
          "field": "state", "before": "established", "after": "idle"},
         {"device": "leaf1", "feature": "interfaces", "kind": "changed", "key": "Ethernet1",
          "field": "oper_up", "before": True, "after": False},
+        {"device": "leaf1", "feature": "interfaces", "kind": "rose", "key": "Management1",
+         "field": "in_errors", "before": 0, "after": 17},
+        {"device": "r1", "feature": "interfaces", "kind": "rose", "key": "GigabitEthernet1",
+         "field": "in_errors", "before": 3, "after": 9},
     ]
-    assert answer["not_compared"] == []
+    assert answer["not_compared"] == [] and answer["ignored_fields"] == {}
 
 
-def test_diff_snapshots_can_be_narrowed_and_can_include_counters(after):
+def test_diff_snapshots_can_be_narrowed(after):
     after.take_snapshot("after-change")
-    assert after.diff_snapshots("baseline", "after-change", devices="r1")["verdict"] == "unchanged"
-    only = after.diff_snapshots("baseline", "after-change", features=["interfaces"])
-    assert only["summary"]["changes"] == 1 and only["compared"] == 2
-    counters = after.diff_snapshots("baseline", "after-change", include_volatile=True)
-    assert {"in_errors"} <= {c.get("field") for c in counters["changes"]}
+    one = after.diff_snapshots("baseline", "after-change", devices="r1")
+    assert one["summary"] == {"changes": 1, "by_device": {"r1": 1},
+                              "by_feature": {"interfaces": 1}, "by_kind": {"rose": 1}}
+    only = after.diff_snapshots("baseline", "after-change", features=["bgp"])
+    assert only["summary"]["changes"] == 2 and only["compared"] == 2
     assert after.diff_snapshots("baseline", "baseline")["verdict"] == "unchanged"
+
+
+def test_an_error_counter_that_fell_is_left_out_and_named(after):
+    after.take_snapshot("after-change")
+    back = after.diff_snapshots("after-change", "baseline")     # the counters go 17 -> 0, 9 -> 3
+    assert back["summary"]["by_kind"] == {"changed": 3}
+    assert back["ignored_fields"] == {"interfaces": ["in_errors"]}
+    asked = after.diff_snapshots("after-change", "baseline", include_volatile=True)
+    assert asked["summary"]["by_kind"] == {"changed": 5} and asked["ignored_fields"] == {}
 
 
 def test_diff_snapshots_refuses_what_it_does_not_know(after):
@@ -399,7 +413,8 @@ def test_a_feature_in_one_snapshot_only_is_not_a_change(after):
 def test_check_baseline_after_the_change(after):
     answer = after.check_baseline("baseline")
     assert (answer["status"], answer["verdict"], answer["complete"]) == ("ok", "changed", True)
-    assert answer["summary"]["changes"] == 3 and answer["compared"] == 12
+    assert answer["summary"]["changes"] == 5 and answer["compared"] == 12
+    assert answer["summary"]["by_kind"] == {"changed": 3, "rose": 2}
     assert answer["devices_checked"] == 2 and answer["devices_not_fully_read"] == {}
     assert "offset" not in answer and "next_offset" not in answer
 
@@ -435,7 +450,8 @@ def test_a_model_that_changed_shape_is_not_compared_row_by_row(before, after, sn
     # After the change, the port that went down is still found. The BGP session is not.
     answer = after.check_baseline("earlier")
     assert (answer["verdict"], answer["complete"]) == ("changed", False)
-    assert [c["feature"] for c in answer["changes"]] == ["interfaces"]
+    assert [(c["feature"], c["kind"]) for c in answer["changes"]] == [
+        ("interfaces", "changed"), ("interfaces", "rose"), ("interfaces", "rose")]
     assert answer["not_compared"] == gaps
     assert after.diff_snapshots("earlier", "baseline")["not_compared"] == gaps
 
@@ -450,9 +466,10 @@ def test_get_state_reads_a_snapshot_from_an_earlier_release_as_it_was_saved(afte
 
 
 def test_check_baseline_can_be_narrowed(after):
-    assert after.check_baseline("baseline", devices="r1")["verdict"] == "unchanged"
+    assert after.check_baseline("baseline", devices="r1", features="bgp")["verdict"] == "unchanged"
+    assert after.check_baseline("baseline", devices="r1")["summary"]["by_kind"] == {"rose": 1}
     answer = after.check_baseline("baseline", features="interfaces")
-    assert answer["features"] == ["interfaces"] and answer["summary"]["changes"] == 1
+    assert answer["features"] == ["interfaces"] and answer["summary"]["changes"] == 3
     refused(after.check_baseline("baseline", devices="spine9"), "unknown_device")
     refused(after.check_baseline("monday"), "unknown_snapshot")
 
@@ -668,6 +685,7 @@ def test_a_bgp_session_that_was_down_and_still_is_is_not_a_change(example, tmp_p
                               **{name: text.replace('"Active"', '"Connect"')}))
     answer = later.check_baseline("base", features="bgp")
     assert (answer["verdict"], answer["complete"], answer["changes"]) == ("unchanged", True, [])
+    assert answer["ignored_fields"] == {"bgp": ["state"]}
     moved = later.check_baseline("base", features="bgp", include_volatile=True)
     assert moved["verdict"] == "changed"
     assert [(c["device"], c["key"], c["field"], c["before"], c["after"])
@@ -684,7 +702,7 @@ def test_a_baseline_device_that_left_the_testbed(example, snapshots, tmp_path):
     testbed = tmp_path / "testbed.yaml"
     testbed.write_text("devices:\n  r1: {host: 192.0.2.41, platform: iosxe}\n")
     svc = Service(Settings(testbed=testbed, snapshot_dir=snapshots,
-                           replay=example / "recordings" / "after"))
+                           replay=example / "recordings" / "before"))
     answer = svc.check_baseline("baseline")
     assert (answer["verdict"], answer["complete"]) == ("incomplete", False)
     assert answer["not_compared"] == [{"device": "leaf1", "before": "read",

@@ -32,7 +32,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("before")
     p.add_argument("after")
     p.add_argument("--include-volatile", action="store_true",
-                   help="include counters, and a BGP session moving between its down states")
+                   help="also list an error counter that fell, and a BGP session moving between "
+                        "its down states")
 
     p = sub.add_parser("parse", help="turn saved device output into the model, as JSON")
     p.add_argument("--platform", required=True, choices=collectors.PLATFORMS)

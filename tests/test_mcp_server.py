@@ -143,9 +143,9 @@ async def test_the_change_check_from_start_to_finish(example, tmp_path):
 
         check = await call(client, "pynsv_check_baseline", baseline="before-change")
         assert (check["verdict"], check["complete"]) == ("changed", True)
-        assert check["summary"] == {"changes": 3, "by_device": {"leaf1": 3},
-                                    "by_feature": {"bgp": 2, "interfaces": 1},
-                                    "by_kind": {"changed": 3}}
+        assert check["summary"] == {"changes": 5, "by_device": {"leaf1": 4, "r1": 1},
+                                    "by_feature": {"interfaces": 3, "bgp": 2},
+                                    "by_kind": {"changed": 3, "rose": 2}}
         down = await call(client, "pynsv_get_state", feature="interfaces",
                           devices=["leaf1"], state="down")
         assert [r["name"] for r in down["records"]] == ["Ethernet1", "Ethernet2"]
@@ -313,7 +313,7 @@ async def test_the_console_command_serves_a_client_over_stdio(settings):
         assert client.server_info.name == "pynsv"
         assert [t.name for t in (await client.list_tools()).tools] == TOOLS
         check = await call(client, "pynsv_check_baseline", baseline="baseline")
-        assert check["verdict"] == "changed" and check["summary"]["changes"] == 3
+        assert check["verdict"] == "changed" and check["summary"]["changes"] == 5
         refused = await call(client, "pynsv_take_snapshot", name="../outside")
         assert refused["error"]["code"] == "invalid_snapshot_name"
         taken = await call(client, "pynsv_take_snapshot", name="after-change")
@@ -355,7 +355,7 @@ def test_the_console_command_answers_plain_json_rpc_from_a_2024_client(settings)
         result = ask(3, "tools/call", {"name": "pynsv_check_baseline",
                                        "arguments": {"baseline": "baseline"}})
         assert result.get("isError") is not True
-        assert json.loads(result["content"][0]["text"])["summary"]["changes"] == 3
+        assert json.loads(result["content"][0]["text"])["summary"]["changes"] == 5
         assert result["structuredContent"]["verdict"] == "changed"
         refused = ask(4, "tools/call", {"name": "pynsv_get_state",
                                         "arguments": {"feature": "bgp", "devices": ["spine9"]}})

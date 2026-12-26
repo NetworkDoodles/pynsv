@@ -31,12 +31,15 @@ uv run pynsv diff baseline.json after.snapshot.json
 leaf1  bgp  ~ neighbors / default|10.0.12.2 / address_families / ipv4 / prefixes_received: 12 -> None
 leaf1  bgp  ~ neighbors / default|10.0.12.2 / state: 'established' -> 'idle'
 leaf1  interfaces  ~ interfaces / Ethernet1 / oper_up: True -> False
+leaf1  interfaces  ^ interfaces / Management1 / in_errors: 0 -> 17
+r1  interfaces  ^ interfaces / GigabitEthernet1 / in_errors: 3 -> 9
 
-3 changes.
+5 changes.
 ```
 
-Error counters moved too, on both devices. A diff leaves counters out unless you
-pass `--include-volatile`.
+The two lines marked `^` are error counters that went up, on ports the change
+didn't touch. A diff always lists those. A counter that stayed or fell is left
+out unless you pass `--include-volatile`.
 
 The same check as a test, which fails on the device that changed:
 
