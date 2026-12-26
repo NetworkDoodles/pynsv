@@ -13,7 +13,7 @@ from pynsv.collectors._util import (
     normalize_mac,
 )
 from pynsv.collectors.nxos import rows
-from pynsv.models import MODELS, BgpAddressFamily
+from pynsv.models import MODELS, BgpAddressFamily, Interface
 
 GOLDEN = Path(__file__).parent / "golden"
 
@@ -23,6 +23,18 @@ def _basic(platform, feature, case="basic"):
     context = folder / "context.txt"
     return collectors.get(platform, feature).read(
         (folder / "input.txt").read_text(), context.read_text() if context.exists() else "")
+
+
+def test_an_error_counter_too_high_to_be_a_count_is_not_reported():
+    def in_errors(number):
+        port = Interface(name="Ethernet1/2", admin_up=True, oper_up=True, in_errors=number)
+        return port.in_errors
+
+    assert [in_errors(n) for n in (0, 17, 2**53 - 1)] == [0, 17, 2**53 - 1]
+    assert [in_errors(n) for n in (2**53, 18380396874981511169, -1, None)] == [None] * 4
+    # The schema says what it said before: a number, or null.
+    assert Interface.model_json_schema()["properties"]["in_errors"]["anyOf"] == [
+        {"type": "integer"}, {"type": "null"}]
 
 
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)

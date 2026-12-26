@@ -46,14 +46,18 @@ def test_diff_finds_the_change_and_the_error_counters_that_rose(example, example
     assert str(changes[-1]) == "r1  interfaces  ^ interfaces / GigabitEthernet1 / in_errors: 3 -> 9"
 
 
+def _with_errors(snapshot, count):
+    later = snapshot.model_copy(deep=True)
+    ports = later.devices["r1"].features["interfaces"]["interfaces"]
+    ports["GigabitEthernet1"]["in_errors"] = count
+    return later
+
+
 def test_an_error_counter_is_listed_only_when_it_went_up(example, example_testbed):
     before = _learn(example, example_testbed, "before", features=["interfaces"])
 
     def with_errors(count):
-        later = before.model_copy(deep=True)
-        later.devices["r1"].features["interfaces"]["interfaces"]["GigabitEthernet1"][
-            "in_errors"] = count
-        return later
+        return _with_errors(before, count)
 
     assert [(c.kind, c.before, c.after) for c in diff(before, with_errors(4))] == [("rose", 3, 4)]
     # Asking for the volatile fields doesn't turn a rise into something else.
@@ -67,6 +71,18 @@ def test_an_error_counter_is_listed_only_when_it_went_up(example, example_testbe
     assert [(c.kind, c.before, c.after) for c in asked] == [("changed", 3, 1)]
     # A counter the device didn't report before has nothing to rise from.
     assert diff(with_errors(None), with_errors(40)) == []
+
+
+def test_a_number_too_high_to_be_a_count_is_never_a_rise(example, example_testbed):
+    # What a virtual Nexus 9000v showed for one port, two days apart. A snapshot saved
+    # by 0.3.0 or earlier can hold such a number.
+    saved = _learn(example, example_testbed, "before", features=["interfaces"])
+    first, later = 18380339021772034049, 18380396874981511169
+    for before, after in ((first, later), (first, None), (first, 9), (3, first)):
+        left_out: dict[str, set[str]] = {}
+        assert diff(
+            _with_errors(saved, before), _with_errors(saved, after), left_out=left_out) == []
+        assert left_out == {"interfaces": {"in_errors"}}
 
 
 def _bgp_on_r2(case):

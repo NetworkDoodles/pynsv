@@ -7,7 +7,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal, TypeGuard
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -15,6 +15,7 @@ from . import __version__, collectors
 from .collectors import ParseError
 from .inventory import Device, InventoryError, Testbed
 from .models import FEATURES, MODELS, FeatureModel
+from .models.base import is_count
 from .transport import CommandNotSupported, Transport, TransportError, TransportFactory
 
 
@@ -162,17 +163,13 @@ class _Rules:
     left_out: set[str] = field(default_factory=set)     # fields that differed and were left out
 
 
-def _count(value: Any) -> TypeGuard[int]:
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
 def _walk(before: Any, after: Any, path: tuple[str, ...], rules: _Rules,
           found: list[tuple[tuple[str, ...], str, Any, Any]]) -> None:
     if isinstance(before, dict) and isinstance(after, dict):
         for key in sorted(before.keys() | after.keys()):
             here = (*path, key)
             old, new = before.get(key), after.get(key)
-            if key in rules.rising and _count(old) and _count(new) and new > old:
+            if key in rules.rising and is_count(old) and is_count(new) and new > old:
                 found.append((here, "rose", old, new))      # an error counter: never left out
             elif not rules.everything and (key in rules.rising or _skipped(key, rules.volatile)):
                 if old != new:

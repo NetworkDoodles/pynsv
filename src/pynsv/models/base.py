@@ -1,9 +1,18 @@
 """Base class for the vendor-neutral feature models."""
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import Any, ClassVar, TypeGuard
 
 from pydantic import BaseModel, ConfigDict
+
+# No port gets this far: at 800 Gb/s, with nothing but damaged frames of the smallest
+# size, it takes about three months. A virtual Nexus 9000v can show higher numbers.
+COUNT_LIMIT = 2**53
+
+
+def is_count(value: Any) -> TypeGuard[int]:
+    """Whether a number from a device can be a count of something."""
+    return isinstance(value, int) and not isinstance(value, bool) and 0 <= value < COUNT_LIMIT
 
 
 class Record(BaseModel):

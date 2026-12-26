@@ -1,8 +1,13 @@
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import Annotated, ClassVar
 
-from .base import FeatureModel, Record
+from pydantic import AfterValidator
+
+from .base import FeatureModel, Record, is_count
+
+# None when the device gives no counter, or a number too high to be a count.
+ErrorCount = Annotated[int | None, AfterValidator(lambda n: n if is_count(n) else None)]
 
 
 class Interface(Record):
@@ -14,8 +19,8 @@ class Interface(Record):
     speed_mbps: int | None = None
     mac_address: str | None = None      # aa:bb:cc:dd:ee:ff
     ipv4: list[str] = []                # address/length, e.g. 10.0.0.1/24
-    in_errors: int | None = None
-    out_errors: int | None = None
+    in_errors: ErrorCount = None
+    out_errors: ErrorCount = None
 
 
 class Interfaces(FeatureModel):

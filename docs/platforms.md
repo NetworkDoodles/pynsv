@@ -72,6 +72,9 @@ that carry only EVPN or VPNv4 routes.
 - A feature that isn't enabled (`feature bgp`, `feature ospf`, `feature lldp`)
   answers `% Invalid command`, so it is reported as not supported, the same as
   a feature the image doesn't have.
+- A Nexus 9000v can show error counters that no port could reach. One port in
+  the lab had about 1.8 × 10^19 input errors, and the number moves over days.
+  pyNSV reads a count of 2^53 or more as not reported, on every platform.
 - The JSON summary doesn't mark a BGP neighbour that is up without one of its
   address families. It shows `Established` and 0 prefixes, where the text output
   says `(No Cap)`. pyNSV works it out from the family's count of capable peers,
