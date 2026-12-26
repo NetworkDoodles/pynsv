@@ -2,6 +2,19 @@
 
 What changed in each release.
 
+## 0.3.1 - 2026-12-26
+
+No model changed shape, so a baseline saved by 0.2.0 or 0.3.0 still compares.
+
+### Fixed
+
+- **An impossible error counter is no longer listed as errors going up.** A
+  virtual Nexus 9000v can show about 1.8 × 10^19 input errors on a port, and
+  the number moves over days. `in_errors` and `out_errors` are now `None` when
+  a device gives a count of 2^53 or more, on every platform. A diff no longer
+  takes such a number from an older snapshot as a count either. It names the
+  counter as left out.
+
 ## 0.3.0 - 2026-12-26
 
 No model changed, so a baseline saved by 0.2.0 still compares.

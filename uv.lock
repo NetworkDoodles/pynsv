@@ -623,7 +623,7 @@ crypto = [
 
 [[package]]
 name = "pynsv"
-version = "0.3.0"
+version = "0.3.1"
 source = { editable = "." }
 dependencies = [
     { name = "ntc-templates" },
