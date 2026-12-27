@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -384,3 +386,24 @@ def test_learn_cli_takes_genie_commands(example, tmp_path, capsys):
                  "-o", str(out)]) == 0
     assert "not supported: leaf1 show ip ospf neighbor" in capsys.readouterr().err
     assert OSPF in json.loads(out.read_text())["devices"]["r1"]["commands"]
+
+
+@needs_genie
+def test_genie_loads_its_parsers_from_several_threads(example):
+    """In a new process, so that nothing is loaded yet."""
+    code = """
+import sys
+from pynsv.inventory import Device, Testbed
+from pynsv.replay import ReplayTransport
+from pynsv.snapshot import learn
+root, wanted = sys.argv[1], ["show interfaces", "show vrf", "show ip ospf neighbor"]
+devices = {f"r{n}": Device(name=f"r{n}", host="192.0.2.1", platform="iosxe") for n in range(8)}
+found = learn(Testbed(devices=devices), lambda device: ReplayTransport(root, "r1"), ["lldp"],
+              wanted, workers=8)
+for name, device in found.devices.items():
+    assert set(device.commands) == set(wanted), (name, device.errors, device.unsupported)
+"""
+    done = subprocess.run(
+        [sys.executable, "-c", code, str(example / "recordings" / "before")],
+        capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr

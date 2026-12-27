@@ -1,4 +1,4 @@
-"""Keep login values out of everything the server says.
+"""Keep login values out of what pyNSV says: answers, snapshots, reports and logs.
 
 pyNSV reads a login from the environment when it opens a connection and never
 writes it anywhere. What could still carry one is text written by something
@@ -15,7 +15,7 @@ import logging
 import os
 from collections.abc import Mapping
 
-from ..inventory import Testbed
+from .inventory import Testbed
 
 MARK = "<redacted>"
 _DEFAULT_NAMES = ("PYNSV_USERNAME", "PYNSV_PASSWORD")

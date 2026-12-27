@@ -18,6 +18,7 @@ import importlib.util
 import inspect
 import json
 import re
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import cache
@@ -151,10 +152,16 @@ def commands(platform: str) -> list[str]:
     return sorted(c for c, by_os in _index().items() if any(os in by_os for os in names))
 
 
+# Loading a parser puts the stand-in core in place and imports Genie's modules on top of it.
+# One thread at a time, so that none of them sees it half done.
+_loading = threading.Lock()
+
+
 def _load(match: Match) -> type:
-    _standin.install()
     try:
-        module = importlib.import_module(f"genie.libs.parser.{match.module}")
+        with _loading:
+            _standin.install()
+            module = importlib.import_module(f"genie.libs.parser.{match.module}")
     except GenieNeedsCore:
         raise
     except Exception as exc:

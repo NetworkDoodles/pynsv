@@ -144,6 +144,22 @@ pytest --testbed lab.yaml --replay recordings    # no network
 Mark a test `@pytest.mark.live` if it only makes sense against real devices; it
 is skipped under `--replay`.
 
+## In a pipeline
+
+`pynsv check` reads the devices, compares them with a baseline and writes reports
+a CI system can show (from 0.4.0):
+
+```bash
+pynsv check --testbed testbed.yaml --baseline baseline.json \
+  --report pynsv.xml --report pynsv.html
+```
+
+It exits with 1 when something changed and with 2 when something couldn't be
+read, so a device that didn't answer never passes. A report can be JUnit, HTML,
+Markdown, JSON or text.
+[docs/ci.md](https://pynsv.readthedocs.io/en/latest/ci/) has a job to copy for
+GitLab, GitHub Actions and Jenkins.
+
 ## Other commands
 
 For commands outside the six features, `pip install "pynsv[genie]"` adds

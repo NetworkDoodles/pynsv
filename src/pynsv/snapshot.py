@@ -1,9 +1,12 @@
 """Learn the state of a testbed, save it, and compare two saves."""
 from __future__ import annotations
 
+import contextlib
 import json
+import logging
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,7 +19,10 @@ from .collectors import ParseError
 from .inventory import Device, InventoryError, Testbed
 from .models import FEATURES, MODELS, FeatureModel
 from .models.base import is_count
+from .redact import Redactor
 from .transport import CommandNotSupported, Transport, TransportError, TransportFactory
+
+log = logging.getLogger(__name__)
 
 
 class DeviceSnapshot(BaseModel):
@@ -60,8 +66,16 @@ def collect(device: Device, feature: str, transport: Transport) -> FeatureModel:
     return found.run(transport.send)
 
 
+def _unexpected(exc: Exception) -> str:
+    """What to record for a failure nobody planned for. The debug log has the rest."""
+    if type(exc) is LookupError:    # there is no collector for this platform and feature
+        return str(exc)
+    log.debug("unexpected error while reading a device", exc_info=exc)
+    return f"unexpected {type(exc).__name__}: {exc}"
+
+
 def _learn_command(device: Device, command: str, transport: Transport,
-                   entry: DeviceSnapshot) -> None:
+                   entry: DeviceSnapshot, said: Callable[[str], str]) -> None:
     from . import genie
     try:
         parsed = genie.run(device, command, transport)
@@ -73,17 +87,53 @@ def _learn_command(device: Device, command: str, transport: Transport,
         entry.commands[command] = {}
         entry.volatile[command] = genie.volatile(device.platform, command)
     except (genie.NoGenieParser, CommandNotSupported) as exc:
-        entry.unsupported[command] = str(exc).strip()
+        entry.unsupported[command] = said(str(exc).strip())
     except (genie.GenieError, genie.GenieNeedsCore, genie.GenieNeedsDevice,
             TransportError) as exc:
-        entry.errors[command] = str(exc)
+        entry.errors[command] = said(str(exc))
+    except Exception as exc:        # a parser tripping over output it wasn't written for
+        entry.errors[command] = said(_unexpected(exc))
+
+
+def _learn_device(device: Device, factory: TransportFactory, features: list[str],
+                  commands: list[str], said: Callable[[str], str]) -> DeviceSnapshot:
+    """Everything asked for from one device. Whatever goes wrong is recorded, not raised."""
+    entry = DeviceSnapshot(platform=device.platform)
+    try:
+        transport = factory(device)
+        transport.open()
+    except (TransportError, InventoryError) as exc:
+        entry.errors["connect"] = said(str(exc))
+        return entry
+    except Exception as exc:        # one device must not take the others down with it
+        entry.errors["connect"] = said(_unexpected(exc))
+        return entry
+    try:
+        for feature in features:
+            try:
+                entry.features[feature] = collect(device, feature, transport).model_dump(
+                    mode="json")
+            except CommandNotSupported as exc:
+                entry.unsupported[feature] = said(str(exc).strip())
+            except (TransportError, ParseError) as exc:
+                entry.errors[feature] = said(str(exc))
+            except Exception as exc:
+                entry.errors[feature] = said(_unexpected(exc))
+        for command in commands:
+            _learn_command(device, command, transport, entry, said)
+    finally:
+        with contextlib.suppress(Exception):
+            transport.close()
+    return entry
 
 
 def learn(testbed: Testbed, factory: TransportFactory, features: Iterable[str] = FEATURES,
-          commands: Iterable[str] = ()) -> Snapshot:
+          commands: Iterable[str] = (), workers: int = 1) -> Snapshot:
     """Read every feature from every device. A failure is recorded, never dropped.
 
     ``commands`` are extra show commands to parse with Genie (needs the ``genie`` extra).
+    ``workers`` is how many devices to read at once; ``factory`` is then called from
+    several threads. The snapshot is the same however many there are.
     """
     features = list(features)
     commands = [" ".join(c.split()) for c in commands]
@@ -96,28 +146,21 @@ def learn(testbed: Testbed, factory: TransportFactory, features: Iterable[str] =
         raise ValueError(f"unknown feature(s): {', '.join(unknown)}. Known: {', '.join(MODELS)}")
     snapshot = Snapshot(created=datetime.now(UTC).isoformat(timespec="seconds"),
                         models={f: MODELS[f].schema_version for f in features})
-    for name, device in testbed.devices.items():
-        entry = DeviceSnapshot(platform=device.platform)
-        snapshot.devices[name] = entry
-        transport = factory(device)
-        try:
-            transport.open()
-        except (TransportError, InventoryError) as exc:
-            entry.errors["connect"] = str(exc)
-            continue
-        try:
-            for feature in features:
-                try:
-                    entry.features[feature] = collect(device, feature, transport).model_dump(
-                        mode="json")
-                except CommandNotSupported as exc:
-                    entry.unsupported[feature] = str(exc).strip()
-                except (TransportError, ParseError, LookupError) as exc:
-                    entry.errors[feature] = str(exc)
-            for command in commands:
-                _learn_command(device, command, transport, entry)
-        finally:
-            transport.close()
+    # An SSH library's error can quote the login, and a snapshot is a file people pass on.
+    redact = Redactor()
+    redact.watch(testbed)
+
+    def read(device: Device) -> DeviceSnapshot:
+        return _learn_device(device, factory, features, commands, redact)
+
+    devices = list(testbed.devices.values())
+    workers = max(1, min(workers, len(devices)))
+    if workers == 1:
+        entries = [read(device) for device in devices]
+    else:
+        with ThreadPoolExecutor(workers, thread_name_prefix="pynsv-learn") as pool:
+            entries = list(pool.map(read, devices))
+    snapshot.devices = dict(zip(testbed.devices, entries, strict=True))
     return snapshot
 
 

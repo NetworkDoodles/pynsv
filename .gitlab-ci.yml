@@ -26,3 +26,20 @@ test:
     when: always
     reports:
       junit: junit.xml
+
+# The check from docs/ci.md on the recorded example, with pyNSV installed as a package. It
+# shows what a pipeline gets out of it: 12 tests under Tests, and the page as an artifact.
+example:
+  stage: test
+  image: ghcr.io/astral-sh/uv:python3.13-bookworm-slim
+  variables:
+    UV_LINK_MODE: copy
+  script:
+    - cd examples/prepost
+    - uvx --from ../.. pynsv check --testbed testbed.yaml --baseline baseline.json
+      --replay recordings/before --report pynsv.xml --report pynsv.html
+  artifacts:
+    when: always
+    paths: [examples/prepost/pynsv.html]
+    reports:
+      junit: examples/prepost/pynsv.xml

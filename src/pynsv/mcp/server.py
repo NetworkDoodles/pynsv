@@ -21,9 +21,9 @@ from pydantic import Field
 from .. import __version__
 from ..collectors import PLATFORMS
 from ..models import FEATURES, MODELS
+from ..redact import RedactingFormatter, Redactor
 from ..transport import TransportFactory
 from .config import Settings
-from .redact import RedactingFormatter, Redactor
 from .service import DEFAULT_LIMIT, MAX_LIMIT, Service
 
 INSTRUCTIONS = """\

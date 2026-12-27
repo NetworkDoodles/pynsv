@@ -37,14 +37,16 @@ from pydantic import ValidationError
 from .. import __version__, collectors
 from ..collectors import ParseError
 from ..collectors._util import canonical_interface, canonical_ip
+from ..compare import Comparison, Table, as_row, compare, status, tried
 from ..inventory import Device, InventoryError, Testbed, load_testbed
 from ..models import FEATURES, MODELS
 from ..models.bgp import BgpState
 from ..models.ospf import OspfState
 from ..models.routes import RouteProtocol
 from ..pyats_testbed import load_pyats_testbed, looks_like_pyats
+from ..redact import Redactor
 from ..replay import ReplayTransport
-from ..snapshot import MODEL_CHANGED, DeviceSnapshot, Snapshot, collect, diff
+from ..snapshot import DeviceSnapshot, Snapshot, collect
 from ..transport import (
     CommandNotSupported,
     NotRecorded,
@@ -54,7 +56,6 @@ from ..transport import (
     unknown_command_reply,
 )
 from .config import Settings
-from .redact import Redactor
 
 log = logging.getLogger(__name__)
 
@@ -538,16 +539,8 @@ class _Reading:
 
 def _why(reading: _Reading, feature: str) -> tuple[str, str] | None:
     """None if the feature was read. Otherwise the kind of failure and what was said."""
-    entry = reading.entry
-    if feature in entry.features:
-        return None
-    if "connect" in entry.errors:
-        return reading.kinds.get("connect", "unreachable"), entry.errors["connect"]
-    if feature in entry.unsupported:
-        return "not_supported", entry.unsupported[feature]
-    if feature in entry.errors:
-        return reading.kinds.get(feature, "read_error"), entry.errors[feature]
-    return "not_collected", ""
+    kind, said = status(reading.entry, feature, reading.kinds)
+    return None if kind == "read" else (kind, said)
 
 
 def _versions(features: Iterable[str]) -> dict[str, int]:
@@ -557,45 +550,13 @@ def _versions(features: Iterable[str]) -> dict[str, int]:
 
 def _recorded(entry: DeviceSnapshot) -> set[str]:
     """The features a snapshot tried to read from a device, whether or not it could."""
-    return {f for f in (*entry.features, *entry.unsupported, *entry.errors) if f in MODELS}
+    return tried(entry)[0]
 
 
-@dataclass
-class _Comparison:
-    changes: list[dict[str, Any]]
-    not_compared: list[dict[str, Any]]
-    compared: int           # tables read on both sides, so actually compared
-    commands: list[str]     # extra Genie commands held in the snapshots; not compared here
-    ignored: dict[str, list[str]] = field(default_factory=dict)     # feature -> fields left out
-
-    @property
-    def gaps(self) -> list[dict[str, Any]]:
-        # A feature the device has never had is not a gap in the check.
-        return [n for n in self.not_compared
-                if not n.get("before") == n.get("after") == "not_supported"]
-
-    @property
-    def verdict(self) -> str:
-        """changed, unchanged, or incomplete: nothing differs but not everything was compared."""
-        if self.changes:
-            return "changed"
-        return "incomplete" if self.gaps or not self.compared else "unchanged"
-
-    def answer(self, limit: int, offset: int, **about: Any) -> dict[str, Any]:
-        """The verdict first, then ``about`` (which snapshots, when), then the detail."""
-        page, paging = _page(self.changes, limit, offset)
-        tally = {f"by_{name}": dict(Counter(c[name] for c in self.changes).most_common(MAX_LISTED))
-                 for name in ("device", "feature", "kind")}
-        answer = {"verdict": self.verdict, "complete": not self.gaps and bool(self.compared),
-                  **about, "compared": self.compared,
-                  "summary": {"changes": len(self.changes), **tally},
-                  "changes": page, **paging,
-                  "ignored_fields": self.ignored,
-                  "not_compared": self.not_compared[:MAX_LISTED],
-                  "not_compared_count": len(self.not_compared)}
-        if self.commands:
-            answer["commands_not_compared"] = self.commands[:MAX_LISTED]
-        return answer
+def _commands(devices: Iterable[str], *snapshots: Snapshot) -> set[str]:
+    """The extra Genie commands these snapshots hold for some devices."""
+    return {command for snapshot in snapshots for name in devices if name in snapshot.devices
+            for command in snapshot.devices[name].commands}
 
 
 class Service:
@@ -915,84 +876,37 @@ class Service:
         page, paging = _page(saved, limit, offset)
         return {"status": "ok", "total": len(saved), "snapshots": page, **paging}
 
-    def _compare(self, before: Snapshot, after: Snapshot, now: dict[str, _Reading],
-                 devices: list[str], features: list[str] | None, include_volatile: bool,
-                 baseline: bool = False) -> _Comparison:
-        """Changes between two snapshots, and separately everything that couldn't be compared.
+    def _verdict(self, found: Comparison, commands: Iterable[str], limit: int, offset: int,
+                 **about: Any) -> dict[str, Any]:
+        """The verdict first, then ``about`` (which snapshots, when), then the detail."""
+        rows = [{key: _lean(value) if key in ("before", "after") else value
+                 for key, value in as_row(change).items()} for change in found.changes]
+        page, paging = _page(rows, limit, offset)
+        tally = {f"by_{name}": dict(Counter(r[name] for r in rows).most_common(MAX_LISTED))
+                 for name in ("device", "feature", "kind")}
+        gaps = [self._gap(table) for table in found.tables if not table.compared]
+        answer = {"verdict": found.verdict, "complete": found.complete, **about,
+                  "compared": found.compared,
+                  "summary": {"changes": len(rows), **tally},
+                  "changes": page, **paging,
+                  "ignored_fields": {feature: sorted(names) for feature, names
+                                     in sorted(found.left_out.items())},
+                  "not_compared": gaps[:MAX_LISTED], "not_compared_count": len(gaps)}
+        if unused := sorted(set(commands)):     # extra Genie commands; not compared here
+            answer["commands_not_compared"] = unused[:MAX_LISTED]
+        return answer
 
-        ``diff`` is only ever given tables that were read on both sides, so a device that
-        didn't answer can't show up as a list of removed neighbours. With ``baseline``,
-        what gets compared is what the first snapshot holds; otherwise what either holds.
-        """
-        left, right = Snapshot(models=before.models), Snapshot(models=after.models)
-        not_compared: list[dict[str, Any]] = []
-        commands: set[str] = set()
-        compared = 0
-        for name in devices:
-            old, new = before.devices.get(name), after.devices.get(name)
-            if old is None or new is None:
-                not_compared.append({"device": name, "before": "absent" if old is None else "read",
-                                     "after": "absent" if new is None else "read"})
-                continue
-            commands.update(old.commands, new.commands)
-            old_reading, new_reading = _Reading(old), now.get(name, _Reading(new))
-            if "connect" in old.errors or "connect" in new.errors:
-                # The whole device is missing on one side: say it once, not once per feature.
-                was, is_now = _why(old_reading, ""), _why(new_reading, "")
-                not_compared.append(self._gap(name, None, was if "connect" in old.errors else None,
-                                              is_now if "connect" in new.errors else None))
-                continue
-            scope = features or sorted(
-                _recorded(old) | (set() if baseline else _recorded(new)), key=FEATURES.index)
-            left.devices[name] = DeviceSnapshot(platform=old.platform)
-            right.devices[name] = DeviceSnapshot(platform=new.platform)
-            for feature in scope:
-                was, is_now = _why(old_reading, feature), _why(new_reading, feature)
-                if was is None and is_now is None:
-                    left.devices[name].features[feature] = old.features[feature]
-                    right.devices[name].features[feature] = new.features[feature]
-                    compared += 1
-                else:
-                    not_compared.append(self._gap(name, feature, was, is_now))
-        changes: list[dict[str, Any]] = []
-        left_out: dict[str, set[str]] = {}
-        for change in diff(left, right, include_volatile, left_out):
-            if change.path == (MODEL_CHANGED,):
-                # The model changed shape between the two, so its rows say nothing about
-                # the network. That is a table that wasn't compared, not a change.
-                compared -= 1
-                not_compared.append({
-                    "device": change.device, "feature": change.feature,
-                    "before": "read", "after": "read", "reason": "model_changed",
-                    "detail": f"the {change.feature} model was version {change.before} before "
-                              f"and is version {change.after} after: take a new baseline"})
-                continue
-            row = {"device": change.device, "feature": change.feature, "kind": change.kind}
-            # A path is (table, record key, field...): a whole record, or one field of it.
-            if len(change.path) > 1:
-                row["key"] = change.path[1]
-            if len(change.path) > 2:
-                row["field"] = ".".join(change.path[2:])
-            if change.kind != "added":
-                row["before"] = _lean(change.before)
-            if change.kind != "removed":
-                row["after"] = _lean(change.after)
-            changes.append(row)
-        return _Comparison(changes, not_compared, compared, sorted(commands),
-                           {feature: sorted(names) for feature, names in sorted(left_out.items())})
-
-    def _gap(self, device: str, feature: str | None, was: tuple[str, str] | None,
-             is_now: tuple[str, str] | None) -> dict[str, Any]:
+    def _gap(self, table: Table) -> dict[str, Any]:
         """One thing that wasn't compared: how each side stood, and what was said."""
-        row: dict[str, Any] = {"device": device}
-        if feature:
-            row["feature"] = feature
-        row["before"] = was[0] if was else "read"
-        row["after"] = is_now[0] if is_now else "read"
-        said = (is_now[1] if is_now else "") or (was[1] if was else "")
-        if said:
-            row["detail"] = self._said(said)
-        return row
+        found: dict[str, Any] = {"device": table.device}
+        if table.name:
+            found["feature"] = table.name
+        found |= {"before": table.before, "after": table.after}
+        if table.model_changed:
+            found["reason"] = "model_changed"
+        if table.detail:
+            found["detail"] = self._said(table.detail)
+        return found
 
     @_answers
     def diff_snapshots(self, before: str, after: str,
@@ -1006,9 +920,11 @@ class Service:
         chosen = self._chosen(both, devices, "these snapshots")
         wanted = self._features(features) if _names(features) else None
         limit, offset = _window(limit, offset)
-        found = self._compare(old, new, {}, chosen, wanted, include_volatile)
-        return {"status": "ok", **found.answer(
-            limit, offset, before={"snapshot": before_name, "created": old.created},
+        found = compare(old, new, devices=chosen, features=wanted, commands=False,
+                        include_volatile=include_volatile)
+        return {"status": "ok", **self._verdict(
+            found, _commands(chosen, old, new), limit, offset,
+            before={"snapshot": before_name, "created": old.created},
             after={"snapshot": after_name, "created": new.created})}
 
     @_answers
@@ -1030,14 +946,17 @@ class Service:
         new = Snapshot(created=datetime.now(UTC).isoformat(timespec="seconds"),
                        models=_versions(wanted),
                        devices={n: r.entry for n, r in readings.items()})
-        found = self._compare(old, new, readings, present, asked, include_volatile, baseline=True)
-        found.not_compared += [{"device": n, "before": "read", "after": "not_in_testbed"}
-                               for n in chosen if n not in testbed.devices]
+        found = compare(old, new, devices=present, features=asked, commands=False, baseline=True,
+                        include_volatile=include_volatile,
+                        kinds={n: reading.kinds for n, reading in readings.items()})
+        found.tables += [Table(n, after="not_in_testbed") for n in chosen
+                         if n not in testbed.devices]
         reports: dict[str, str] = {n: self._device_report(r, wanted)["status"]
                                    for n, r in readings.items()}
         not_read = {n: status for n, status in reports.items() if status != "ok"}
-        answer: dict[str, Any] = {"status": _overall(reports.values()), **found.answer(
-            limit, 0, baseline={"snapshot": baseline_name, "created": old.created},
+        answer: dict[str, Any] = {"status": _overall(reports.values()), **self._verdict(
+            found, _commands(present, old, new), limit, 0,
+            baseline={"snapshot": baseline_name, "created": old.created},
             checked=new.created, source=self.source, features=wanted,
             devices_checked=len(chosen),
             devices_not_fully_read=dict(list(not_read.items())[:MAX_LISTED]))}

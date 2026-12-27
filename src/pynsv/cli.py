@@ -1,4 +1,4 @@
-"""Command line: learn a snapshot, diff two, or parse saved output."""
+"""Command line: check devices against a baseline, learn a snapshot, diff two, parse output."""
 from __future__ import annotations
 
 import argparse
@@ -6,12 +6,53 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, collectors
+from . import __version__, collectors, report
 from .collectors import ParseError
+from .compare import Comparison, compare, tried
 from .inventory import InventoryError, load_testbed
 from .models import FEATURES
 from .pytest_plugin import make_factory
-from .snapshot import Snapshot, diff, learn, render
+from .snapshot import Snapshot, learn
+
+# What a pipeline goes by. Incomplete is its own code: nothing changed that we know of,
+# and there is something we don't know.
+EXIT = {"unchanged": 0, "changed": 1, "incomplete": 2}
+_EXITS = "exit 0: nothing changed. 1: something did. 2: not everything could be compared."
+
+
+def _workers(value: str) -> int:
+    if not value.isdigit() or int(value) < 1:
+        raise argparse.ArgumentTypeError(f"'{value}' is not a number of devices")
+    return int(value)
+
+
+def _report_file(value: str) -> str:
+    try:
+        report.format_of(value)     # before any device is read, not after
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from None
+    return value
+
+
+def _reading(p: argparse.ArgumentParser) -> None:
+    """The options of every command that reads devices."""
+    p.add_argument("--testbed", required=True, metavar="FILE", help="the devices (YAML or CSV)")
+    p.add_argument("--workers", type=_workers, default=10, metavar="N",
+                   help="how many devices to read at once (default 10)")
+    p.add_argument("--replay", metavar="DIR", help="answer from recordings; no network")
+    p.add_argument("--record", metavar="DIR", help="save what devices say")
+
+
+def _reporting(p: argparse.ArgumentParser) -> None:
+    """The options of every command that compares."""
+    p.add_argument("--include-volatile", action="store_true",
+                   help="also list an error counter that fell, and a BGP session moving between "
+                        "its down states")
+    p.add_argument("--report", action="append", default=[], type=_report_file, metavar="FILE",
+                   help="also write a report; the name says which kind: .xml (JUnit, for a CI "
+                        "system), .md, .html, .json or .txt. Repeatable")
+    p.add_argument("--format", choices=report.FORMATS, default="text",
+                   help="what to print (default text)")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -20,20 +61,26 @@ def _parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("learn", help="read the state of every device into a snapshot file")
-    p.add_argument("--testbed", required=True)
+    _reading(p)
     p.add_argument("--features", default=",".join(FEATURES), help="comma-separated")
     p.add_argument("--genie", action="append", default=[], metavar="COMMAND",
                    help='also run this show command and keep Genie\'s parse of it; repeatable')
-    p.add_argument("--replay", metavar="DIR", help="answer from recordings; no network")
-    p.add_argument("--record", metavar="DIR", help="save what devices say")
-    p.add_argument("-o", "--output", required=True)
+    p.add_argument("-o", "--output", required=True, metavar="FILE", help="the snapshot to write")
 
-    p = sub.add_parser("diff", help="compare two snapshots; exit 1 if they differ")
+    p = sub.add_parser("diff", help="compare two snapshots", description=(
+        f"Compare two snapshots. {_EXITS}"))
     p.add_argument("before")
     p.add_argument("after")
-    p.add_argument("--include-volatile", action="store_true",
-                   help="also list an error counter that fell, and a BGP session moving between "
-                        "its down states")
+    _reporting(p)
+
+    p = sub.add_parser(
+        "check", help="read the devices now and compare them with a baseline", description=(
+            f"Read from the devices what a baseline holds, and compare the two. {_EXITS}"))
+    p.add_argument("--baseline", required=True, metavar="FILE",
+                   help="a snapshot from pynsv learn")
+    _reading(p)
+    p.add_argument("--save", metavar="FILE", help="keep what was read, as a snapshot")
+    _reporting(p)
 
     p = sub.add_parser("parse", help="turn saved device output into the model, as JSON")
     p.add_argument("--platform", required=True, choices=collectors.PLATFORMS)
@@ -57,11 +104,13 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if getattr(args, "replay", None) and args.record:
+            raise ValueError("--replay and --record can't be used together")
+        if args.command == "check":
+            return _check(args)
         if args.command == "learn":
-            if args.replay and args.record:
-                raise ValueError("--replay and --record can't be used together")
             snapshot = learn(load_testbed(args.testbed), make_factory(args.replay, args.record),
-                             [f for f in args.features.split(",") if f], args.genie)
+                             [f for f in args.features.split(",") if f], args.genie, args.workers)
             snapshot.save(args.output)
             print(f"{len(snapshot.devices)} device(s) written to {args.output}")
             for name, device in snapshot.devices.items():
@@ -71,10 +120,10 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"  not read: {name} {what}: {why}", file=sys.stderr)
             return 2 if snapshot.error_count else 0
         if args.command == "diff":
-            changes = diff(Snapshot.load(args.before), Snapshot.load(args.after),
-                           args.include_volatile)
-            print(render(changes))
-            return 1 if changes else 0
+            return _answer(compare(
+                Snapshot.load(args.before), Snapshot.load(args.after),
+                include_volatile=args.include_volatile,
+                names=(Path(args.before).name, Path(args.after).name)), args)
         if args.command == "parse":
             text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text()
             context = "\n".join(Path(name).read_text() for name in args.context)
@@ -96,6 +145,31 @@ def main(argv: list[str] | None = None) -> int:
     except (InventoryError, ParseError, OSError, ValueError) as exc:
         print(f"pynsv: {exc}", file=sys.stderr)
         return 2
+
+
+def _answer(found: Comparison, args: argparse.Namespace) -> int:
+    print(report.FORMATS[args.format](found).rstrip("\n"), flush=True)
+    for path in args.report:
+        report.write(found, path)
+    return EXIT[found.verdict]
+
+
+def _check(args: argparse.Namespace) -> int:
+    baseline = Snapshot.load(args.baseline)
+    features, commands = set(baseline.models), set()
+    for entry in baseline.devices.values():
+        held, extra = tried(entry)
+        features |= held
+        commands |= extra
+    if not baseline.devices or not features | commands:
+        raise ValueError(f"{args.baseline} holds nothing to check against")
+    now = learn(load_testbed(args.testbed), make_factory(args.replay, args.record),
+                [f for f in FEATURES if f in features], sorted(commands), args.workers)
+    if args.save:
+        now.save(args.save)
+    return _answer(compare(baseline, now, baseline=True, include_volatile=args.include_volatile,
+                           names=(Path(args.baseline).name, Path(args.testbed).name), live=True),
+                   args)
 
 
 def _genie(args: argparse.Namespace) -> int:

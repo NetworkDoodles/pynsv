@@ -16,11 +16,35 @@ No model changed, so a baseline saved by 0.2.0 or later still compares.
   later. `check_host_key: strict` also refuses a device whose key isn't known
   yet. A lab node that gets new keys whenever it is rebuilt needs
   `check_host_key: false`.
+- **A login never ends up in a snapshot.** An SSH library's error can quote it.
+  `pynsv learn` now takes the username and password out of every error it saves,
+  as the MCP server already did.
+
+### Added
+
+- **`pynsv check`**: one command that reads what a baseline holds from the devices
+  and compares the two, for a pipeline or a change window.
+- **Reports.** `pynsv check` and `pynsv diff` take `--report FILE`, as often as
+  needed: JUnit (`.xml`), HTML, Markdown, JSON or text. `--format` picks what gets
+  printed. [In a pipeline](https://pynsv.readthedocs.io/en/latest/ci/) has a job
+  to copy for GitLab, GitHub Actions and Jenkins.
+- **`pynsv learn` reads ten devices at a time.** `--workers` changes that. Five
+  devices that don't answer now take 6 seconds instead of 51. `learn()` in Python
+  takes `workers` too, and still reads one at a time unless told otherwise.
 
 ### Changed
 
+- **`pynsv diff` says what it couldn't compare**, and exits with 2 when nothing
+  changed but something is missing.
 - A failed login says why: a changed host key, a refused password, a name that
   doesn't exist, an `ssh` program that isn't installed.
+
+### Fixed
+
+- **A diff of two snapshots that hold nothing no longer passes.** If no device had
+  answered either time, `pynsv diff` printed "No changes." and exited with 0.
+- One device failing in a way pyNSV didn't foresee no longer ends `pynsv learn`.
+  It is recorded, and the other devices are still saved.
 
 ## 0.3.1 - 2026-12-26
 

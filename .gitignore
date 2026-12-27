@@ -12,3 +12,4 @@ lab*.yaml
 lab-recordings/
 lab*.json
 site/
+/examples/prepost/pynsv.*

@@ -24,6 +24,7 @@ nav:
   - Home: index.md
   - Getting started: getting-started.md
   - Writing tests: writing-tests.md
+  - In a pipeline: ci.md
   - Models: models.md
   - Platforms: platforms.md
   - Genie parsers: genie.md

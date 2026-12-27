@@ -11,8 +11,8 @@ import pytest
 from pynsv.inventory import Device
 from pynsv.mcp import config, service
 from pynsv.mcp.config import Settings
-from pynsv.mcp.redact import MARK, RedactingFormatter, Redactor
 from pynsv.mcp.service import Service, SnapshotStore
+from pynsv.redact import MARK, RedactingFormatter, Redactor
 from pynsv.replay import ReplayTransport
 from pynsv.snapshot import Snapshot, learn
 from pynsv.transport import TransportError

@@ -143,12 +143,13 @@ Each model has a version number, and a snapshot records the version of every
 model it holds. The number goes up when what a model stores changes: a key
 gains a part, a field moves or is renamed, or a field a platform used to leave
 empty is filled in. When two snapshots hold different
-versions of a model, `pynsv diff` says so in one line per device instead of
-listing every row as changed, because none of that would be a change on the
+versions of a model, `pynsv diff` lists it as not compared, once per device,
+instead of listing every row as changed. None of that would be a change on the
 network:
 
 ```
-leaf1  bgp  ~ (model changed between the two snapshots: take a new baseline): 1 -> 2
+Not compared:
+leaf1  bgp: the bgp model was version 1 before and is version 2 after: take a new baseline
 ```
 
 Take a new baseline with the version you are running and compare against that.

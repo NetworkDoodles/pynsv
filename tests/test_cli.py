@@ -1,5 +1,8 @@
 import json
+import shutil
 from pathlib import Path
+
+import pytest
 
 from pynsv.cli import main
 from pynsv.collectors._util import load_json_documents
@@ -76,3 +79,97 @@ def test_the_committed_example_baseline_is_current(example, tmp_path):
     kept = ("devices", "models")
     strip = lambda p: {k: v for k, v in json.loads(p.read_text()).items() if k in kept}  # noqa: E731
     assert strip(fresh) == strip(example / "baseline.json")
+
+
+def check(example, when, *more):
+    return main(["check", "--testbed", str(example / "testbed.yaml"),
+                 "--baseline", str(example / "baseline.json"),
+                 "--replay", str(example / "recordings" / when), *map(str, more)])
+
+
+def test_check_exits_1_on_a_change_and_writes_each_report(example, tmp_path, capsys):
+    names = ("net.xml", "net.html", "net.md", "out/net.json")
+    assert check(example, "after", *(arg for name in names
+                                     for arg in ("--report", tmp_path / name))) == 1
+    assert capsys.readouterr().out.rstrip().endswith("5 changes.")
+    assert all((tmp_path / name).stat().st_size > 300 for name in names)
+    answer = json.loads((tmp_path / "out" / "net.json").read_text())
+    assert (answer["verdict"], answer["summary"]["changes"]) == ("changed", 5)
+    assert answer["after"]["live"] and answer["after"]["name"] == "testbed.yaml"
+
+
+def test_check_exits_0_when_nothing_changed(example, capsys):
+    assert check(example, "before") == 0
+    assert capsys.readouterr().out == "No changes.\n"
+
+
+def test_check_exits_2_when_a_device_could_not_be_read(example, tmp_path, capsys):
+    shutil.copytree(example / "recordings" / "before" / "leaf1", tmp_path / "leaf1")
+    code = main(["check", "--testbed", str(example / "testbed.yaml"),
+                 "--baseline", str(example / "baseline.json"), "--replay", str(tmp_path)])
+    assert code == 2
+    out = capsys.readouterr().out
+    assert out.startswith("No changes in what was compared.\n\nNot compared:\nr1: not read now: ")
+
+
+def test_check_can_keep_what_it_read_as_the_next_baseline(example, tmp_path):
+    kept = tmp_path / "kept.json"
+    assert check(example, "after", "--save", kept) == 1
+    assert main(["check", "--testbed", str(example / "testbed.yaml"), "--baseline", str(kept),
+                 "--replay", str(example / "recordings" / "after")]) == 0
+
+
+def test_check_reads_only_what_the_baseline_holds(example, tmp_path, monkeypatch):
+    small, now = tmp_path / "small.json", tmp_path / "now.json"
+    testbed, replay = str(example / "testbed.yaml"), str(example / "recordings" / "after")
+    main(["learn", "--testbed", testbed, "--replay", replay, "--features", "lldp",
+          "-o", str(small)])
+    assert main(["check", "--testbed", testbed, "--baseline", str(small), "--replay", replay,
+                 "--save", str(now)]) == 0
+    assert {tuple(d["features"]) for d in json.loads(now.read_text())["devices"].values()} == {
+        ("lldp",)}
+
+
+def test_check_refuses_a_baseline_with_nothing_in_it(example, tmp_path, capsys):
+    empty = tmp_path / "empty.json"
+    empty.write_text("{}")
+    assert main(["check", "--testbed", str(example / "testbed.yaml"),
+                 "--baseline", str(empty), "--replay", "x"]) == 2
+    assert "holds nothing to check against" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("option", "value", "complaint"), [
+    ("--report", "net.pdf", "End its name in .xml"),
+    ("--workers", "0", "'0' is not a number of devices"),
+    ("--format", "pdf", "invalid choice"),
+])
+def test_a_wrong_option_is_refused_before_anything_is_read(example, capsys, option, value,
+                                                           complaint):
+    with pytest.raises(SystemExit) as stopped:
+        check(example, "nowhere", option, value)
+    assert stopped.value.code == 2
+    assert complaint in capsys.readouterr().err
+
+
+def test_a_report_that_can_not_be_written_is_an_error(example, tmp_path, capsys):
+    (tmp_path / "taken").write_text("a file, not a folder")
+    assert check(example, "before", "--report", tmp_path / "taken" / "net.xml") == 2
+    assert "taken" in capsys.readouterr().err
+
+
+def test_diff_prints_the_format_asked_for(example, tmp_path, capsys):
+    after = str(tmp_path / "after.json")
+    assert check(example, "after", "--save", after) == 1
+    capsys.readouterr()
+    assert main(["diff", str(example / "baseline.json"), after, "--format", "markdown"]) == 1
+    assert capsys.readouterr().out.startswith("## pyNSV: 5 changes on 2 devices\n")
+
+
+def test_two_snapshots_of_nothing_are_not_the_same_network(example, tmp_path, capsys):
+    """They used to be: 'No changes.', exit 0, for a network nobody had read."""
+    unread = str(tmp_path / "unread.json")
+    main(["learn", "--testbed", str(example / "testbed.yaml"),
+          "--replay", str(tmp_path), "-o", unread])
+    capsys.readouterr()
+    assert main(["diff", unread, unread]) == 2
+    assert capsys.readouterr().out.startswith("Nothing was compared.\n\nNot compared:\nleaf1: ")

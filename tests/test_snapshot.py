@@ -1,9 +1,12 @@
 import shutil
+import threading
 from pathlib import Path
 
 from pynsv import collectors
 from pynsv.models import FEATURES, MODELS
 from pynsv.pytest_plugin import make_factory
+from pynsv.redact import MARK
+from pynsv.replay import ReplayTransport
 from pynsv.snapshot import MODEL_CHANGED, DeviceSnapshot, Snapshot, diff, learn, render
 
 GOLDEN = Path(__file__).parent / "golden"
@@ -206,3 +209,50 @@ def test_a_command_that_was_not_recorded_is_an_error_not_an_empty_result(
 def test_a_device_that_cannot_be_reached_is_recorded(example_testbed, tmp_path):
     snapshot = learn(example_testbed, make_factory(replay=str(tmp_path / "nothing-here")))
     assert all("connect" in d.errors and not d.features for d in snapshot.devices.values())
+
+
+def test_reading_in_parallel_gives_the_same_snapshot(example, example_testbed):
+    one, several = (_learn(example, example_testbed, "after", workers=n) for n in (1, 8))
+    assert several.devices == one.devices
+    assert list(several.devices) == list(one.devices) == list(example_testbed.devices)
+
+
+def test_workers_really_read_at_the_same_time(example, example_testbed):
+    both = threading.Barrier(len(example_testbed.devices), timeout=10)
+
+    class Meeting(ReplayTransport):
+        def open(self):
+            both.wait()         # gets past here only while the other devices are here too
+            super().open()
+
+    snapshot = learn(example_testbed,
+                     lambda device: Meeting(example / "recordings" / "before", device.name),
+                     workers=2)
+    assert snapshot.error_count == 0
+
+
+def test_one_device_going_wrong_does_not_lose_the_others(example, example_testbed, monkeypatch):
+    """Nor does a login quoted in somebody else's error end up in the file."""
+    monkeypatch.setenv("PYNSV_PASSWORD", "s3cret-for-the-lab")
+
+    class Broken(ReplayTransport):
+        def open(self):
+            if self.device_name == "leaf1":
+                raise RuntimeError("login as ci with s3cret-for-the-lab failed")
+            super().open()
+
+        def send(self, command):
+            if "lldp" in command:
+                raise KeyError("a bug")
+            return super().send(command)
+
+        def close(self):
+            raise OSError("already gone")
+
+    snapshot = learn(example_testbed,
+                     lambda device: Broken(example / "recordings" / "before", device.name),
+                     workers=2)
+    leaf1, r1 = snapshot.devices["leaf1"], snapshot.devices["r1"]
+    assert leaf1.errors == {"connect": f"unexpected RuntimeError: login as ci with {MARK} failed"}
+    assert r1.errors == {"lldp": "unexpected KeyError: 'a bug'"}
+    assert set(r1.features) == set(FEATURES) - {"lldp"}

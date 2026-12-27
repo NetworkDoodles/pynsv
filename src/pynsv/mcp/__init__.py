@@ -27,7 +27,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise
         print('pynsv-mcp needs the MCP SDK: pip install "pynsv[mcp]"', file=sys.stderr)
         return 2
-    from .redact import Redactor
+    from ..redact import Redactor
 
     redactor = Redactor()
     configure_logging(settings.log_level, redactor)

@@ -13,7 +13,7 @@ import pynsv
 from pynsv.inventory import Device
 from pynsv.mcp import main
 from pynsv.mcp.config import Settings
-from pynsv.mcp.redact import MARK, Redactor
+from pynsv.redact import MARK, Redactor
 from pynsv.replay import ReplayTransport
 from pynsv.transport import TransportError
 
