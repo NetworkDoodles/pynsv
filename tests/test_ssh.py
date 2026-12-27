@@ -1,9 +1,15 @@
+import logging
+import os
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from pynsv.inventory import Device
 from pynsv.transport import TransportError
 from pynsv.transport import ssh as ssh_module
-from pynsv.transport.ssh import SshTransport, _why, ssh_command
+from pynsv.transport.ssh import SshTransport, _Turns, _why, ssh_command
 
 
 def device(**fields):
@@ -66,3 +72,119 @@ def test_a_missing_ssh_program_is_named(monkeypatch):
     monkeypatch.setenv("PYNSV_PASSWORD", "ci")
     with pytest.raises(TransportError, match="openssh-client"):
         SshTransport(device()).open()
+
+
+# Asks for a password, then answers as the host it was called for.
+FAKE_SSH = """\
+#!/bin/sh
+for host; do :; done
+sleep 0.5
+stty -echo; printf '%s password: ' "$host"; read -r _; stty echo
+printf '\\r\\n%s#' "$host"
+while read -r line; do
+  case "$line" in "show whoami") printf 'I am %s\\r\\n' "$host";; esac
+  printf '%s#' "$host"
+done
+"""
+
+
+@pytest.fixture
+def ask(tmp_path, monkeypatch):
+    """Log in to a host over a fake ssh. Returns what it says it is, and when it was let in."""
+    pytest.importorskip("scrapli")
+    (tmp_path / "ssh").write_text(FAKE_SSH)
+    (tmp_path / "ssh").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("PYNSV_USERNAME", "ci")
+    monkeypatch.setenv("PYNSV_PASSWORD", "ci")
+
+    def _ask(host, together=None):
+        login = SshTransport(device(name=host, host=host, platform="eos"))
+        if together:
+            together.wait()
+        try:
+            login.open()
+            let_in = time.time()
+            return login.send("show whoami").strip(), let_in
+        finally:
+            login.close()
+    return _ask
+
+
+def test_logins_start_one_at_a_time_but_do_not_wait_for_each_other(ask, caplog):
+    caplog.set_level(logging.INFO, logger="scrapli")
+    hosts, together = [f"r{n}" for n in range(8)], threading.Barrier(8)
+    with ThreadPoolExecutor(8) as pool:
+        said = list(pool.map(lambda host: ask(host, together), hosts))
+    assert [who for who, _ in said] == [f"I am {host}" for host in hosts]
+    # Two that open a terminal at the same moment can get the same one.
+    steps = ["bin.Transport open requested", _Turns.HAS_ITS_TERMINAL]
+    started = [record for record in caplog.records if record.getMessage() in steps]
+    assert [record.getMessage() for record in started] == steps * 8
+    # And yet the last one starts before the first one is in.
+    assert started[-1].created < min(let_in for _, let_in in said)
+
+
+def test_a_login_that_fails_lets_the_next_one_start(ask, tmp_path):
+    fake = (tmp_path / "ssh").read_text()
+    (tmp_path / "ssh").write_text("#!/bin/sh\nexit 255\n")
+    with pytest.raises(TransportError, match="could not connect"):
+        ask("r1")
+    (tmp_path / "ssh").write_text(fake)
+    assert ask("r2")[0] == "I am r2"
+
+
+def test_what_scrapli_logs_for_us_stays_out_of_the_log(ask, caplog):
+    assert ask("r1")[0] == "I am r1"
+    assert [record for record in caplog.records if record.name.startswith("scrapli")] == []
+
+
+@pytest.fixture
+def scrapli(monkeypatch):
+    """Scrapli with a login that fails where the test says so. Lists how it was closed."""
+    pytest.importorskip("scrapli")
+
+    class Cli:
+        fails: tuple[object, ...] = ()
+        closed: list[bool] = []
+
+        def __init__(self, *args, **options):
+            Cli.closed.clear()
+
+        def open(self):
+            if "open" in self.fails:
+                raise OSError("no such luck")
+
+        def close(self, force):
+            self.closed.append(force)
+            if force in self.fails:
+                raise OSError("not that either")
+
+    monkeypatch.setattr("scrapli.Cli", Cli)
+    monkeypatch.setattr(ssh_module.shutil, "which", lambda name: name)
+    monkeypatch.setattr(ssh_module, "_never_closed", [])
+    monkeypatch.setenv("PYNSV_USERNAME", "ci")
+    monkeypatch.setenv("PYNSV_PASSWORD", "ci")
+    return Cli
+
+
+@pytest.mark.parametrize(("fails", "closed", "kept"), [
+    ((), [False], 0),
+    ((False,), [False, True], 0),       # the connection was lost: closed by force instead
+    ((False, True), [False, True], 1),
+    (("open",), [True], 0),             # nothing to say goodbye to, but threads to stop
+    (("open", True), [True, True], 1),
+])
+def test_every_login_is_closed_also_one_that_failed(scrapli, fails, closed, kept):
+    scrapli.fails = fails
+    login = SshTransport(device())
+    if "open" in fails:
+        with pytest.raises(TransportError, match="r1: could not connect: no such luck"):
+            login.open()
+    else:
+        login.open()
+    login.close()
+    assert scrapli.closed == closed
+    assert len(ssh_module._never_closed) == kept
+    login.close()       # once is enough
+    assert scrapli.closed == closed

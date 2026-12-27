@@ -1,7 +1,11 @@
 """SSH transport, on Scrapli. Needs the ``ssh`` extra: ``pip install pynsv[ssh]``."""
 from __future__ import annotations
 
+import logging
 import shutil
+import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from ..inventory import Device
@@ -24,6 +28,62 @@ _HOST_KEY_ARGS: dict[bool | str, list[str]] = {
 _DEFINITIONS = {
     "iosxe": "cisco_iosxe", "nxos": "cisco_nxos", "eos": "arista_eos", "junos": "juniper_junos",
 }
+
+
+class _Turns(logging.Filter):
+    """Starts logins one after another, because two at the same moment can get mixed up.
+
+    Scrapli runs ``ssh`` in a terminal of its own and asks the C library for that terminal's
+    name. The answer is in a buffer the whole program shares. So when two threads ask at the
+    same moment, one login can end up on the other's terminal: one device seems not to answer,
+    and what the other is asked can go to the wrong device.
+
+    The next login starts as soon as Scrapli logs that this one has its terminal. If Scrapli
+    ever stops saying so, the next one waits for the whole login: slower, and still right.
+    """
+
+    HAS_ITS_TERMINAL = "session.Session authenticate requested"
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._starting = threading.Lock()
+        self._end_turn: Callable[[], None] = lambda: None
+
+    @contextmanager
+    def turn(self, device: Device) -> Iterator[None]:
+        self._starting.acquire()
+        ended = False
+
+        def end() -> None:
+            nonlocal ended
+            if not ended:
+                ended = True
+                self._starting.release()
+
+        self._end_turn = end
+        try:
+            logger = logging.getLogger(f"scrapli.cli.{device.host}:{device.port}")
+            logger.setLevel(min(logging.INFO, self._wanted()))
+            logger.addFilter(self)      # adding it a second time changes nothing
+            yield
+        finally:
+            end()
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.getMessage() == self.HAS_ITS_TERMINAL:
+            self._end_turn()
+        # Scrapli says more than it was asked to, for our sake. Keep that out of the log.
+        return record.levelno >= self._wanted()
+
+    @staticmethod
+    def _wanted() -> int:
+        return logging.getLogger("scrapli.cli").getEffectiveLevel()
+
+
+_turns = _Turns()
+
+# Logins that even force couldn't close. Kept, because their threads may still be running.
+_never_closed: list[Any] = []
 
 
 def ssh_command(device: Device, username: str) -> list[str]:
@@ -87,9 +147,10 @@ class SshTransport:
                 auth_options=AuthOptions(username=username, password=password),
                 transport_options=TransportBinOptions(override_open_args=command),
             )
-            self._cli.open()
+            with _turns.turn(self.device):
+                self._cli.open()
         except Exception as exc:    # Scrapli raises its own family plus OS errors
-            self._cli = None
+            self._end(force=True)
             raise TransportError(
                 f"{self.device.name}: could not connect: {_why(self.device, exc)}") from exc
 
@@ -113,8 +174,21 @@ class SshTransport:
         return result.result
 
     def close(self) -> None:
-        if self._cli is not None:
+        self._end(force=False)
+
+    def _end(self, force: bool) -> None:
+        """Close the login, also one that failed: left open, it can crash the whole program.
+
+        Scrapli has threads running until a close that works. They call back into its Python
+        object, which mustn't be gone by then.
+        """
+        cli, self._cli = self._cli, None
+        if cli is None:
+            return
+        for way in (force, True):
             try:
-                self._cli.close()
-            finally:
-                self._cli = None
+                cli.close(force=way)
+                return
+            except Exception:       # the connection was lost, for one: force doesn't use it
+                continue
+        _never_closed.append(cli)

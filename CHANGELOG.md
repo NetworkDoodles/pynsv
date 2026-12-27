@@ -2,6 +2,22 @@
 
 What changed in each release.
 
+## Unreleased
+
+### Fixed
+
+- **Two devices that are read at the same moment no longer get mixed up.** The
+  MCP server (since 0.2.0) and the `pynsv` command (since 0.4.0) log in to several
+  devices at once. Two logins that started at the same instant could end up in one
+  terminal. One of the devices then seemed not to answer. What was sent to the
+  other, its password included, could reach either of the two, and the answers
+  were taken for the right ones. It is rare: when ten logins were made to start
+  together, about one in 2,000 went wrong. With an older release, `--workers 1`
+  avoids it.
+- **Failed logins no longer add up to a crash.** They were left half open. In a
+  program that keeps running, such as the MCP server, enough of them could take
+  the whole program down.
+
 ## 0.4.0 - 2026-12-27
 
 No model changed, so a baseline saved by 0.2.0 or later still compares.
