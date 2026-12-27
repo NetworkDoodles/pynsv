@@ -58,3 +58,25 @@ def test_legacy_ssh_is_off_unless_asked_for(tmp_path):
     assert devices["new"].legacy_ssh is False
     assert devices["old"].legacy_ssh is True
     assert devices["new"].check_host_key is True
+
+
+@pytest.mark.parametrize(("name", "text"), [
+    ("tb.yaml", "devices:\n"
+                "  a: {host: 192.0.2.1, platform: eos, check_host_key: strict}\n"
+                "  b: {host: 192.0.2.2, platform: eos, check_host_key: false}\n"
+                "  c: {host: 192.0.2.3, platform: eos}\n"),
+    ("tb.csv", "name,host,platform,check_host_key\n"
+               "a,192.0.2.1,eos,strict\nb,192.0.2.2,eos,false\nc,192.0.2.3,eos,\n"),
+])
+def test_check_host_key_from_a_file(tmp_path, name, text):
+    path = tmp_path / name
+    path.write_text(text)
+    assert [d.check_host_key for d in load_testbed(path).devices.values()] == [
+        "strict", False, True]
+
+
+def test_a_mistyped_check_host_key_is_refused(tmp_path):
+    path = tmp_path / "tb.yaml"
+    path.write_text("devices:\n  a: {host: 192.0.2.1, platform: eos, check_host_key: stirct}\n")
+    with pytest.raises(InventoryError, match="check_host_key"):
+        load_testbed(path)
