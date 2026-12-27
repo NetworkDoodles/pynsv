@@ -1,0 +1,6 @@
+/* Network Doodles colours for the sidebar. */
+.wy-nav-side, .wy-side-nav-search, .wy-nav-top, .rst-versions { background-color: #07111f; }
+.wy-side-nav-search > a img.logo { width: 100%; }
+.wy-side-nav-search input[type="text"] { border-color: #1d3a5c; }
+.wy-menu-vertical a { color: #c9e4f2; }
+.wy-menu-vertical a:hover { background-color: #0a182c; }
