@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from pynsv.cli import main
 from pynsv.inventory import Device
 from pynsv.mcp import config, service
 from pynsv.mcp.config import Settings
@@ -894,3 +895,19 @@ def test_many_devices_are_summarised_with_the_failures_kept(example, tmp_path, l
     assert answer["matched"] == 296 and size(answer) < 20_000
     listed = svc.list_devices(limit=10, offset=145)
     assert [d["name"] for d in listed["devices"]] == [f"sw{n}" for n in range(145, 150)]
+
+
+def test_the_command_line_and_the_server_give_the_same_answer(example, tmp_path, capsys):
+    """Both compare through pynsv.compare, so a pipeline and an MCP client can't disagree."""
+    shutil.copy(example / "baseline.json", tmp_path / "baseline.json")
+    replay = example / "recordings" / "after"
+    server = Service(Settings(testbed=example / "testbed.yaml", replay=replay,
+                              snapshot_dir=tmp_path)).check_baseline("baseline")
+    assert main(["check", "--testbed", str(example / "testbed.yaml"), "--replay", str(replay),
+                 "--baseline", str(tmp_path / "baseline.json"), "--format", "json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["verdict"] == server["verdict"] == "changed"
+    assert report["complete"] is server["complete"] is True
+    assert [{k: v for k, v in change.items() if k != "path"} for change in report["changes"]] == (
+        server["changes"])
+    assert report["ignored_fields"] == server.get("ignored_fields", {})
