@@ -68,13 +68,16 @@ file. `--record` saves what each device said, with passwords and keys removed,
 so the run can be replayed later or turned into a test case. Read a recording
 before you share it: the scrubbing is a safety net, not a guarantee.
 
-Two things real networks need:
+Three things real networks need:
 
 - **Old switches.** IOS 15 and older only offer SHA-1 key exchange and `ssh-rsa`
   host keys. Add `legacy_ssh: true` to that device in the testbed; it applies to
   that device only.
-- **Lab nodes that are rebuilt often.** Their host keys change every time, so set
-  `check_host_key: false` for them. Leave it on for anything real.
+- **Host keys.** pyNSV remembers a device's SSH key the first time it logs in, in
+  `~/.ssh/known_hosts`, and refuses to log in if the key is a different one later.
+  `check_host_key: strict` also refuses a device whose key isn't known yet. A lab
+  node gets new keys whenever it is rebuilt: set `check_host_key: false` for it,
+  and leave the check on for anything real.
 - **Features a device doesn't have.** A switch with no BGP in its image answers
   `% Invalid input`. That is reported as "not supported" in the snapshot and is
   not a failure.

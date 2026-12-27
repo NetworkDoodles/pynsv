@@ -2,6 +2,26 @@
 
 What changed in each release.
 
+## Unreleased
+
+No model changed, so a baseline saved by 0.2.0 or later still compares.
+
+### Security
+
+- **SSH host keys are checked now.** The docs said pyNSV checked them unless a
+  device had `check_host_key: false`. It didn't: releases up to 0.3.1 accept any
+  key, so a login could go to a machine that only pretends to be the device.
+  pyNSV now remembers a device's key the first time it logs in, in
+  `~/.ssh/known_hosts`, and refuses to log in if the key is a different one
+  later. `check_host_key: strict` also refuses a device whose key isn't known
+  yet. A lab node that gets new keys whenever it is rebuilt needs
+  `check_host_key: false`.
+
+### Changed
+
+- A failed login says why: a changed host key, a refused password, a name that
+  doesn't exist, an `ssh` program that isn't installed.
+
 ## 0.3.1 - 2026-12-26
 
 No model changed shape, so a baseline saved by 0.2.0 or 0.3.0 still compares.
