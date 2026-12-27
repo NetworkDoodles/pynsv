@@ -2,7 +2,7 @@
 
 What changed in each release.
 
-## Unreleased
+## 0.4.0 - 2026-12-27
 
 No model changed, so a baseline saved by 0.2.0 or later still compares.
 
