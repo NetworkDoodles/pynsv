@@ -28,6 +28,25 @@ def test_what_the_host_key_setting_asks_of_ssh(setting, asked):
     assert ("UserKnownHostsFile=/dev/null" in command) is (setting is False)
 
 
+@pytest.mark.parametrize(("setting", "add_keys", "asked"), [
+    # A check takes only the keys in the file, also for a device the testbed is lax about.
+    (True, False, "yes"), ("strict", False, "yes"), (False, False, "yes"),
+    # learn adds a key that isn't there yet, except where the testbed says not to.
+    (True, True, "accept-new"), ("strict", True, "yes"), (False, True, "accept-new"),
+])
+def test_a_known_hosts_file_goes_before_the_testbed(setting, add_keys, asked):
+    command = ssh_command(device(check_host_key=setting), "ci", "site/known_hosts", add_keys)
+    assert [part.split("=", 1) for part in command if "Host" in part and "=" in part] == [
+        ["StrictHostKeyChecking", asked],
+        ["UserKnownHostsFile", "site/known_hosts"],
+        ["GlobalKnownHostsFile", "/dev/null"],
+    ]
+
+
+def test_a_percent_sign_in_the_file_name_is_not_a_token():
+    assert "UserKnownHostsFile=50%%/known_hosts" in ssh_command(device(), "ci", "50%/known_hosts")
+
+
 def test_a_host_key_is_checked_unless_the_testbed_says_otherwise():
     assert device().check_host_key is True
 
@@ -43,10 +62,12 @@ def test_old_key_types_are_allowed_only_where_asked_for():
     assert "HostKeyAlgorithms=+ssh-rsa" in ssh_command(device(legacy_ssh=True), "ci")
 
 
-@pytest.mark.parametrize(("fields", "username"), [({}, "ci -oX=y"), ({"host": "a b"}, "ci")])
-def test_a_space_can_not_add_an_argument(fields, username):
+@pytest.mark.parametrize(("fields", "username", "known_hosts"), [
+    ({}, "ci -oX=y", None), ({"host": "a b"}, "ci", None), ({}, "ci", "my site/known_hosts"),
+])
+def test_a_space_can_not_add_an_argument(fields, username, known_hosts):
     with pytest.raises(TransportError, match="with a space in it"):
-        ssh_command(device(**fields), username)
+        ssh_command(device(**fields), username, known_hosts)
 
 
 @pytest.mark.parametrize(("fields", "said", "told"), [
@@ -56,6 +77,7 @@ def test_a_space_can_not_add_an_argument(fields, username):
     ({}, "password prompt seen multiple times, assuming authentication failed",
      "refused the username or password"),
     ({}, "error: 'could not resolve hostname'", "no host named 192.0.2.1"),
+    ({}, "open failed, error: 'connection refused'", "192.0.2.1 port 22 refused the connection"),
     ({}, "error: 'no matching key exchange method found'", "legacy_ssh: true"),
     ({}, "operation failed: session.Session authenticate: open failed", "nothing answered"),
     ({}, "InputOutput: ", "nothing answered"),
@@ -63,6 +85,15 @@ def test_a_space_can_not_add_an_argument(fields, username):
 ])
 def test_a_failed_login_says_what_to_do(fields, said, told):
     assert told in _why(device(**fields), RuntimeError(said))
+
+
+@pytest.mark.parametrize(("add_keys", "told"), [
+    (False, "isn't in site/known_hosts, or isn't the one there"),
+    (True, "ssh-keygen -R '192.0.2.1' -f site/known_hosts"),
+])
+def test_a_refused_key_is_looked_for_in_the_file_that_was_named(add_keys, told):
+    said = RuntimeError("'host key verification failed'")
+    assert told in _why(device(), said, "site/known_hosts", add_keys)
 
 
 def test_a_missing_ssh_program_is_named(monkeypatch):

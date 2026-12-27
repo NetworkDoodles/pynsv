@@ -82,38 +82,59 @@ class _Turns(logging.Filter):
 
 _turns = _Turns()
 
+# pyNSV says itself why a login failed. Where nobody has set up logging, Python would print what
+# Scrapli logs about it as well.
+logging.getLogger("scrapli").addHandler(logging.NullHandler())
+
 # Logins that even force couldn't close. Kept, because their threads may still be running.
 _never_closed: list[Any] = []
 
 
-def ssh_command(device: Device, username: str) -> list[str]:
+def _host_key_args(device: Device, known_hosts: str | None, add_keys: bool) -> list[str]:
+    if known_hosts is None:
+        return _HOST_KEY_ARGS[device.check_host_key]
+    # A file named for this run counts for every device, whatever the testbed says of one.
+    add = add_keys and device.check_host_key != "strict"
+    return ["-o", f"StrictHostKeyChecking={'accept-new' if add else 'yes'}",
+            "-o", f"UserKnownHostsFile={known_hosts.replace('%', '%%')}",
+            "-o", "GlobalKnownHostsFile=/dev/null"]
+
+
+def ssh_command(device: Device, username: str, known_hosts: str | None = None,
+                add_keys: bool = False) -> list[str]:
     """How ``ssh`` is called for a device.
 
     Written out here because the call Scrapli makes by itself accepts any host key.
     """
-    for what, value in (("host", device.host), ("username", username)):
-        if value.split() != [value]:    # Scrapli takes the call as one string and splits it
+    for what, value in (("host", device.host), ("username", username),
+                        ("known hosts file", known_hosts)):
+        if value is not None and value.split() != [value]:
+            # Scrapli takes the call as one string and splits it
             raise TransportError(f"{device.name}: SSH can't use a {what} with a space in it")
     return ["ssh", "-p", str(device.port), "-l", username,
             "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=10",
-            *_HOST_KEY_ARGS[device.check_host_key],
+            *_host_key_args(device, known_hosts, add_keys),
             *(_LEGACY_SSH_ARGS if device.legacy_ssh else []),
             "--", device.host]
 
 
-def _why(device: Device, exc: Exception) -> str:
+def _why(device: Device, exc: Exception, known_hosts: str | None = None,
+         add_keys: bool = False) -> str:
     """What went wrong, in words that say what to do about it."""
     said = str(exc).strip()
     where = f"{device.host} port {device.port}"
     if "host key verification failed" in said:
         name = device.host if device.port == 22 else f"[{device.host}]:{device.port}"
-        if device.check_host_key == "strict":
-            return (f"the SSH key of {where} isn't in known_hosts, or isn't the one there. "
-                    "Compare it with the device before you add it")
+        if device.check_host_key == "strict" or (known_hosts and not add_keys):
+            return (f"the SSH key of {where} isn't in {known_hosts or 'known_hosts'}, or isn't "
+                    "the one there. Compare it with the device before you add it")
         return (f"the SSH key of {where} has changed since it was last seen. If the device was "
-                f"replaced or rebuilt, forget the old key with: ssh-keygen -R '{name}'")
+                f"replaced or rebuilt, forget the old key with: ssh-keygen -R '{name}'"
+                + (f" -f {known_hosts}" if known_hosts else ""))
     if "assuming authentication failed" in said:
         return f"{where} refused the username or password"
+    if "connection refused" in said:
+        return f"{where} refused the connection"
     if "could not resolve hostname" in said:
         return f"there is no host named {device.host}"
     if "no matching" in said and not device.legacy_ssh:
@@ -124,8 +145,16 @@ def _why(device: Device, exc: Exception) -> str:
 
 
 class SshTransport:
-    def __init__(self, device: Device) -> None:
+    """A login over SSH.
+
+    ``known_hosts`` names the one file whose keys are accepted, in place of the user's own.
+    With ``add_keys``, the key of a device that isn't in it yet is added.
+    """
+
+    def __init__(self, device: Device, known_hosts: str | None = None,
+                 add_keys: bool = False) -> None:
         self.device = device
+        self._keys = (known_hosts, add_keys)
         self._cli: Any = None
 
     def open(self) -> None:
@@ -138,7 +167,7 @@ class SshTransport:
                                  "installed. Slim containers leave it out: install the package "
                                  "openssh-client (openssh-clients on Red Hat)")
         username, password = self.device.credentials()
-        command = ssh_command(self.device, username)
+        command = ssh_command(self.device, username, *self._keys)
         try:
             self._cli = Cli(
                 self.device.host,
@@ -152,7 +181,8 @@ class SshTransport:
         except Exception as exc:    # Scrapli raises its own family plus OS errors
             self._end(force=True)
             raise TransportError(
-                f"{self.device.name}: could not connect: {_why(self.device, exc)}") from exc
+                f"{self.device.name}: could not connect: "
+                f"{_why(self.device, exc, *self._keys)}") from exc
 
     def send(self, command: str) -> str:
         command = ensure_read_only(command)

@@ -6,6 +6,7 @@ import pytest
 
 from pynsv.cli import main
 from pynsv.collectors._util import load_json_documents
+from pynsv.transport import TransportError
 
 GOLDEN = "tests/golden"
 
@@ -110,6 +111,38 @@ def test_check_exits_2_when_a_device_could_not_be_read(example, tmp_path, capsys
     assert code == 2
     out = capsys.readouterr().out
     assert out.startswith("No changes in what was compared.\n\nNot compared:\nr1: not read now: ")
+
+
+@pytest.mark.parametrize("name", ["nothing-here", ""])
+def test_check_needs_the_known_hosts_file_it_was_given(example, name, monkeypatch, capsys):
+    monkeypatch.setattr("pynsv.cli.learn", lambda *a: pytest.fail("a device was read"))
+    code = main(["check", "--testbed", str(example / "testbed.yaml"),
+                 "--baseline", str(example / "baseline.json"), "--known-hosts", name])
+    assert code == 2
+    assert f"no file '{name}' with the devices' SSH keys" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("command", "add_keys"), [("learn", True), ("check", False)])
+def test_only_learn_adds_to_the_known_hosts_file(example, tmp_path, monkeypatch, command, add_keys):
+    seen = []
+
+    class Login:
+        def __init__(self, device, known_hosts, add_keys):
+            seen.append((device.name, known_hosts, add_keys))
+
+        def open(self):
+            raise TransportError("not today")
+
+    monkeypatch.setattr("pynsv.transport.ssh.SshTransport", Login)
+    keys = tmp_path / "known_hosts"
+    if command == "check":
+        keys.touch()
+    where = {"learn": ["-o", str(tmp_path / "s.json")],
+             "check": ["--baseline", str(example / "baseline.json")]}[command]
+    assert main([command, "--testbed", str(example / "testbed.yaml"),
+                 "--known-hosts", str(keys), *where]) == 2
+    assert sorted(seen) == [("leaf1", str(keys), add_keys), ("r1", str(keys), add_keys)]
+    assert keys.is_file()
 
 
 def test_check_can_keep_what_it_read_as_the_next_baseline(example, tmp_path):

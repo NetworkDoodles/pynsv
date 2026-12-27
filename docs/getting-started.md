@@ -78,6 +78,8 @@ Three things real networks need:
   `check_host_key: strict` also refuses a device whose key isn't known yet. A lab
   node gets new keys whenever it is rebuilt: set `check_host_key: false` for it,
   and leave the check on for anything real.
+  `--known-hosts FILE` keeps the keys in a file of your own, for a
+  [pipeline](ci.md).
 - **Features a device doesn't have.** A switch with no BGP in its image answers
   `% Invalid input`. That is reported as "not supported" in the snapshot and is
   not a failure.

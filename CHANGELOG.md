@@ -4,6 +4,12 @@ What changed in each release.
 
 ## Unreleased
 
+### Added
+
+- **`--known-hosts FILE`** keeps the devices' SSH keys in a file next to the testbed.
+  `pynsv learn` collects them there. `pynsv check` and `pytest` then log in only to
+  a device whose key is in the file, whatever the testbed says.
+
 ### Fixed
 
 - **Two devices that are read at the same moment no longer get mixed up.** The
@@ -17,6 +23,8 @@ What changed in each release.
 - **Failed logins no longer add up to a crash.** They were left half open. In a
   program that keeps running, such as the MCP server, enough of them could take
   the whole program down.
+- A failed login is reported once, without a line of Scrapli's own before it, and
+  a refused connection is called that.
 
 ## 0.4.0 - 2026-12-27
 

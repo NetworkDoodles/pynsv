@@ -34,13 +34,14 @@ def _report_file(value: str) -> str:
     return value
 
 
-def _reading(p: argparse.ArgumentParser) -> None:
+def _reading(p: argparse.ArgumentParser, known_hosts: str) -> None:
     """The options of every command that reads devices."""
     p.add_argument("--testbed", required=True, metavar="FILE", help="the devices (YAML or CSV)")
     p.add_argument("--workers", type=_workers, default=10, metavar="N",
                    help="how many devices to read at once (default 10)")
     p.add_argument("--replay", metavar="DIR", help="answer from recordings; no network")
     p.add_argument("--record", metavar="DIR", help="save what devices say")
+    p.add_argument("--known-hosts", metavar="FILE", help=known_hosts)
 
 
 def _reporting(p: argparse.ArgumentParser) -> None:
@@ -61,7 +62,8 @@ def _parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("learn", help="read the state of every device into a snapshot file")
-    _reading(p)
+    _reading(p, known_hosts="keep the devices' SSH keys in this file, for pynsv check to go by, "
+                            "and not in ~/.ssh/known_hosts")
     p.add_argument("--features", default=",".join(FEATURES), help="comma-separated")
     p.add_argument("--genie", action="append", default=[], metavar="COMMAND",
                    help='also run this show command and keep Genie\'s parse of it; repeatable')
@@ -78,7 +80,7 @@ def _parser() -> argparse.ArgumentParser:
             f"Read from the devices what a baseline holds, and compare the two. {_EXITS}"))
     p.add_argument("--baseline", required=True, metavar="FILE",
                    help="a snapshot from pynsv learn")
-    _reading(p)
+    _reading(p, known_hosts="log in only to a device whose SSH key is in this file")
     p.add_argument("--save", metavar="FILE", help="keep what was read, as a snapshot")
     _reporting(p)
 
@@ -109,8 +111,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "check":
             return _check(args)
         if args.command == "learn":
-            snapshot = learn(load_testbed(args.testbed), make_factory(args.replay, args.record),
-                             [f for f in args.features.split(",") if f], args.genie, args.workers)
+            testbed = load_testbed(args.testbed)
+            factory = make_factory(args.replay, args.record, args.known_hosts, add_keys=True)
+            snapshot = learn(testbed, factory, [f for f in args.features.split(",") if f],
+                             args.genie, args.workers)
             snapshot.save(args.output)
             print(f"{len(snapshot.devices)} device(s) written to {args.output}")
             for name, device in snapshot.devices.items():
@@ -163,7 +167,8 @@ def _check(args: argparse.Namespace) -> int:
         commands |= extra
     if not baseline.devices or not features | commands:
         raise ValueError(f"{args.baseline} holds nothing to check against")
-    now = learn(load_testbed(args.testbed), make_factory(args.replay, args.record),
+    now = learn(load_testbed(args.testbed),
+                make_factory(args.replay, args.record, args.known_hosts),
                 [f for f in FEATURES if f in features], sorted(commands), args.workers)
     if args.save:
         now.save(args.save)

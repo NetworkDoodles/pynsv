@@ -52,6 +52,18 @@ def test_a_bad_testbed_is_a_usage_error(project):
     result.stderr.fnmatch_lines(["*testbed file not found*"])
 
 
+def test_a_missing_known_hosts_file_is_a_usage_error(project):
+    result = project.runpytest("--testbed", "testbed.yaml", "--known-hosts", "missing")
+    assert result.ret == pytest.ExitCode.USAGE_ERROR
+    result.stderr.fnmatch_lines(["*no file 'missing' with the devices' SSH keys*"])
+
+
+def test_a_recording_needs_no_known_hosts_file(project):
+    result = project.runpytest("--testbed", "testbed.yaml", "--replay", "recordings/before",
+                               "--known-hosts", "missing")
+    result.assert_outcomes(passed=4)
+
+
 def test_a_folder_named_live_does_not_make_its_tests_live(project):
     folder = project.mkdir("live")
     shutil.copy(project.path / "test_change.py", folder / "test_change.py")
