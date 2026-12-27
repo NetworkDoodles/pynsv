@@ -1,0 +1,66 @@
+# Runs the action from this repository on the recorded example, on a plain runner and in a
+# slim container.
+name: action
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  example:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        container: ["", "python:3.13-slim"]
+    container: ${{ matrix.container }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Nothing changed
+        uses: ./
+        with:
+          testbed: examples/prepost/testbed.yaml
+          baseline: examples/prepost/baseline.json
+          args: --replay examples/prepost/recordings/before
+          artifact: network-check${{ matrix.container && '-in-a-container' }}
+
+      - name: Something changed
+        id: changed
+        continue-on-error: true
+        uses: ./
+        with:
+          testbed: examples/prepost/testbed.yaml
+          baseline: examples/prepost/baseline.json
+          args: --replay examples/prepost/recordings/after
+          artifact: ""
+
+      # Port 1 answers nobody. That pyNSV gets as far as trying shows that it was given the login.
+      - run: |
+          printf 'devices:\n  r1: {host: 127.0.0.1, port: 1, platform: eos}\n' > nobody.yaml
+          touch known_hosts
+      - name: Nobody answers
+        id: nobody
+        continue-on-error: true
+        uses: ./
+        env:
+          PYNSV_USERNAME: ci
+          PYNSV_PASSWORD: not-a-real-one
+        with:
+          testbed: nobody.yaml
+          baseline: examples/prepost/baseline.json
+          artifact: ""
+
+      - name: Both failed the check, and the report says why
+        env:
+          CHANGED: ${{ steps.changed.outcome }}
+          CHANGES: ${{ steps.changed.outputs.report }}
+          NOBODY: ${{ steps.nobody.outcome }}
+          REASON: ${{ steps.nobody.outputs.report }}
+        run: |
+          test "$CHANGED" = failure
+          grep -q "established" "$CHANGES"
+          test "$NOBODY" = failure
+          grep -q "could not connect" "$REASON"

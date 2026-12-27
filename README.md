@@ -148,7 +148,7 @@ is skipped under `--replay`.
 ## In a pipeline
 
 `pynsv check` reads the devices, compares them with a baseline and writes reports
-a CI system can show (from 0.4.0):
+a CI system can show:
 
 ```bash
 pynsv check --testbed testbed.yaml --baseline baseline.json \
@@ -158,8 +158,27 @@ pynsv check --testbed testbed.yaml --baseline baseline.json \
 It exits with 1 when something changed and with 2 when something couldn't be
 read, so a device that didn't answer never passes. A report can be JUnit, HTML,
 Markdown, JSON or text.
-[docs/ci.md](https://pynsv.readthedocs.io/en/latest/ci/) has a job to copy for
-GitLab, GitHub Actions and Jenkins.
+
+From 0.5.0, a GitLab component does all of that:
+
+```yaml
+include:
+  - component: gitlab.com/networkdoodles/pynsv/check@v0.5.0
+    inputs:
+      tags: [lab]                 # a runner that reaches the devices
+```
+
+So does a GitHub Action:
+
+```yaml
+- uses: NetworkDoodles/pynsv@v0.5.0
+  env:
+    PYNSV_USERNAME: ${{ secrets.PYNSV_USERNAME }}
+    PYNSV_PASSWORD: ${{ secrets.PYNSV_PASSWORD }}
+```
+
+[docs/ci.md](https://pynsv.readthedocs.io/en/latest/ci/) says what to get ready
+first, and has a job for Jenkins.
 
 ## Other commands
 

@@ -1,0 +1,57 @@
+# The network check as a GitLab CI/CD component: reads the devices, compares them with a
+# baseline, and fails the job when something changed or couldn't be read.
+#
+# How to use it: https://pynsv.readthedocs.io/en/latest/ci/
+# action.yml does the same on GitHub, with the same inputs.
+spec:
+  inputs:
+    testbed:
+      description: The devices to read.
+      default: testbed.yaml
+    baseline:
+      description: What they are compared with. "pynsv learn" saves one.
+      default: baseline.json
+    known-hosts:
+      description: The file with the devices' SSH keys. Empty goes by check_host_key in the testbed.
+      default: known_hosts
+    args:
+      description: More options for "pynsv check", such as "--workers 4".
+      default: ""
+    package:
+      description: What pip installs.
+      default: pynsv[ssh]==0.5.0
+    tags:
+      description: The tags of a runner that reaches the devices.
+      type: array
+      default: []
+    image:
+      description: An image with Python 3.11 or newer.
+      default: python:3.13-slim
+    stage:
+      description: The stage the job runs in.
+      default: test
+    name:
+      description: The name of the job.
+      default: network-check
+---
+"$[[ inputs.name ]]":
+  stage: $[[ inputs.stage ]]
+  image: $[[ inputs.image ]]
+  tags: $[[ inputs.tags ]]
+  before_script:
+    # Slim images leave ssh out.
+    - command -v ssh > /dev/null || { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends openssh-client; } > /dev/null
+    - python3 -m venv .pynsv
+    - .pynsv/bin/pip install -q --disable-pip-version-check "$[[ inputs.package ]]"
+  script:
+    - known_hosts="$[[ inputs.known-hosts ]]"
+    - .pynsv/bin/pynsv check --testbed "$[[ inputs.testbed ]]" --baseline "$[[ inputs.baseline ]]"
+      ${known_hosts:+--known-hosts "$known_hosts"}
+      --report pynsv.xml --report pynsv.html $[[ inputs.args ]]
+  artifacts:
+    when: always            # a failed check is the one to read
+    access: developer       # the page holds interface names, addresses and neighbours
+    expose_as: Network check
+    paths: [pynsv.html]
+    reports:
+      junit: pynsv.xml

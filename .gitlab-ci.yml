@@ -27,19 +27,13 @@ test:
     reports:
       junit: junit.xml
 
-# The check from docs/ci.md on the recorded example, with pyNSV installed as a package. It
-# shows what a pipeline gets out of it: 12 tests under Tests, and the page as an artifact.
-example:
-  stage: test
-  image: ghcr.io/astral-sh/uv:python3.13-bookworm-slim
-  variables:
-    UV_LINK_MODE: copy
-  script:
-    - cd examples/prepost
-    - uvx --from ../.. pynsv check --testbed testbed.yaml --baseline baseline.json
-      --replay recordings/before --report pynsv.xml --report pynsv.html
-  artifacts:
-    when: always
-    paths: [examples/prepost/pynsv.html]
-    reports:
-      junit: examples/prepost/pynsv.xml
+# The component as it is in this commit, with this pyNSV, on the recorded example. It shows what
+# a pipeline gets out of it: 12 tests under Tests, and the page as an artifact.
+include:
+  - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/check@$CI_COMMIT_SHA
+    inputs:
+      name: example
+      testbed: examples/prepost/testbed.yaml
+      baseline: examples/prepost/baseline.json
+      args: --replay examples/prepost/recordings/before
+      package: ".[ssh]"

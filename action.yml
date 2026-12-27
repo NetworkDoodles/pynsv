@@ -1,0 +1,61 @@
+# The network check as a GitHub Action: reads the devices, compares them with a baseline, and
+# fails the job when something changed or couldn't be read.
+#
+# How to use it: https://pynsv.readthedocs.io/en/latest/ci/
+# templates/check.yml does the same on GitLab, with the same inputs.
+name: pyNSV network check
+description: Compares the network with a saved baseline, and fails when something changed.
+inputs:
+  testbed:
+    description: The devices to read.
+    default: testbed.yaml
+  baseline:
+    description: What they are compared with. "pynsv learn" saves one.
+    default: baseline.json
+  known-hosts:
+    description: The file with the devices' SSH keys. Empty goes by check_host_key in the testbed.
+    default: known_hosts
+  args:
+    description: More options for "pynsv check", such as "--workers 4".
+    default: ""
+  package:
+    description: What pip installs. Empty is the pyNSV this action comes with.
+    default: ""
+  artifact:
+    description: The name of the artifact that keeps the report. Empty keeps none.
+    default: network-check
+outputs:
+  report:
+    description: Where the report is, as a page.
+    value: ${{ steps.check.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: sh
+      env:
+        TESTBED: ${{ inputs.testbed }}
+        BASELINE: ${{ inputs.baseline }}
+        KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        ARGS: ${{ inputs.args }}
+        PACKAGE: ${{ inputs.package }}
+      run: |
+        # Slim images leave ssh out.
+        command -v ssh > /dev/null || { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends openssh-client; } > /dev/null
+        dir=$(mktemp -d "$RUNNER_TEMP/pynsv.XXXXXX")
+        python3 -m venv "$dir/venv"
+        "$dir/venv/bin/pip" install -q --no-cache-dir --disable-pip-version-check "${PACKAGE:-${GITHUB_ACTION_PATH}[ssh]}"
+        code=0
+        "$dir/venv/bin/pynsv" check --testbed "$TESTBED" --baseline "$BASELINE" \
+          ${KNOWN_HOSTS:+--known-hosts "$KNOWN_HOSTS"} \
+          --report "$dir/pynsv.md" --report "$dir/pynsv.html" $ARGS || code=$?
+        if [ -f "$dir/pynsv.html" ]; then
+          cat "$dir/pynsv.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "report=$dir/pynsv.html" >> "$GITHUB_OUTPUT"
+        fi
+        exit $code
+    - if: ${{ !cancelled() && inputs.artifact != '' && steps.check.outputs.report != '' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ steps.check.outputs.report }}

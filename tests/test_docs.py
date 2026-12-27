@@ -28,8 +28,3 @@ def commands():
 @pytest.mark.parametrize("words", commands())
 def test_a_command_in_the_docs_is_one_that_exists(words):
     assert _parser().parse_args(words).command == words[0]
-
-
-def test_the_guide_shows_the_check_for_each_ci_system():
-    page = (ROOT / "docs" / "ci.md").read_text(encoding="utf-8")
-    assert page.count("pynsv check --testbed testbed.yaml --baseline baseline.json") >= 5

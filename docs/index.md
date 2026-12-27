@@ -37,7 +37,7 @@ The others use the device's own JSON.
 
 - [Getting started](getting-started.md): try it on recorded output, then on your own devices.
 - [Writing tests](writing-tests.md): the pytest fixtures and options.
-- [In a pipeline](ci.md): one command, reports, and a job to copy for GitLab, GitHub Actions and Jenkins.
+- [In a pipeline](ci.md): one command, its reports, a GitLab component and a GitHub Action.
 - [Models](models.md): every field of every feature.
 - [Platforms](platforms.md): what each platform was tested on and what it can't report.
 - [Genie parsers](genie.md): several thousand more show commands, without pyATS.

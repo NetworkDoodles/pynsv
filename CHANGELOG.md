@@ -6,6 +6,8 @@ What changed in each release.
 
 ### Added
 
+- **A GitLab component and a GitHub Action.** A few lines put the check in a
+  pipeline. [In a pipeline](https://pynsv.readthedocs.io/en/latest/ci/) shows both.
 - **`--known-hosts FILE`** keeps the devices' SSH keys in a file next to the testbed.
   `pynsv learn` collects them there. `pynsv check` and `pytest` then log in only to
   a device whose key is in the file, whatever the testbed says.
@@ -15,16 +17,16 @@ What changed in each release.
 - **Two devices that are read at the same moment no longer get mixed up.** The
   MCP server (since 0.2.0) and the `pynsv` command (since 0.4.0) log in to several
   devices at once. Two logins that started at the same instant could end up in one
-  terminal. One of the devices then seemed not to answer. What was sent to the
-  other, its password included, could reach either of the two, and the answers
-  were taken for the right ones. It is rare: when ten logins were made to start
-  together, about one in 2,000 went wrong. With an older release, `--workers 1`
-  avoids it.
+  terminal. One of the devices then seemed not to answer. The other's password and
+  commands could reach either of the two, so the results shown for it could come
+  from the wrong device. In tests that kept starting logins together, between one
+  in 300 and one in 2,000 went wrong. With an older release, `--workers 1` avoids
+  it, as long as the MCP server isn't asked for two things at once.
 - **Failed logins no longer add up to a crash.** They were left half open. In a
   program that keeps running, such as the MCP server, enough of them could take
   the whole program down.
 - A failed login is reported once, without a line of Scrapli's own before it, and
-  a refused connection is called that.
+  says so when the device refused the connection.
 
 ## 0.4.0 - 2026-12-27
 

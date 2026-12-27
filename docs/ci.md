@@ -5,12 +5,14 @@ a CI system can show:
 
 ```bash
 pynsv check --testbed testbed.yaml --baseline baseline.json \
-  --report pynsv.xml --report pynsv.html
+  --known-hosts known_hosts --report pynsv.xml --report pynsv.html
 ```
 
-It reads what the baseline holds, so there is no list of features to keep up to
-date. It reads ten devices at a time; `--workers` changes that. This page needs
-pyNSV 0.4.0 or newer.
+[GitLab](#gitlab) has a component for it and [GitHub](#github-actions) an action,
+so there it takes a few lines. This page needs pyNSV 0.5.0 or newer.
+
+The check reads what the baseline holds, so there is no list of features to keep
+up to date. It reads ten devices at a time; `--workers` changes that.
 
 To see it without a network, run it on the recorded example, from a clone of
 the repository:
@@ -20,6 +22,140 @@ cd examples/prepost
 uv run pynsv check --testbed testbed.yaml --baseline baseline.json \
   --replay recordings/after --report pynsv.html
 ```
+
+## Getting ready
+
+Take a baseline while the network is as it should be, from a machine that reaches
+the devices:
+
+```bash
+pynsv learn --testbed testbed.yaml --known-hosts known_hosts -o baseline.json
+```
+
+1. **Compare the SSH keys with the devices.** `--known-hosts` collected them in a
+   file, and `ssh-keygen -lf known_hosts` prints their fingerprints. From then on
+   the check logs in only to a device whose key is in that file. Without it, a
+   container that starts empty every time would trust whatever answers.
+2. **Commit the testbed, the baseline and the keys** to a private repository. The
+   login isn't in them, but addresses and neighbours are.
+3. **Store the login** in `PYNSV_USERNAME` and `PYNSV_PASSWORD`, as masked variables
+   or secrets.
+4. **Have a runner that reaches the devices.** Hosted runners don't, so use one of
+   your own.
+
+## GitLab
+
+```yaml
+include:
+  - component: gitlab.com/networkdoodles/pynsv/check@v0.5.0
+    inputs:
+      tags: [lab]                 # a runner that reaches the devices
+```
+
+This adds a job named `network-check`. The login goes under Settings > CI/CD >
+Variables. The pipeline's Tests tab lists every device and feature, and a merge
+request shows the ones that failed, with a link to the page.
+
+Set anything else on the job by its name. This runs it from a pipeline schedule
+and at no other time:
+
+```yaml
+network-check:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+```
+
+For a second site, include the component again with another `name`.
+
+A GitLab server of your own can't use components from gitlab.com. Include the
+file instead, with the same inputs:
+
+```yaml
+include:
+  - remote: https://gitlab.com/networkdoodles/pynsv/-/raw/v0.5.0/templates/check.yml
+    inputs:
+      tags: [lab]
+```
+
+If that server can't reach the internet, put a copy of the file in your project and
+include it with `local`. Point `package` at a pyNSV it can install.
+
+## GitHub Actions
+
+```yaml
+name: Network check
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * *"
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: [self-hosted, lab]       # a runner that reaches the devices
+    container: python:3.13-slim
+    steps:
+      - uses: actions/checkout@v7
+      - uses: NetworkDoodles/pynsv@v0.5.0
+        env:
+          PYNSV_USERNAME: ${{ secrets.PYNSV_USERNAME }}
+          PYNSV_PASSWORD: ${{ secrets.PYNSV_PASSWORD }}
+```
+
+The job summary shows what changed, and the page is kept as an artifact. A later
+step finds the page at the action's `report` output. Without `container`, the
+runner itself needs Python 3.11 or newer.
+
+Keep the repository private: on a public one, a pull request could run code on
+your own runner.
+
+## Inputs
+
+The component takes these under `inputs`, the action under `with`. All of them can
+be left out.
+
+| Input | Default | For | What it is |
+|---|---|---|---|
+| `testbed` | `testbed.yaml` | both | The devices to read. |
+| `baseline` | `baseline.json` | both | What they are compared with. |
+| `known-hosts` | `known_hosts` | both | The file with the devices' SSH keys. With `""`, the testbed's `check_host_key` applies. |
+| `args` | none | both | More options for `pynsv check`, such as `--workers 4`. |
+| `package` | the same release | both | What pip installs. A baseline with Genie output needs `pynsv[ssh,genie]==0.5.0`. |
+| `tags` | none | GitLab | The tags of a runner that reaches the devices. Set them here: default tags of the pipeline don't reach this job. |
+| `image` | `python:3.13-slim` | GitLab | An image with Python 3.11 or newer. |
+| `stage` | `test` | GitLab | The stage the job runs in. |
+| `name` | `network-check` | GitLab | The name of the job. |
+| `artifact` | `network-check` | GitHub | The name of the artifact that keeps the page. With `""`, none is kept. |
+
+To write the job yourself, start from the
+[one the component adds](https://gitlab.com/networkdoodles/pynsv/-/blob/main/templates/check.yml).
+
+## Jenkins
+
+```groovy
+stage('Network check') {
+    agent { label 'lab' }             // an agent that reaches the devices and has ssh
+    steps {
+        withCredentials([usernamePassword(credentialsId: 'network',
+                usernameVariable: 'PYNSV_USERNAME', passwordVariable: 'PYNSV_PASSWORD')]) {
+            sh '''
+                python3 -m venv .venv && .venv/bin/pip install -q "pynsv[ssh]"
+                .venv/bin/pynsv check --testbed testbed.yaml --baseline baseline.json \
+                    --known-hosts known_hosts --report pynsv.xml --report pynsv.html
+            '''
+        }
+    }
+    post {
+        always {
+            junit 'pynsv.xml'
+            archiveArtifacts 'pynsv.html'
+        }
+    }
+}
+```
+
+Jenkins blocks the styles of an archived page unless its content security policy
+is changed. The page reads fine without them.
 
 ## Exit codes
 
@@ -53,120 +189,6 @@ already have.
 
 Reports hold interface names, addresses, neighbours and descriptions. On a
 public project, limit who can download them.
-
-## What the job needs
-
-- **The testbed and the baseline** in the repository. Take the baseline while the
-  network is as it should be:
-  `pynsv learn --testbed testbed.yaml -o baseline.json`.
-- **A runner that reaches the devices.** Hosted runners don't, so use one of your
-  own.
-- **The `ssh` program**, which slim Python images leave out, and pyNSV with its `ssh`
-  extra. If the baseline holds Genie output, add the `genie` extra too.
-- **The login** in `PYNSV_USERNAME` and `PYNSV_PASSWORD`, kept as masked variables
-  or secrets.
-- **The devices' SSH keys.** pyNSV remembers a key the first time it sees it, which
-  protects nothing in a container that starts empty every time. Collect the keys
-  once, compare them with the devices, commit the file, and set
-  `check_host_key: strict` on each device in the testbed. pyNSV then refuses to
-  log in to anything else.
-
-This collects the keys:
-
-```bash
-ssh-keyscan 192.0.2.11 192.0.2.12 > known_hosts
-```
-
-## GitLab
-
-```yaml
-network-check:
-  image: python:3.13-slim
-  tags: [lab]                   # a runner that reaches the devices
-  before_script:
-    - apt-get update -qq && apt-get install -y -qq openssh-client
-    - cp known_hosts /etc/ssh/ssh_known_hosts
-    - pip install -q "pynsv[ssh]"
-  script:
-    - pynsv check --testbed testbed.yaml --baseline baseline.json
-      --report pynsv.xml --report pynsv.html
-  artifacts:
-    when: always                # a failed check is the one you want to read
-    access: developer
-    expose_as: Network check
-    paths: [pynsv.html]
-    reports:
-      junit: pynsv.xml
-```
-
-Add the login under Settings > CI/CD > Variables. The pipeline's Tests tab lists
-every device and feature, and a merge request shows the ones that failed with a
-link to the page. Add a pipeline schedule to run it every morning.
-
-## GitHub Actions
-
-```yaml
-name: Network check
-on:
-  workflow_dispatch:
-  schedule:
-    - cron: "0 6 * * *"
-permissions:
-  contents: read
-jobs:
-  check:
-    runs-on: [self-hosted, lab]       # a runner that reaches the devices
-    container: python:3.13-slim
-    steps:
-      - uses: actions/checkout@v7
-      - run: |
-          apt-get update -qq && apt-get install -y -qq openssh-client
-          cp known_hosts /etc/ssh/ssh_known_hosts
-          pip install -q "pynsv[ssh]"
-      - run: >-
-          pynsv check --testbed testbed.yaml --baseline baseline.json
-          --report pynsv.html --format markdown >> "$GITHUB_STEP_SUMMARY"
-        env:
-          PYNSV_USERNAME: ${{ secrets.PYNSV_USERNAME }}
-          PYNSV_PASSWORD: ${{ secrets.PYNSV_PASSWORD }}
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: network-check
-          path: pynsv.html
-```
-
-GitHub doesn't show JUnit files, so this prints the Markdown report into the job
-summary. Keep the repository private: on a public one, a pull request could run
-code on your own runner.
-
-## Jenkins
-
-```groovy
-stage('Network check') {
-    agent { label 'lab' }             // an agent that reaches the devices and has ssh
-    steps {
-        withCredentials([usernamePassword(credentialsId: 'network',
-                usernameVariable: 'PYNSV_USERNAME', passwordVariable: 'PYNSV_PASSWORD')]) {
-            sh '''
-                python3 -m venv .venv && .venv/bin/pip install -q "pynsv[ssh]"
-                .venv/bin/pynsv check --testbed testbed.yaml --baseline baseline.json \
-                    --report pynsv.xml --report pynsv.html
-            '''
-        }
-    }
-    post {
-        always {
-            junit 'pynsv.xml'
-            archiveArtifacts 'pynsv.html'
-        }
-    }
-}
-```
-
-Put the devices' keys in the agent's own `~/.ssh/known_hosts`. Jenkins blocks the
-styles of an archived page unless its content security policy is changed. The
-page reads fine without them.
 
 ## Keeping the baseline current
 
