@@ -37,3 +37,7 @@ include:
       baseline: examples/prepost/baseline.json
       args: --replay examples/prepost/recordings/before
       package: ".[ssh]"
+
+example:
+  artifacts:
+    access: all             # made-up devices, so visitors can look too
