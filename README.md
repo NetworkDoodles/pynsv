@@ -180,6 +180,31 @@ So does a GitHub Action:
 [docs/ci.md](https://pynsv.readthedocs.io/en/latest/ci/) says what to get ready
 first, and has a job for Jenkins.
 
+## Firewall rules
+
+From 0.5.0, pyNSV also reads the saved config of a Cisco ASA or FTD. It says what the
+firewall does with a connection, which rules can never match, and what a change
+of rules lets through or blocks:
+
+```bash
+cd examples/firewall
+pynsv flow edge.cfg 203.0.113.50 198.51.100.10 tcp/443
+pynsv rules edge.cfg
+pynsv rules edge.cfg edge.new.cfg
+```
+
+```
+edge.cfg to edge.new.cfg: 1 change
+
+Now allowed
+  DMZ_IN line 3: permit tcp any object BACKUP
+    tcp from any IPv4 to 10.0.0.30, arriving on dmz
+      before: DMZ_IN line 2: deny ip any object-group INTERNAL log
+```
+
+It needs no login and no server, and sends nothing to the firewall. See
+[docs/firewalls.md](https://pynsv.readthedocs.io/en/latest/firewalls/).
+
 ## Other commands
 
 For commands outside the six features, `pip install "pynsv[genie]"` adds

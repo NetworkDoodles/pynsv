@@ -11,6 +11,11 @@ What changed in each release.
 - **`--known-hosts FILE`** keeps the devices' SSH keys in a file next to the testbed.
   `pynsv learn` collects them there. `pynsv check` and `pytest` then log in only to
   a device whose key is in the file, whatever the testbed says.
+- **Firewall rules, from a saved config.** `pynsv flow` says whether an ASA or FTD
+  lets a connection through, and which rule decides. `pynsv rules` lists the rules that
+  can never match. With two configs it lists what the change lets through or blocks.
+  Nothing is sent to the firewall. [Firewalls](https://pynsv.readthedocs.io/en/latest/firewalls/)
+  has examples, and says what an FTD's config leaves open.
 
 ### Fixed
 

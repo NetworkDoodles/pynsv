@@ -1,4 +1,5 @@
-"""Command line: check devices against a baseline, learn a snapshot, diff two, parse output."""
+"""Command line: check devices against a baseline, learn a snapshot, diff two, parse output,
+and see what a firewall's config does."""
 from __future__ import annotations
 
 import argparse
@@ -100,6 +101,30 @@ def _parser() -> argparse.ArgumentParser:
                    help="the command the output came from, spelled out in full")
     p.add_argument("--list", action="store_true", help="list the commands Genie can parse")
     p.add_argument("file", nargs="?", help="file of device output, or - for stdin")
+
+    config = "what show running-config says on an ASA or FTD, or - for stdin"
+    p = sub.add_parser(
+        "flow", help="what an ASA or FTD config does with a connection",
+        description="Say whether a firewall lets a connection through, and which rule decides. "
+                    "Exit 0: allowed. 1: blocked. 2: the config alone can't tell.")
+    p.add_argument("config", help=config)
+    p.add_argument("source", help="the address it comes from")
+    p.add_argument("destination", help="the address it goes to, or an interface's name for the "
+                                       "firewall's own")
+    p.add_argument("service", help="tcp/443, udp/53, icmp, gre")
+    p.add_argument("--interface", metavar="NAME", help="the one it arrives on, if the routes "
+                                                       "don't tell")
+    p.add_argument("--source-port", type=int, metavar="N", help="for a rule that asks for one")
+    p.add_argument("--expect", choices=("allowed", "blocked"),
+                   help="exit 0 if this is the answer, and 1 if it is the other")
+
+    p = sub.add_parser(
+        "rules", help="rules of an ASA or FTD that never match, or what a change of them does",
+        description="With one config, list the rules that can never match. With two, say which "
+                    "connections the second lets through or blocks that the first didn't. "
+                    "Exit 0: nothing to report. 1: something. 2: not everything could be read.")
+    p.add_argument("config", help=config)
+    p.add_argument("new", nargs="?", help="the config to compare it with")
     return parser
 
 
@@ -136,6 +161,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "genie":
             return _genie(args)
+        if args.command in ("flow", "rules"):
+            return _firewall(args)
         for found in collectors.available():
             print(f"{found.platform:<6} {found.feature:<11} {found.command}")
             for fallback in found.fallback:
@@ -175,6 +202,14 @@ def _check(args: argparse.Namespace) -> int:
     return _answer(compare(baseline, now, baseline=True, include_volatile=args.include_volatile,
                            names=(Path(args.baseline).name, Path(args.testbed).name), live=True),
                    args)
+
+
+def _firewall(args: argparse.Namespace) -> int:
+    from .firewall import Flow, commands
+    if args.command == "flow":
+        return commands.flow(args.config, Flow(args.source, args.destination, args.service,
+                                               args.source_port, args.interface), args.expect)
+    return commands.compare(args.config, args.new) if args.new else commands.rules(args.config)
 
 
 def _genie(args: argparse.Namespace) -> int:

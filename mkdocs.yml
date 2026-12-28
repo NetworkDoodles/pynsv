@@ -25,6 +25,7 @@ nav:
   - Getting started: getting-started.md
   - Writing tests: writing-tests.md
   - In a pipeline: ci.md
+  - Firewalls: firewalls.md
   - Models: models.md
   - Platforms: platforms.md
   - Genie parsers: genie.md

@@ -1,15 +1,18 @@
-"""Every pynsv command in a code block of the docs is one the command line takes."""
+"""What the docs show is what pyNSV takes, and what it says."""
 import re
 import shlex
 from pathlib import Path
 
 import pytest
 
-from pynsv.cli import _parser
+from pynsv.cli import _parser, main
 
 ROOT = Path(__file__).parent.parent
 PAGES = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
-COMMAND = re.compile(r"\bpynsv ((?:check|diff|learn|parse|genie|collectors)\b.*)")
+COMMAND = re.compile(r"\bpynsv ((?:check|diff|learn|parse|genie|collectors|flow|rules)\b.*)")
+FIREWALLS = (ROOT / "docs" / "firewalls.md").read_text(encoding="utf-8")
+SHOWN = re.findall(r"pynsv ((?:flow|rules) [^\n]+)\n```\n\n```(?:text)?\n(.+?)```",
+                   FIREWALLS + (ROOT / "README.md").read_text(encoding="utf-8"), re.S)
 
 
 def commands():
@@ -28,3 +31,18 @@ def commands():
 @pytest.mark.parametrize("words", commands())
 def test_a_command_in_the_docs_is_one_that_exists(words):
     assert _parser().parse_args(words).command == words[0]
+
+
+@pytest.mark.parametrize("words, shown", SHOWN, ids=[words for words, _ in SHOWN])
+def test_the_firewall_examples_say_what_the_docs_show(words, shown, monkeypatch, capsys):
+    monkeypatch.chdir(ROOT / "examples" / "firewall")
+    main(shlex.split(words))
+    assert capsys.readouterr().out == shown
+
+
+def test_the_firewall_test_in_the_docs_passes(pytester, monkeypatch):
+    example, = re.findall(r"```python\n(.+?)```", FIREWALLS, re.S)
+    pytester.makepyfile(example)
+    config = ROOT / "examples" / "firewall" / "edge.cfg"
+    (pytester.path / "edge.cfg").write_text(config.read_text())
+    pytester.runpytest("-p", "no:cacheprovider").assert_outcomes(passed=3)
