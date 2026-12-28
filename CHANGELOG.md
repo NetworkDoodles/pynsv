@@ -10,6 +10,9 @@ What changed in each release.
   checks, device tables, drawn paths and ready-made pipeline files, on your own machine.
   `pynsv gui --demo` shows it with a made-up network.
   [In a browser](https://pynsv.readthedocs.io/en/latest/gui/) has the details.
+- **Devices from NetBox or Nautobot.** A testbed can name one of them instead of listing its
+  devices, and `pynsv devices` shows what comes out, and what is left out and why.
+  [From NetBox or Nautobot](https://pynsv.readthedocs.io/en/latest/netbox/) has the options.
 - **An Ansible collection.** `networkdoodles.pynsv` saves the state before a change, compares
   it afterwards and makes your checks, with the hosts and logins of your inventory.
   [With Ansible](https://pynsv.readthedocs.io/en/latest/ansible/) has a playbook.

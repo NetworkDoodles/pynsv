@@ -4,11 +4,12 @@ from __future__ import annotations
 import csv
 import os
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from . import sources
 from .collectors import PLATFORMS
 
 
@@ -52,10 +53,31 @@ class Testbed(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     devices: dict[str, Device] = {}
+    # What a source has and pyNSV can't read, and why. Not something to write in a testbed.
+    skipped: dict[str, str] = Field(default={}, exclude=True)
+
+
+SOURCES = ("netbox", "nautobot")
+
+
+def _from_sources(raw: dict[str, Any], path: Path) -> tuple[dict[str, dict[str, Any]],
+                                                            dict[str, str]]:
+    found: dict[str, dict[str, Any]] = {}
+    skipped: dict[str, str] = {}
+    for product in SOURCES:
+        if product in raw:
+            source = sources.Source.model_validate(raw[product])
+            some, out = sources.devices(product, source, path.parent)
+            if twice := found.keys() & some.keys():
+                raise InventoryError(f"{min(twice)} is in both NetBox and Nautobot")
+            found |= some
+            skipped |= out
+    return found, {name: why for name, why in skipped.items() if name not in found}
 
 
 def load_testbed(path: str | Path) -> Testbed:
-    """Load a testbed: YAML (``devices: {name: {host, platform}}``) or CSV (name,host,platform)."""
+    """Load a testbed: YAML (``devices: {name: {host, platform}}``) or CSV (name,host,platform).
+    In YAML, the devices can also come from ``netbox:`` or ``nautobot:``."""
     path = Path(path)
     if not path.is_file():
         raise InventoryError(f"testbed file not found: {path}")
@@ -69,8 +91,15 @@ def load_testbed(path: str | Path) -> Testbed:
                     {"name": r.get("host", ""), **r})
                 for r in rows})
         raw = yaml.safe_load(path.read_text()) or {}
-        devices = raw.get("devices", {}) if isinstance(raw, dict) else {}
-        return Testbed(devices={name: Device.model_validate({"name": name, **(body or {})})
-                                for name, body in devices.items()})
+        raw = raw if isinstance(raw, dict) else {}
+        found, skipped = _from_sources(raw, path)
+        for name, body in (raw.get("devices") or {}).items():
+            # What is written here goes before what a source says.
+            found[name] = {**found.get(name, {}), **(body or {})}
+            skipped.pop(name, None)
+        return Testbed(skipped=skipped, devices={
+            name: Device.model_validate({"name": name, **body}) for name, body in found.items()})
+    except sources.SourceError as exc:
+        raise InventoryError(f"{path}: {exc}") from None
     except (ValueError, TypeError, yaml.YAMLError) as exc:
         raise InventoryError(f"{path}: {exc}") from exc

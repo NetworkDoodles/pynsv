@@ -110,6 +110,12 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--workers", type=_workers, default=10, metavar="N",
                    help="how many devices to read at once (default 10)")
 
+    p = sub.add_parser(
+        "devices", help="list the devices of a testbed, and those of NetBox or Nautobot that "
+                        "are left out")
+    p.add_argument("--testbed", required=True, metavar="FILE", help="the devices (YAML or CSV)")
+    p.add_argument("--json", action="store_true", help="print them as JSON")
+
     sub.add_parser("collectors", help="list what can be collected, and the command each sends")
 
     p = sub.add_parser("genie", help='parse saved output with a Genie parser; needs "pynsv[genie]"')
@@ -176,7 +182,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "check":
             return _check(args)
         if args.command == "learn":
-            testbed = load_testbed(args.testbed)
+            testbed = _testbed(args)
             factory = make_factory(args.replay, args.record, args.known_hosts, add_keys=True)
             snapshot = learn(testbed, factory, [f for f in args.features.split(",") if f],
                              args.genie, args.workers)
@@ -199,6 +205,8 @@ def main(argv: list[str] | None = None) -> int:
             model = collectors.get(args.platform, args.feature).read(text, context)
             print(json.dumps(model.model_dump(mode="json"), indent=2))
             return 0
+        if args.command == "devices":
+            return _devices(args)
         if args.command == "genie":
             return _genie(args)
         if args.command in ("flow", "rules"):
@@ -229,6 +237,31 @@ def _answer(found: Comparison | None, args: argparse.Namespace,
     return 1 if 1 in codes else max(codes)
 
 
+def _testbed(args: argparse.Namespace) -> Testbed:
+    testbed = load_testbed(args.testbed)
+    if testbed.skipped:
+        print(f"  left out: {len(testbed.skipped)} device(s). To see why: pynsv devices --testbed "
+              f"{args.testbed}", file=sys.stderr)
+    return testbed
+
+
+def _devices(args: argparse.Namespace) -> int:
+    testbed = load_testbed(args.testbed)
+    if args.json:
+        print(json.dumps({"devices": {name: {"host": one.host, "platform": one.platform}
+                                      for name, one in testbed.devices.items()},
+                          "left_out": testbed.skipped}, indent=2))
+        return 0
+    wide = max((len(name) for name in [*testbed.devices, *testbed.skipped]), default=0)
+    for name, one in sorted(testbed.devices.items()):
+        print(f"{name:<{wide}}  {one.platform:<6}  {one.host}")
+    if testbed.skipped:
+        print(f"\nLeft out: {len(testbed.skipped)}")
+        for name, why in sorted(testbed.skipped.items()):
+            print(f"{name:<{wide}}  {why}")
+    return 0
+
+
 def _check(args: argparse.Namespace) -> int:
     if not args.baseline and not args.checks:
         raise ValueError("pynsv check needs something to go by: --baseline, --checks or both")
@@ -242,7 +275,7 @@ def _check(args: argparse.Namespace) -> int:
     if baseline and (not baseline.devices or not features | commands):
         raise ValueError(f"{args.baseline} holds nothing to check against")
     name = Path(args.snapshot or args.testbed).name
-    source = Snapshot.load(args.snapshot) if args.snapshot else load_testbed(args.testbed)
+    source = Snapshot.load(args.snapshot) if args.snapshot else _testbed(args)
     planned = checks.plan(listed, {device: entry.platform
                                    for device, entry in source.devices.items()}, name)
     if isinstance(source, Snapshot):

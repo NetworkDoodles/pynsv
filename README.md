@@ -229,6 +229,18 @@ So does a GitHub Action:
 [docs/ci.md](https://pynsv.readthedocs.io/en/latest/ci/) says what to get ready
 first, and has a job for Jenkins.
 
+## Devices from NetBox or Nautobot
+
+```yaml
+# testbed.yaml
+netbox:
+  url: https://netbox.example.com
+  filters: {site: ams}
+```
+
+The token is in `NETBOX_TOKEN`. [From NetBox or
+Nautobot](https://pynsv.readthedocs.io/en/latest/netbox/) has the options.
+
 ## With Ansible
 
 The collection `networkdoodles.pynsv` does the same from a playbook, with the hosts of your

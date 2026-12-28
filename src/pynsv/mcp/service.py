@@ -402,7 +402,8 @@ def load_inventory(path: Path, fmt: str = "auto") -> tuple[Testbed, dict[str, st
     if fmt == "pyats":
         found = load_pyats_testbed(path)
         return found.testbed, found.skipped, fmt
-    return load_testbed(path), {}, fmt
+    testbed = load_testbed(path)
+    return testbed, testbed.skipped, fmt
 
 
 def _testbed_problem(path: Path, exc: Exception) -> str:
