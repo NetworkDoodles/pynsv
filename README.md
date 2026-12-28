@@ -4,7 +4,8 @@
 
 Network State Verification for Python. pyNSV logs in to devices from several
 vendors, reads their state with `show` commands, turns it into the same model on
-every platform, and lets you snapshot it, diff it, and assert on it from pytest.
+every platform, and lets you snapshot it, diff it, and check it, with a list of
+checks in YAML or from pytest.
 
 It is open source all the way down: no compiled core, and every parser is a
 short function you can read and fix.
@@ -121,6 +122,40 @@ Three things real networks need:
   `% Invalid input`. That is reported as "not supported" in the snapshot and is
   not a failure.
 
+## Checks in YAML
+
+From 0.5.0, a file can say what must be true on your network, without any Python:
+
+```yaml
+checks:
+  - name: The uplink of leaf1 is up and goes to spine1
+    devices: leaf1
+    interfaces:
+      Ethernet1: {oper_up: true, mtu: {at_least: 9000}}
+    lldp:
+      Ethernet1: {remote_system_name: spine1*}
+
+  - name: Every OSPF neighbour is up
+    ospf:
+      every: {state: [full, 2way]}
+```
+
+```bash
+pynsv check --checks checks.yaml --testbed testbed.yaml
+```
+
+```
+failed  The uplink of leaf1 is up and goes to spine1
+    leaf1  interface Ethernet1: oper_up is false, not true
+passed  Every OSPF neighbour is up
+
+1 of 2 checks failed.
+```
+
+A device that didn't answer never counts as a pass. Neither does a table with nothing
+in it, unless the file says that none will do. See
+[docs/checks.md](https://pynsv.readthedocs.io/en/latest/checks/).
+
 ## Writing tests
 
 A test that takes `device` runs once per device in the testbed. `learn` returns
@@ -157,7 +192,8 @@ pynsv check --testbed testbed.yaml --baseline baseline.json \
 
 It exits with 1 when something changed and with 2 when something couldn't be
 read, so a device that didn't answer never passes. A report can be JUnit, HTML,
-Markdown, JSON or text.
+Markdown, JSON or text. `--checks checks.yaml` puts your own checks in the same
+run and the same report.
 
 From 0.5.0, a GitLab component does all of that:
 

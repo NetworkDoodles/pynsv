@@ -1,5 +1,5 @@
-"""Command line: check devices against a baseline, learn a snapshot, diff two, parse output,
-and see what a firewall's config does."""
+"""Command line: check devices against a baseline or a list of checks, learn a snapshot, diff
+two, parse output, and see what a firewall's config does."""
 from __future__ import annotations
 
 import argparse
@@ -7,18 +7,18 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, collectors, report
+from . import __version__, checks, collectors, report
+from .checks import Checked
 from .collectors import ParseError
-from .compare import Comparison, compare, tried
-from .inventory import InventoryError, load_testbed
+from .compare import Comparison, Side, compare, tried
+from .inventory import InventoryError, Testbed, load_testbed
 from .models import FEATURES
 from .pytest_plugin import make_factory
 from .snapshot import Snapshot, learn
 
-# What a pipeline goes by. Incomplete is its own code: nothing changed that we know of,
+# What a pipeline goes by. Incomplete is its own code: nothing is wrong that we know of,
 # and there is something we don't know.
-EXIT = {"unchanged": 0, "changed": 1, "incomplete": 2}
-_EXITS = "exit 0: nothing changed. 1: something did. 2: not everything could be compared."
+EXIT = {"unchanged": 0, "passed": 0, "changed": 1, "failed": 1, "incomplete": 2}
 
 
 def _workers(value: str) -> int:
@@ -35,9 +35,12 @@ def _report_file(value: str) -> str:
     return value
 
 
-def _reading(p: argparse.ArgumentParser, known_hosts: str) -> None:
-    """The options of every command that reads devices."""
-    p.add_argument("--testbed", required=True, metavar="FILE", help="the devices (YAML or CSV)")
+def _reading(p: argparse.ArgumentParser, known_hosts: str, instead: str = "") -> None:
+    """The options of every command that reads devices, or a snapshot instead."""
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--testbed", metavar="FILE", help="the devices (YAML or CSV)")
+    if instead:
+        source.add_argument("--snapshot", metavar="FILE", help=instead)
     p.add_argument("--workers", type=_workers, default=10, metavar="N",
                    help="how many devices to read at once (default 10)")
     p.add_argument("--replay", metavar="DIR", help="answer from recordings; no network")
@@ -71,17 +74,23 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--output", required=True, metavar="FILE", help="the snapshot to write")
 
     p = sub.add_parser("diff", help="compare two snapshots", description=(
-        f"Compare two snapshots. {_EXITS}"))
+        "Compare two snapshots. Exit 0: nothing changed. 1: something did. 2: not everything "
+        "could be compared."))
     p.add_argument("before")
     p.add_argument("after")
     _reporting(p)
 
     p = sub.add_parser(
-        "check", help="read the devices now and compare them with a baseline", description=(
-            f"Read from the devices what a baseline holds, and compare the two. {_EXITS}"))
-    p.add_argument("--baseline", required=True, metavar="FILE",
-                   help="a snapshot from pynsv learn")
-    _reading(p, known_hosts="log in only to a device whose SSH key is in this file")
+        "check", help="read the devices now, and hold them against a baseline, a list of "
+                      "checks or both", description=(
+            "Read the devices and compare them with a baseline, make the checks in a file, or "
+            "both. Exit 0: nothing changed and every check passed. 1: something changed, or a "
+            "check failed. 2: not everything could be read."))
+    p.add_argument("--baseline", metavar="FILE", help="a snapshot from pynsv learn")
+    p.add_argument("--checks", action="extend", nargs="+", default=[], metavar="FILE",
+                   help="what must be true, in YAML: files, or a folder of them")
+    _reading(p, known_hosts="log in only to a device whose SSH key is in this file",
+             instead="look at a snapshot, and at no device")
     p.add_argument("--save", metavar="FILE", help="keep what was read, as a snapshot")
     _reporting(p)
 
@@ -178,30 +187,58 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
 
-def _answer(found: Comparison, args: argparse.Namespace) -> int:
-    print(report.FORMATS[args.format](found).rstrip("\n"), flush=True)
+def _answer(found: Comparison | None, args: argparse.Namespace,
+            checked: Checked | None = None) -> int:
+    print(report.FORMATS[args.format](found, checked).rstrip("\n"), flush=True)
     for path in args.report:
-        report.write(found, path)
-    return EXIT[found.verdict]
+        report.write(found, path, checked)
+    codes = {EXIT[one.verdict] for one in (found, checked) if one}
+    return 1 if 1 in codes else max(codes)
 
 
 def _check(args: argparse.Namespace) -> int:
-    baseline = Snapshot.load(args.baseline)
+    if not args.baseline and not args.checks:
+        raise ValueError("pynsv check needs something to go by: --baseline, --checks or both")
+    if args.snapshot and (live := [name for name in ("replay", "record", "known_hosts", "save")
+                                   if getattr(args, name)]):
+        raise ValueError(f"--{live[0].replace('_', '-')} is for reading devices, and --snapshot "
+                         "reads none")
+    listed = checks.load(*args.checks)
+    baseline = Snapshot.load(args.baseline) if args.baseline else None
+    features, commands = _held(baseline) if baseline else (set(), set())
+    if baseline and (not baseline.devices or not features | commands):
+        raise ValueError(f"{args.baseline} holds nothing to check against")
+    name = Path(args.snapshot or args.testbed).name
+    source = Snapshot.load(args.snapshot) if args.snapshot else load_testbed(args.testbed)
+    planned = checks.plan(listed, {device: entry.platform
+                                   for device, entry in source.devices.items()}, name)
+    if isinstance(source, Snapshot):
+        now = source
+    else:
+        if not baseline:        # leave the devices alone that no check is for
+            source = Testbed(devices={device: source.devices[device] for device in planned})
+        wanted = {device: features | {rows.feature for check in planned.get(device, ())
+                                      for rows in check.tables} for device in source.devices}
+        now = learn(source, make_factory(args.replay, args.record, args.known_hosts),
+                    {device: [f for f in FEATURES if f in mine] for device, mine in wanted.items()},
+                    sorted(commands), args.workers)
+        if args.save:
+            now.save(args.save)
+    side = Side(name, now.created, live=not args.snapshot)
+    return _answer(
+        compare(baseline, now, baseline=True, include_volatile=args.include_volatile,
+                names=(Path(args.baseline).name, name), live=side.live) if baseline else None,
+        args, Checked(side, listed, checks.make(planned, now)) if args.checks else None)
+
+
+def _held(baseline: Snapshot) -> tuple[set[str], set[str]]:
+    """The features and the extra commands a baseline has for any of its devices."""
     features, commands = set(baseline.models), set()
     for entry in baseline.devices.values():
         held, extra = tried(entry)
         features |= held
         commands |= extra
-    if not baseline.devices or not features | commands:
-        raise ValueError(f"{args.baseline} holds nothing to check against")
-    now = learn(load_testbed(args.testbed),
-                make_factory(args.replay, args.record, args.known_hosts),
-                [f for f in FEATURES if f in features], sorted(commands), args.workers)
-    if args.save:
-        now.save(args.save)
-    return _answer(compare(baseline, now, baseline=True, include_volatile=args.include_volatile,
-                           names=(Path(args.baseline).name, Path(args.testbed).name), live=True),
-                   args)
+    return features, commands
 
 
 def _firewall(args: argparse.Namespace) -> int:

@@ -1,0 +1,23 @@
+# What must be true on this network, whatever changes:
+#
+#   pynsv check --checks checks.yaml --testbed testbed.yaml
+checks:
+  - name: leaf1 gets its routes from spine1
+    devices: leaf1
+    bgp:
+      10.0.12.2: {state: established, prefixes_received: {at_least: 10}}
+
+  - name: The uplink of leaf1 is up and goes to spine1
+    devices: leaf1
+    interfaces:
+      Ethernet1: {oper_up: true, mtu: {at_least: 9000}}
+    lldp:
+      Ethernet1: {remote_system_name: spine1*}
+
+  - name: Every OSPF neighbour is up
+    ospf:
+      every: {state: [full, 2way]}
+
+  - name: Every device has a default route
+    routes:
+      0.0.0.0/0: {next_hops: 192.0.2.1}

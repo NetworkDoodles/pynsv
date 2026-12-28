@@ -7,23 +7,28 @@ from __future__ import annotations
 
 import base64
 import re
+from dataclasses import dataclass
 from functools import cache
 from html import escape
 from importlib.resources import files
 
 from .. import __version__
+from ..checks import Checked
 from ..compare import Comparison
 from ..snapshot import Change
 from . import clean, compared_line, count, headline, ignored, place, sides, why
+from ._checks import Line, by_check, checked_line, missed
 
-MAX_CHANGES = 500       # listed per device
+MAX_CHANGES = 500       # listed per device, and per check
 MAX_ROWS = 5000         # listed on the page, so a browser can still open it
 MAX_NAMED = 6           # devices linked from the top of the page
 
 _PILL = {"changed": ("cyan", "changed"), "added": ("green", "added"),
          "removed": ("red", "removed"), "rose": ("amber", "went up")}
-_VERDICT = {"changed": ("red", "Changed"), "unchanged": ("green", "No changes"),
-            "incomplete": ("amber", "Incomplete")}
+# In order: what goes at the top is the first of these that holds for either half.
+_VERDICT = {"failed": ("red", "Failed"), "changed": ("red", "Changed"),
+            "incomplete": ("amber", "Incomplete"), "passed": ("green", "Passed"),
+            "unchanged": ("green", "No changes")}
 
 _STYLE = """
 :root{color-scheme:dark;--page:#040a14;--card:#07111f;--line:#1d3a5c;--text:#c9e4f2;--strong:#fff;
@@ -54,6 +59,7 @@ th,td{border-bottom:1px solid var(--line);padding:9px 14px 9px 0;vertical-align:
 tr:last-child td{border-bottom:0}
 .changes th{width:18%}.changes th:first-child,.changes th:last-child{width:11%}
 .changes th:nth-child(2){width:19%}.changes th:nth-child(3){width:23%}
+.failed th:first-child{width:20%}.passed th:last-child{width:34%}
 code{font:13px/1.5 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 overflow-wrap:anywhere}
 .after code{color:var(--strong)}
@@ -119,54 +125,129 @@ def _named(names: list[str]) -> str:
     return ", ".join(names[:MAX_NAMED]) + (f" and {more:,} more" if more > 0 else "")
 
 
-def page(found: Comparison) -> str:
+@dataclass
+class _Room:
+    """How many more rows the page takes. A browser has to be able to open it."""
+
+    left: int
+
+    def take(self, rows: list[str], most: int) -> tuple[list[str], str]:
+        """The rows to list, and what to say of the others."""
+        listed = rows[:min(most, self.left)]
+        self.left -= len(listed)
+        cut = len(rows) - len(listed)
+        return listed, (f"<p>{cut:,} more not listed here. The JSON report has them all.</p>"
+                        if cut else "")
+
+
+def _card(title: str, body: str, note: str = "", at: str = "") -> str:
+    link = f' id="{at}"' if at else ""
+    small = f" <small>{note}</small>" if note else ""
+    return f'<section class="card"{link}><h2>{title}{small}</h2>{body}</section>'
+
+
+def _check_tiles(checked: Checked) -> list[str]:
+    lines = by_check(checked)
+    failed = [line for line in lines if line.outcome == "failed"]
+    unmade = missed(checked)
+    devices = dict.fromkeys(result.device for line in failed for result in line.mine)
+    return [_tile("Checks failed", f"{len(failed):,} of {len(lines):,}",
+                  "on " + _named([_e(device) for device in devices]) if devices else ""),
+            _tile("Not checked", f"{len(checked.having('not_checked')):,}",
+                  _named(list(dict.fromkeys(_e(device) for device, _, _ in unmade))))]
+
+
+def _checks(checked: Checked, room: _Room) -> list[str]:
+    parts, lines = [], by_check(checked)
+    for line in (line for line in lines if line.outcome == "failed"):
+        rows, more = room.take(
+            [f'<tr><td>{_e(result.device)}</td><td class="after">{_e(reason)}</td></tr>'
+             for result in line.mine for reason in result.why], MAX_CHANGES)
+        body = _table(("Device", "Why"), rows, "failed") if rows else ""
+        parts.append(_card(_e(line.check.name), body + more,
+                           f"failed on {line.where or count(len(line.mine), 'device')}, "
+                           f"{_e(line.check.at)}"))
+    if unmade := missed(checked):
+        rows, more = room.take([f"<tr><td>{_e(device)}</td><td>{_e(name)}</td><td>{_e(why)}</td>"
+                                "</tr>" for device, name, why in unmade], MAX_ROWS)
+        parts.append(_card("Not checked", "<p>Nothing is known about these, so they don't count "
+                           "as passed.</p>" + _table(("Device", "Check", "Why"), rows) + more))
+    if fine := [line for line in lines if line.outcome in ("passed", "skipped")]:
+        rows, more = room.take([_fine(line) for line in fine], MAX_ROWS)
+        parts.append(_card("Passed", _table(("Check", "Devices"), rows, "passed") + more))
+    return parts
+
+
+def _fine(line: Line) -> str:
+    """A check that passed. It was skipped where the device doesn't have what it is about."""
+    skipped = sum(result.outcome == "skipped" for result in line.results)
+    said = [f"{len(line.results) - skipped:,}"] if skipped < len(line.results) else []
+    said += [f"skipped on {skipped:,} without the feature"] if skipped else []
+    return f"<tr><td>{_e(line.check.name)}</td><td>{', '.join(said)}</td></tr>"
+
+
+def _by_device(found: Comparison) -> dict[str, list[Change]]:
     changed: dict[str, list[Change]] = {}
     for change in found.changes:
         changed.setdefault(change.device, []).append(change)
-    at = {device: f"d{n}" for n, device in enumerate(changed, 1)}
-    devices = list(dict.fromkeys(table.device for table in found.tables))
-    missed = dict.fromkeys(gap.device for gap in found.gaps)
-    rose = [change for change in found.changes if change.kind == "rose"]
-    quiet = [device for device in devices if device not in changed and device not in missed]
+    return changed
 
-    links = [f'{len(changes):,} on <a href="#{at[device]}">{_e(device)}</a>'
-             for device, changes in changed.items()]
-    tiles = [
+
+def _change_tiles(found: Comparison) -> list[str]:
+    changed = _by_device(found)
+    devices = {table.device for table in found.tables}
+    rose = [change for change in found.changes if change.kind == "rose"]
+    links = [f'{len(changes):,} on <a href="#d{at}">{_e(device)}</a>'
+             for at, (device, changes) in enumerate(changed.items(), 1)]
+    return [
         _tile("Changes", f"{len(found.changes):,}", _named(links)),
         _tile("Devices changed", f"{len(changed):,} of {len(devices):,}"),
         _tile("Error counters up", f"{len(rose):,}",
               _named([_e(name) for name in dict.fromkeys(place(c)[0] for c in rose)])),
-        _tile("Not compared", f"{len(found.gaps):,}", _named([_e(device) for device in missed]))]
+        _tile("Not compared", f"{len(found.gaps):,}",
+              _named([_e(device) for device in dict.fromkeys(gap.device for gap in found.gaps)]))]
 
-    parts = []
-    room = MAX_ROWS
-    for device, changes in changed.items():
-        listed = changes[:min(MAX_CHANGES, room)]
-        room -= len(listed)
-        table = _table(("Feature", "Record", "Field", "Before", "After", "Result"),
-                       [_change(change) for change in listed], "changes") if listed else ""
-        cut = len(changes) - len(listed)
-        parts.append(
-            f'<section class="card" id="{at[device]}">'
-            f"<h2>{_e(device)} <small>{count(len(changes), 'change')}</small></h2>{table}"
-            + (f"<p>{cut:,} more not listed here. The JSON report has them all.</p>" if cut else "")
-            + "</section>")
+
+def _changes(found: Comparison, room: _Room) -> list[str]:
+    parts, changed = [], _by_device(found)
+    for at, (device, changes) in enumerate(changed.items(), 1):
+        rows, more = room.take([_change(change) for change in changes], MAX_CHANGES)
+        table = _table(("Feature", "Record", "Field", "Before", "After", "Result"), rows,
+                       "changes") if rows else ""
+        parts.append(_card(_e(device), table + more, count(len(changes), "change"), f"d{at}"))
     if found.gaps:
         rows = [f"<tr><td>{_e(gap.device)}</td><td>{_e(gap.name) or 'all'}</td>"
                 f"<td>{_e(why(gap, found))}</td></tr>" for gap in found.gaps]
-        parts.append('<section class="card"><h2>Not compared</h2>'
-                     "<p>Nothing is known about these, so they don't count as unchanged.</p>"
-                     + _table(("Device", "Feature", "Why"), rows) + "</section>")
+        parts.append(_card("Not compared", "<p>Nothing is known about these, so they don't count "
+                           "as unchanged.</p>" + _table(("Device", "Feature", "Why"), rows)))
+    missed = {gap.device for gap in found.gaps}
+    quiet = [device for device in dict.fromkeys(table.device for table in found.tables)
+             if device not in changed and device not in missed]
     if quiet and changed:
-        parts.append('<section class="card"><h2>No changes</h2><p>'
-                     + ", ".join(_e(device) for device in quiet) + "</p></section>")
+        parts.append(_card("No changes",
+                           f"<p>{', '.join(_e(device) for device in quiet)}</p>"))
     if found.left_out:
         parts.append(f"<p>Differed but left out: {_e(ignored(found))}. "
                      "<code>--include-volatile</code> lists them.</p>")
+    return parts
 
-    title = headline(found)
-    note = ("<p>Nothing changed in what was compared.</p>"
-            if found.verdict == "incomplete" and found.compared else "")
+
+def page(found: Comparison | None, checked: Checked | None = None) -> str:
+    title, room = headline(found, checked), _Room(MAX_ROWS)
+    about, tiles, parts = [], [], []
+    if checked:
+        about.append(f"<p>Checked {checked_line(checked, _code)}.</p>")
+        tiles += _check_tiles(checked)
+        parts += _checks(checked, room)
+    if found:
+        if found.verdict == "incomplete" and found.compared:
+            about.append("<p>Nothing changed in what was compared.</p>")
+        about.append(f"<p>Compared {compared_line(found, _code)}.</p>")
+        tiles += _change_tiles(found)
+        parts += _changes(found, room)
+    elif checked:
+        tiles.append(_tile("Devices", f"{len({one.device for one in checked.results}):,}"))
+    verdicts = {half.verdict for half in (found, checked) if half}
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -178,9 +259,9 @@ def page(found: Comparison) -> str:
 </head>
 <body>
 <main>
-<header>{_logo()}{_pill(_VERDICT[found.verdict])}</header>
-<section class="card"><h1>{_e(title)}</h1>{note}
-<p>Compared {compared_line(found, _code)}.</p></section>
+<header>{_logo()}{_pill(next(look for name, look in _VERDICT.items() if name in verdicts))}</header>
+<section class="card"><h1>{_e(title)}</h1>
+{chr(10).join(about)}</section>
 <dl class="tiles">{"".join(tiles)}</dl>
 {chr(10).join(parts)}
 <footer>Made with <a href="https://pynsv.readthedocs.io" rel="noreferrer">pyNSV</a> {__version__},

@@ -80,6 +80,24 @@ def test_the_job_ends_like_the_check_and_leaves_a_report(run, recording, code, s
         ours if run.system == "github" else INPUTS["gitlab"]["package"]["default"])
 
 
+@pytest.mark.parametrize(("recording", "baseline", "code", "says"), [
+    ("before", "", 0, "All 4 checks passed"), ("after", "", 1, "2 of 4 checks failed"),
+    ("after", "baseline.json", 1, "2 of 4 checks failed, 5 changes on 2 devices"),
+])
+def test_the_job_makes_your_own_checks(run, recording, baseline, code, says):
+    ended, printed = run(checks="checks.yaml", baseline=baseline,
+                         args=f"--replay recordings/{recording}")
+    assert (ended, says.split(",")[0] in printed) == (code, True)
+    page = (run.at / "repo" / "pynsv.html" if run.system == "gitlab" else
+            Path((run.at / "output").read_text().removeprefix("report=").strip()))
+    assert f"<h1>{says}</h1>" in page.read_text(encoding="utf-8")
+
+
+def test_a_job_with_nothing_to_go_by_fails(run):
+    ended, printed = run(baseline="")
+    assert (ended, "--baseline, --checks or both" in printed) == (2, True)
+
+
 def test_a_check_that_could_not_start_leaves_no_report(run):
     assert run(baseline="missing.json", package="pynsv[ssh,genie]")[0] == 2
     assert (run.at / "installed").read_text().strip() == "pynsv[ssh,genie]"
@@ -100,7 +118,7 @@ def test_only_devices_whose_key_is_in_the_file_unless_told_otherwise(run, monkey
 def test_both_take_the_same_inputs():
     gitlab, github = INPUTS["gitlab"], INPUTS["github"]
     shared = gitlab.keys() & github.keys()
-    assert shared == {"testbed", "baseline", "known-hosts", "args", "package"}
+    assert shared == {"testbed", "baseline", "checks", "known-hosts", "args", "package"}
     for name in shared - {"package"}:
         assert gitlab[name] == github[name]
 
@@ -141,13 +159,13 @@ def test_the_examples_use_what_is_there():
             assert given.keys() <= INPUTS["github" if kind == "uses" else "gitlab"].keys()
             if kind == "remote":
                 assert (ROOT / what.split("/raw/")[1].split("/", 1)[1]).exists()
-    assert sorted(seen) == ["component", "component", "remote", "uses", "uses"]
+    assert sorted(seen) == ["component"] * 3 + ["remote", "uses", "uses"]
 
 
 def test_one_release_is_named_everywhere():
     """What the component installs, and what the docs say to use. A release moves them all."""
     named = re.findall(r"(?:pynsv(?:\[[\w,]+\])?==|pynsv(?:/check)?@v|/pynsv/-/raw/v)(\d[\d.]*\d)",
                        COMPONENT + README + GUIDE)
-    assert len(named) == 7 and len(set(named)) == 1, named
+    assert len(named) == 8 and len(set(named)) == 1, named
     if "dev" not in __version__:
         assert set(named) == {__version__}

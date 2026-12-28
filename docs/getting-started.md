@@ -47,6 +47,13 @@ The same check as a test, which fails on the device that changed:
 uv run pytest --testbed testbed.yaml --replay recordings/after
 ```
 
+A baseline says what the network was like. [Checks in YAML](checks.md) say what it must
+be like, and take no Python:
+
+```bash
+uv run pynsv check --checks checks.yaml --testbed testbed.yaml --replay recordings/after
+```
+
 ## Against real devices
 
 ```yaml

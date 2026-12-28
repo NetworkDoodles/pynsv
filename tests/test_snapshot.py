@@ -2,6 +2,8 @@ import shutil
 import threading
 from pathlib import Path
 
+import pytest
+
 from pynsv import collectors
 from pynsv.models import FEATURES, MODELS
 from pynsv.pytest_plugin import make_factory
@@ -14,6 +16,15 @@ GOLDEN = Path(__file__).parent / "golden"
 
 def _learn(example, testbed, when, **kwargs):
     return learn(testbed, make_factory(replay=str(example / "recordings" / when)), **kwargs)
+
+
+@pytest.mark.parametrize("workers", [1, 4])
+def test_each_device_can_have_features_of_its_own(example, example_testbed, workers):
+    snapshot = _learn(example, example_testbed, "before", workers=workers,
+                      features={"leaf1": ("bgp", "lldp"), "nobody": ("routes",)})
+    assert {name: list(entry.features) for name, entry in snapshot.devices.items()} == {
+        "leaf1": ["bgp", "lldp"], "r1": []}
+    assert list(snapshot.models) == ["bgp", "lldp"]
 
 
 def test_learn_reads_every_feature(example, example_testbed):

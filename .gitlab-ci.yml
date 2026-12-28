@@ -28,13 +28,14 @@ test:
       junit: junit.xml
 
 # The component as it is in this commit, with this pyNSV, on the recorded example. It shows what
-# a pipeline gets out of it: 12 tests under Tests, and the page as an artifact.
+# a pipeline gets out of it: 18 tests under Tests, and the page as an artifact.
 include:
   - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/check@$CI_COMMIT_SHA
     inputs:
       name: example
       testbed: examples/prepost/testbed.yaml
       baseline: examples/prepost/baseline.json
+      checks: examples/prepost/checks.yaml
       args: --replay examples/prepost/recordings/before
       package: ".[ssh]"
 

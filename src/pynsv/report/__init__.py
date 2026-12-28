@@ -1,4 +1,5 @@
-"""Say how two snapshots compare: for a terminal, for people, and for a CI system.
+"""Say how two snapshots compare, and how a set of checks went: for a terminal, for people,
+and for a CI system.
 
     text        what the command line prints
     junit       JUnit XML, which GitLab, Jenkins and most other CI systems show as tests
@@ -6,64 +7,47 @@
     html        one page with nothing to load, to keep as an artifact or send on
     json        everything, for a program to read
 
-A report always names what couldn't be compared. Most of what it quotes was typed or
-sent by a device (a description, a neighbour's name, an error), so every format escapes
-its text.
+A report holds a comparison, a set of checks or both, and always names what couldn't be
+compared or checked. Most of what it quotes was typed or sent by a device (a description, a
+neighbour's name, an error), so every format escapes its text.
 """
 from __future__ import annotations
 
 import json
-import re
 from collections import Counter
-from collections.abc import Callable
-from datetime import UTC, datetime
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree
 
 from .. import __version__
+from ..checks import Check, Checked
 from ..compare import Comparison, Side, Table, as_row
 from ..models import MODELS
 from ..snapshot import Change, render
+from . import _checks
+from ._words import clean, code, count, rows, short, shown, when
 
 __all__ = ["FORMATS", "as_json", "format_of", "headline", "html", "junit", "markdown", "text",
-           "why", "write"]
+           "when", "why", "write"]
 
 # How much of a very large difference a report lists. The JSON report is never cut.
 MAX_LINES = 200     # changes in one JUnit test
 MAX_ROWS = 500      # rows in a Markdown report: a GitHub job summary takes 1 MiB
-MAX_VALUE = 160     # characters of one value
-
-# What XML can't hold, escaped or not, and what does no good in the other formats either.
-_UNPRINTABLE = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 
 
-def clean(text: str) -> str:
-    return _UNPRINTABLE.sub("\ufffd", text)
-
-
-def count(number: int, noun: str) -> str:
-    return f"{number:,} {noun}{'' if number == 1 else 's'}"
-
-
-def headline(found: Comparison) -> str:
+def headline(found: Comparison | None, checked: Checked | None = None) -> str:
     """The answer in one line."""
-    if found.changes:
+    said = [_checks.headline(checked)] if checked else []
+    if found and found.changes:
         devices = {change.device for change in found.changes}
-        return f"{count(len(found.changes), 'change')} on {count(len(devices), 'device')}"
-    if found.verdict == "unchanged":
-        return "No changes"
-    return "Not everything was compared" if found.compared else "Nothing was compared"
-
-
-def when(side: Side) -> str:
-    """The time a side was read, as a person writes it. Empty if the snapshot doesn't say."""
-    try:
-        at = datetime.fromisoformat(side.created)
-    except ValueError:
-        return ""
-    at = at.astimezone(UTC) if at.tzinfo else at
-    return f"{at.day} {at:%B %Y, %H:%M}{' UTC' if at.tzinfo else ''}"
+        said.append(f"{count(len(found.changes), 'change')} on {count(len(devices), 'device')}")
+    elif found and found.verdict == "unchanged":
+        said.append("No changes")
+    elif found:
+        said.append("Not everything was compared" if found.compared else "Nothing was compared")
+    return ", ".join([said[0], *(one[0].lower() + one[1:] for one in said[1:])])
 
 
 _STATE = {"absent": "not", "not_collected": "not collected", "not_supported": "not supported"}
@@ -98,30 +82,21 @@ def place(change: Change) -> tuple[str, str]:
     return " / ".join(change.path[:-1]), change.path[-1] if change.path else ""
 
 
-def shown(value: Any) -> str:
-    """A value as a person would write it, on one line."""
-    if value is None:
-        return "none"
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, dict):
-        kept = {k: v for k, v in value.items() if v is not None and v != [] and v != {}}
-        out = ", ".join(f"{k}: {shown(v)}" for k, v in kept.items()) or "empty"
-    elif isinstance(value, list):
-        out = ", ".join(shown(v) for v in value) or "empty"
-    else:
-        out = str(value)
-    out = " ".join(clean(out).split())
-    return out if len(out) <= MAX_VALUE else out[:MAX_VALUE - 3] + "..."
-
-
 def sides(change: Change) -> tuple[str, str]:
     """Before and after, where a record that came or went has only one of them."""
     return ("none" if change.kind == "added" else shown(change.before),
             "removed" if change.kind == "removed" else shown(change.after))
 
 
-def text(found: Comparison) -> str:
+def text(found: Comparison | None, checked: Checked | None = None) -> str:
+    said = [_checks.text(checked)] if checked else []
+    if found:
+        said += [f"Compared with {found.before.name}:"] if checked else []
+        said.append(_compared(found))
+    return clean("\n\n".join(said))
+
+
+def _compared(found: Comparison) -> str:
     if found.changes or found.verdict == "unchanged":
         lines = [render(found.changes)]
     else:
@@ -132,14 +107,20 @@ def text(found: Comparison) -> str:
                   for gap in found.gaps]
     if found.left_out:
         lines += ["", f"Differed but left out: {ignored(found)}. --include-volatile lists them."]
-    return clean("\n".join(lines))
+    return "\n".join(lines)
 
 
-def as_json(found: Comparison) -> str:
+def as_json(found: Comparison | None, checked: Checked | None = None) -> str:
+    """What was compared, and under ``checks`` what was checked."""
+    return json.dumps({"pynsv_version": __version__,
+                       **(_as_data(found) if found else {}),
+                       **({"checks": _checks.as_data(checked)} if checked else {})}, indent=2)
+
+
+def _as_data(found: Comparison) -> dict[str, Any]:
     """The same names the MCP server uses, plus the full path of every change."""
     changes = [as_row(change) | {"path": list(change.path)} for change in found.changes]
-    return json.dumps({
-        "pynsv_version": __version__,
+    return {
         "verdict": found.verdict,
         "complete": found.complete,
         "before": {"name": found.before.name, "created": found.before.created},
@@ -155,67 +136,92 @@ def as_json(found: Comparison) -> str:
         "not_compared": [
             {"device": table.device, "feature": table.name or None, "before": table.before,
              "after": table.after, "gap": table.gap, "detail": why(table, found)}
-            for table in found.tables if not table.compared],
-    }, indent=2)
+            for table in found.tables if not table.compared]}
 
 
-def junit(found: Comparison) -> str:
-    """One test per device and feature, so a pipeline shows which passed, not only a count.
+@dataclass(frozen=True)
+class _Case:
+    """One test in a JUnit report. ``tag`` is how it went. Empty is a pass."""
 
-    A change is a failure. Something that couldn't be compared is an error, and a feature
-    the device has never had is skipped. GitLab shows the text of a failure and drops its
-    attributes, so the text says everything.
+    device: str
+    name: str
+    tag: str = ""
+    kind: str = ""
+    message: str = ""
+    lines: tuple[str, ...] = ()
+    check: Check | None = None
+
+
+def _tables(found: Comparison) -> Iterable[_Case]:
+    """A change is a failure. Something that couldn't be compared is an error, and a feature
+    the device has never had is skipped."""
+    if not found.tables:
+        yield _Case("pynsv", "comparison", "error", "not_compared", "neither snapshot holds a "
+                    "device", ("neither snapshot holds a device",))
+    for table in found.tables:
+        if table.changes:
+            yield _Case(table.device, table.name, "failure", "changed",
+                        count(len(table.changes), "change"), tuple(map(str, table.changes)))
+        elif not table.compared:
+            said = why(table, found)
+            yield _Case(table.device, table.name, "error" if table.gap else "skipped",
+                        "not_compared", said, (said,))
+        else:
+            yield _Case(table.device, table.name)
+
+
+def _made(checked: Checked) -> Iterable[_Case]:
+    tags = {"failed": "failure", "not_checked": "error", "skipped": "skipped", "passed": ""}
+    if not checked.results:
+        yield _Case("pynsv", "checks", "error", "not_checked", "nothing was checked",
+                    ("nothing was checked",))
+    for result in checked.results:
+        first = result.why[0] if result.why else ""
+        more = f" and {len(result.why) - 1:,} more" if len(result.why) > 1 else ""
+        yield _Case(result.device, result.check.name, tags[result.outcome], result.outcome,
+                    f"{short(first)}{more}", result.why, result.check)
+
+
+def junit(found: Comparison | None, checked: Checked | None = None) -> str:
+    """One test for every check on every device, and for every table that was compared, so a
+    pipeline shows which passed and not only how many.
+
+    GitLab shows the text of a failure and drops its attributes, so the text says everything.
     """
+    cases = list(_made(checked)) if checked else []
+    names = {(case.device, case.name) for case in cases}
+    for case in _tables(found) if found else ():
+        # A check can be called "bgp" too, and two tests with one name are the same test.
+        cases.append(replace(case, name=f"{case.name} (baseline)")
+                     if (case.device, case.name) in names else case)
+    read = checked.side if checked else found.after if found else Side("")
     root = ElementTree.Element("testsuites", name="pynsv")
-    tables = found.tables
-    if not tables:
-        tables = [Table("pynsv", "comparison", "absent", "absent")]
-    for device in dict.fromkeys(table.device for table in tables):
-        mine = [table for table in tables if table.device == device]
-        suite = ElementTree.SubElement(
-            root, "testsuite", name=clean(device), tests=str(len(mine)),
-            failures=str(sum(bool(table.changes) for table in mine)),
-            errors=str(sum(table.gap for table in mine)),
-            skipped=str(sum(not table.compared and not table.gap for table in mine)))
-        if found.after.created:
-            suite.set("timestamp", found.after.created)
-        for table in mine:
+    for device in dict.fromkeys(case.device for case in cases):
+        mine = [case for case in cases if case.device == device]
+        suite = ElementTree.SubElement(root, "testsuite", name=clean(device), tests=str(len(mine)))
+        for key, tag in (("failures", "failure"), ("errors", "error"), ("skipped", "skipped")):
+            suite.set(key, str(sum(case.tag == tag for case in mine)))
+        if read.created:
+            suite.set("timestamp", read.created)
+        for case in mine:
             # The device is in the name too: GitLab lists failed tests by name alone, and
             # takes two tests with one name for the same test.
-            case = ElementTree.SubElement(suite, "testcase", classname=clean(device),
-                                          name=clean(f"{device} {table.name}".rstrip()))
-            if table.changes:
-                lines = [_short(str(change), 1000) for change in table.changes[:MAX_LINES]]
-                if len(table.changes) > MAX_LINES:
-                    lines.append(f"... and {len(table.changes) - MAX_LINES:,} more")
-                node = ElementTree.SubElement(
-                    case, "failure", type="changed",
-                    message=count(len(table.changes), "change"))
-                node.text = clean("\n".join(lines))
-            elif not table.compared:
-                said = clean(why(table, found) if found.tables else
-                             "neither snapshot holds a device")
-                node = ElementTree.SubElement(case, "error" if table.gap else "skipped",
-                                              type="not_compared", message=said)
-                node.text = said
+            node = ElementTree.SubElement(suite, "testcase", classname=clean(device),
+                                          name=clean(f"{device} {case.name}".rstrip()))
+            if case.check:      # GitLab links the file from the test
+                node.set("file", clean(case.check.file))
+                node.set("line", str(case.check.line))
+            if case.tag:
+                lines = [short(line, 1000) for line in case.lines[:MAX_LINES]]
+                if len(case.lines) > MAX_LINES:
+                    lines.append(f"... and {len(case.lines) - MAX_LINES:,} more")
+                said = ElementTree.SubElement(node, case.tag, type=case.kind,
+                                              message=clean(case.message))
+                said.text = clean("\n".join(lines))
     for key in ("tests", "failures", "errors", "skipped"):
         root.set(key, str(sum(int(suite.get(key, "0")) for suite in root)))
     ElementTree.indent(root)
     return ElementTree.tostring(root, encoding="utf-8", xml_declaration=True).decode()
-
-
-def _code(value: str) -> str:
-    """Text as Markdown code: nothing in it is formatting, a link or the end of the cell."""
-    value = " ".join(clean(value).split()).replace("|", "\\|")
-    longest = max((len(run) for run in re.findall("`+", value)), default=0)
-    fence = "`" * (longest + 1)
-    pad = " " if value.startswith("`") or value.endswith("`") else ""
-    return f"{fence}{pad}{value}{pad}{fence}" if value else ""
-
-
-def _rows(head: tuple[str, ...], rows: list[tuple[str, ...]]) -> list[str]:
-    lines = [head, ("---",) * len(head), *rows]
-    return ["| " + " | ".join(line) + " |" for line in lines]
 
 
 def compared_line(found: Comparison, quote: Callable[[str], str]) -> str:
@@ -226,41 +232,46 @@ def compared_line(found: Comparison, quote: Callable[[str], str]) -> str:
     return f"{side(found.before)} with {side(found.after)}"
 
 
-def markdown(found: Comparison) -> str:
-    lines = [f"## pyNSV: {headline(found)}", "", f"Compared {compared_line(found, _code)}."]
+def markdown(found: Comparison | None, checked: Checked | None = None) -> str:
+    lines = [f"## pyNSV: {headline(found, checked)}"]
+    if checked:
+        lines += ["", *_checks.markdown(checked)]
+    if found:
+        lines += ["", *_differences(found)]
+    return "\n".join(lines) + "\n"
+
+
+def _differences(found: Comparison) -> list[str]:
+    lines = [f"Compared {compared_line(found, code)}."]
     if found.changes:
-        rows = []
+        body = []
         for change in found.changes[:MAX_ROWS]:
             record, name = place(change)
             before, after = sides(change)
-            rows.append((_code(change.device), _code(change.feature), _code(record), _code(name),
-                         _code(before), _code(after)))
-        lines += ["", *_rows(("Device", "Feature", "Record", "Field", "Before", "After"), rows)]
+            body.append((code(change.device), code(change.feature), code(record), code(name),
+                         code(before), code(after)))
+        lines += ["", *rows(("Device", "Feature", "Record", "Field", "Before", "After"), body)]
         if len(found.changes) > MAX_ROWS:
             lines += ["", f"{len(found.changes) - MAX_ROWS:,} more not listed here. "
                           "The JSON report has them all."]
     if found.gaps:
-        rows = [(_code(gap.device), _code(gap.name) or "all", _code(_short(why(gap, found))))
+        body = [(code(gap.device), code(gap.name) or "all", code(short(why(gap, found))))
                 for gap in found.gaps[:MAX_ROWS]]
-        lines += ["", "### Not compared", "", *_rows(("Device", "Feature", "Why"), rows)]
+        lines += ["", "### Not compared", "", *rows(("Device", "Feature", "Why"), body)]
         if len(found.gaps) > MAX_ROWS:
             lines += ["", f"{len(found.gaps) - MAX_ROWS:,} more not listed here."]
     if found.left_out:
-        lines += ["", f"Differed but left out: {_code(ignored(found))}. "
+        lines += ["", f"Differed but left out: {code(ignored(found))}. "
                       "`--include-volatile` lists them."]
-    return "\n".join(lines) + "\n"
+    return lines
 
 
-def _short(said: str, most: int = 400) -> str:
-    return said if len(said) <= most else said[:most - 3] + "..."
-
-
-def html(found: Comparison) -> str:
+def html(found: Comparison | None, checked: Checked | None = None) -> str:
     from ._html import page
-    return page(found)
+    return page(found, checked)
 
 
-FORMATS: dict[str, Callable[[Comparison], str]] = {
+FORMATS: dict[str, Callable[[Comparison | None, Checked | None], str]] = {
     "text": text, "junit": junit, "markdown": markdown, "html": html, "json": as_json}
 _SUFFIXES = {".txt": "text", ".xml": "junit", ".md": "markdown", ".html": "html", ".htm": "html",
              ".json": "json"}
@@ -275,8 +286,8 @@ def format_of(path: str | Path) -> str:
                          ".xml (JUnit), .md, .html, .json or .txt") from None
 
 
-def write(found: Comparison, path: str | Path) -> None:
+def write(found: Comparison | None, path: str | Path, checked: Checked | None = None) -> None:
     """Write a report in the format its name asks for."""
-    render_as = FORMATS[format_of(path)]
+    said = FORMATS[format_of(path)](found, checked)
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(render_as(found).rstrip("\n") + "\n", encoding="utf-8")
+    Path(path).write_text(said.rstrip("\n") + "\n", encoding="utf-8")

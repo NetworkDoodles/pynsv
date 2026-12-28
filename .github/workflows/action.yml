@@ -24,6 +24,7 @@ jobs:
         with:
           testbed: examples/prepost/testbed.yaml
           baseline: examples/prepost/baseline.json
+          checks: examples/prepost/checks.yaml
           args: --replay examples/prepost/recordings/before
           artifact: network-check${{ matrix.container && '-in-a-container' }}
 
@@ -34,6 +35,17 @@ jobs:
         with:
           testbed: examples/prepost/testbed.yaml
           baseline: examples/prepost/baseline.json
+          args: --replay examples/prepost/recordings/after
+          artifact: ""
+
+      - name: A check failed
+        id: failed
+        continue-on-error: true
+        uses: ./
+        with:
+          testbed: examples/prepost/testbed.yaml
+          baseline: ""
+          checks: examples/prepost/checks.yaml
           args: --replay examples/prepost/recordings/after
           artifact: ""
 
@@ -53,8 +65,10 @@ jobs:
           baseline: examples/prepost/baseline.json
           artifact: ""
 
-      - name: Both failed the check, and the report says why
+      - name: They failed the job, and the report says why
         env:
+          FAILED: ${{ steps.failed.outcome }}
+          FAILURES: ${{ steps.failed.outputs.report }}
           CHANGED: ${{ steps.changed.outcome }}
           CHANGES: ${{ steps.changed.outputs.report }}
           NOBODY: ${{ steps.nobody.outcome }}
@@ -62,5 +76,7 @@ jobs:
         run: |
           test "$CHANGED" = failure
           grep -q "established" "$CHANGES"
+          test "$FAILED" = failure
+          grep -q "2 of 4 checks failed" "$FAILURES"
           test "$NOBODY" = failure
           grep -q "could not connect" "$REASON"

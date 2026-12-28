@@ -5,7 +5,7 @@ import contextlib
 import json
 import logging
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -127,15 +127,22 @@ def _learn_device(device: Device, factory: TransportFactory, features: list[str]
     return entry
 
 
-def learn(testbed: Testbed, factory: TransportFactory, features: Iterable[str] = FEATURES,
+def learn(testbed: Testbed, factory: TransportFactory,
+          features: Iterable[str] | Mapping[str, Collection[str]] = FEATURES,
           commands: Iterable[str] = (), workers: int = 1) -> Snapshot:
     """Read every feature from every device. A failure is recorded, never dropped.
 
+    ``features`` can also say which ones to read from each device, by its name.
     ``commands`` are extra show commands to parse with Genie (needs the ``genie`` extra).
     ``workers`` is how many devices to read at once; ``factory`` is then called from
     several threads. The snapshot is the same however many there are.
     """
-    features = list(features)
+    if isinstance(features, Mapping):
+        wanted = {name: list(features.get(name, ())) for name in testbed.devices}
+        features = list(dict.fromkeys(f for mine in wanted.values() for f in mine))
+    else:
+        features = list(features)
+        wanted = dict.fromkeys(testbed.devices, features)
     commands = [" ".join(c.split()) for c in commands]
     if commands:
         from . import genie
@@ -150,16 +157,15 @@ def learn(testbed: Testbed, factory: TransportFactory, features: Iterable[str] =
     redact = Redactor()
     redact.watch(testbed)
 
-    def read(device: Device) -> DeviceSnapshot:
-        return _learn_device(device, factory, features, commands, redact)
+    def read(name: str) -> DeviceSnapshot:
+        return _learn_device(testbed.devices[name], factory, wanted[name], commands, redact)
 
-    devices = list(testbed.devices.values())
-    workers = max(1, min(workers, len(devices)))
+    workers = max(1, min(workers, len(wanted)))
     if workers == 1:
-        entries = [read(device) for device in devices]
+        entries = [read(name) for name in wanted]
     else:
         with ThreadPoolExecutor(workers, thread_name_prefix="pynsv-learn") as pool:
-            entries = list(pool.map(read, devices))
+            entries = list(pool.map(read, wanted))
     snapshot.devices = dict(zip(testbed.devices, entries, strict=True))
     return snapshot
 

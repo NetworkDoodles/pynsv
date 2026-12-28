@@ -2,7 +2,8 @@
 
 Network State Verification for Python. pyNSV logs in to devices from several
 vendors, reads their state with `show` commands, turns it into the same model on
-every platform, and lets you snapshot it, diff it, and assert on it from pytest.
+every platform, and lets you snapshot it, diff it, and check it, with a list of
+checks in YAML or from pytest.
 
 It is open source all the way down: no compiled core, and every parser is a
 short function you can read and fix.
@@ -36,6 +37,7 @@ The others use the device's own JSON.
 ## Where to go next
 
 - [Getting started](getting-started.md): try it on recorded output, then on your own devices.
+- [Checks in YAML](checks.md): what must be true on your network, without Python.
 - [Writing tests](writing-tests.md): the pytest fixtures and options.
 - [In a pipeline](ci.md): one command, its reports, a GitLab component and a GitHub Action.
 - [Firewalls](firewalls.md): what an ASA or FTD config lets through, and what a change does.

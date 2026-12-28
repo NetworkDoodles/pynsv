@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from pynsv import checks
 from pynsv.cli import _parser, main
 
 ROOT = Path(__file__).parent.parent
@@ -13,6 +14,14 @@ COMMAND = re.compile(r"\bpynsv ((?:check|diff|learn|parse|genie|collectors|flow|
 FIREWALLS = (ROOT / "docs" / "firewalls.md").read_text(encoding="utf-8")
 SHOWN = re.findall(r"pynsv ((?:flow|rules) [^\n]+)\n```\n\n```(?:text)?\n(.+?)```",
                    FIREWALLS + (ROOT / "README.md").read_text(encoding="utf-8"), re.S)
+
+
+CHECKS = (ROOT / "docs" / "checks.md").read_text(encoding="utf-8")
+LISTED = re.findall(r"```yaml\n(checks:\n.+?)```", CHECKS, re.S)
+# A file of checks, the command that runs it, and what that printed after the change.
+MADE = [re.search(r"```yaml\n(checks:\n.+?)```\n\n"
+                  r"```bash\n(pynsv check [^\n]+)\n```\n.*?```\n(.+?)```", page, re.S)
+        for page in (CHECKS, (ROOT / "README.md").read_text(encoding="utf-8"))]
 
 
 def commands():
@@ -46,3 +55,41 @@ def test_the_firewall_test_in_the_docs_passes(pytester, monkeypatch):
     config = ROOT / "examples" / "firewall" / "edge.cfg"
     (pytester.path / "edge.cfg").write_text(config.read_text())
     pytester.runpytest("-p", "no:cacheprovider").assert_outcomes(passed=3)
+
+
+@pytest.mark.parametrize("text", LISTED, ids=range(len(LISTED)))
+def test_the_checks_in_the_docs_can_be_read(text, tmp_path):
+    (tmp_path / "checks.yaml").write_text(text)
+    assert checks.load(tmp_path / "checks.yaml")
+
+
+@pytest.mark.parametrize("found", MADE, ids=["checks.md", "README.md"])
+def test_the_checks_say_what_the_docs_show(found, tmp_path, monkeypatch, capsys):
+    text, command, shown = found.groups()
+    example = ROOT / "examples" / "prepost"
+    (tmp_path / "checks.yaml").write_text(text)
+    (tmp_path / "testbed.yaml").write_text((example / "testbed.yaml").read_text())
+    monkeypatch.chdir(tmp_path)
+    assert main([*shlex.split(command)[1:], "--replay", str(example / "recordings/after")]) == 1
+    assert capsys.readouterr().out == shown
+
+
+def test_the_docs_show_the_example_checks_as_they_are():
+    example = (ROOT / "examples" / "prepost" / "checks.yaml").read_text(encoding="utf-8")
+    assert LISTED[0] == example[example.index("checks:\n"):]
+
+
+def test_the_mistakes_in_the_docs_read_like_that(tmp_path):
+    (tmp_path / "checks.yaml").write_text("""checks:
+  - name: sessions
+    bgp:
+      every:
+        stat: established
+  - name: way out
+    routes:
+      0.0.0.0/0: present
+      10.0.0.1/24: present
+""")
+    with pytest.raises(checks.CheckError) as exc:
+        checks.load(tmp_path / "checks.yaml")
+    assert f"```\npynsv: {exc.value}\n```" in CHECKS

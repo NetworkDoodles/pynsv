@@ -1,17 +1,20 @@
-# The network check as a GitHub Action: reads the devices, compares them with a baseline, and
-# fails the job when something changed or couldn't be read.
+# The network check as a GitHub Action: reads the devices, holds them against a baseline, a
+# list of checks or both, and fails the job when something changed, is wrong or couldn't be read.
 #
 # How to use it: https://pynsv.readthedocs.io/en/latest/ci/
 # templates/check.yml does the same on GitLab, with the same inputs.
 name: pyNSV network check
-description: Compares the network with a saved baseline, and fails when something changed.
+description: Fails when the network isn't what a saved baseline or your own checks say.
 inputs:
   testbed:
     description: The devices to read.
     default: testbed.yaml
   baseline:
-    description: What they are compared with. "pynsv learn" saves one.
+    description: What they are compared with. "pynsv learn" saves one. Empty compares nothing.
     default: baseline.json
+  checks:
+    description: What must be true, as a YAML file or a folder of them. Empty checks nothing.
+    default: ""
   known-hosts:
     description: The file with the devices' SSH keys. Empty goes by check_host_key in the testbed.
     default: known_hosts
@@ -36,6 +39,7 @@ runs:
       env:
         TESTBED: ${{ inputs.testbed }}
         BASELINE: ${{ inputs.baseline }}
+        CHECKS: ${{ inputs.checks }}
         KNOWN_HOSTS: ${{ inputs.known-hosts }}
         ARGS: ${{ inputs.args }}
         PACKAGE: ${{ inputs.package }}
@@ -46,7 +50,8 @@ runs:
         python3 -m venv "$dir/venv"
         "$dir/venv/bin/pip" install -q --no-cache-dir --disable-pip-version-check "${PACKAGE:-${GITHUB_ACTION_PATH}[ssh]}"
         code=0
-        "$dir/venv/bin/pynsv" check --testbed "$TESTBED" --baseline "$BASELINE" \
+        "$dir/venv/bin/pynsv" check --testbed "$TESTBED" \
+          ${BASELINE:+--baseline "$BASELINE"} ${CHECKS:+--checks "$CHECKS"} \
           ${KNOWN_HOSTS:+--known-hosts "$KNOWN_HOSTS"} \
           --report "$dir/pynsv.md" --report "$dir/pynsv.html" $ARGS || code=$?
         if [ -f "$dir/pynsv.html" ]; then

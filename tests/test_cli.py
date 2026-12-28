@@ -4,8 +4,10 @@ from pathlib import Path
 
 import pytest
 
+from pynsv import cli
 from pynsv.cli import main
 from pynsv.collectors._util import load_json_documents
+from pynsv.snapshot import DeviceSnapshot, Snapshot
 from pynsv.transport import TransportError
 
 GOLDEN = "tests/golden"
@@ -111,6 +113,142 @@ def test_check_exits_2_when_a_device_could_not_be_read(example, tmp_path, capsys
     assert code == 2
     out = capsys.readouterr().out
     assert out.startswith("No changes in what was compared.\n\nNot compared:\nr1: not read now: ")
+
+
+def checked(example, tmp_path, *more, text=None, when="before", source=()):
+    """pynsv check with checks: the example's, or the ones in ``text``."""
+    listed = example / "checks.yaml"
+    if text:
+        listed = tmp_path / "mine.yaml"
+        listed.write_text(text)
+    source = source or ("--testbed", example / "testbed.yaml",
+                        "--replay", example / "recordings" / when)
+    return main(["check", "--checks", *map(str, (listed, *source, *more))])
+
+
+def test_checks_alone(example, tmp_path, capsys):
+    assert checked(example, tmp_path) == 0
+    assert capsys.readouterr().out.endswith("\n\nAll 4 checks passed.\n")
+    assert checked(example, tmp_path, "--report", tmp_path / "net.xml", when="after") == 1
+    assert capsys.readouterr().out == """\
+failed  leaf1 gets its routes from spine1
+    leaf1  BGP neighbour 10.0.12.2: state is idle, not established
+    leaf1  BGP neighbour 10.0.12.2: prefixes_received is none, not at least 10
+failed  The uplink of leaf1 is up and goes to spine1
+    leaf1  interface Ethernet1: oper_up is false, not true
+passed  Every OSPF neighbour is up
+passed  Every device has a default route
+
+2 of 4 checks failed.
+"""
+    assert 'tests="6" failures="2"' in (tmp_path / "net.xml").read_text()
+
+
+def test_checks_beside_a_baseline(example, tmp_path, capsys):
+    """Either of them can be what is wrong."""
+    baseline = ("--baseline", example / "baseline.json")
+    assert checked(example, tmp_path, *baseline) == 0
+    assert capsys.readouterr().out.endswith(
+        "All 4 checks passed.\n\nCompared with baseline.json:\n\nNo changes.\n")
+    fine = "checks: [{name: there, bgp: {10.0.12.2: present}}]"
+    assert checked(example, tmp_path, *baseline, text=fine, when="after") == 1
+    assert capsys.readouterr().out.endswith("5 changes.\n")
+    broken = "checks: [{name: there, bgp: {10.0.12.9: present}}]"
+    assert checked(example, tmp_path, *baseline, "--format", "json", text=broken) == 1
+    answer = json.loads(capsys.readouterr().out)
+    assert (answer["verdict"], answer["checks"]["verdict"]) == ("unchanged", "failed")
+
+
+def test_checks_exit_2_when_a_device_could_not_be_read(example, tmp_path, capsys):
+    source = ("--testbed", example / "testbed.yaml", "--replay", tmp_path)
+    assert checked(example, tmp_path, source=source) == 2
+    out = capsys.readouterr().out
+    assert out.count("no recording at") == 2        # once for each device, not for each check
+    assert "\nleaf1  4 checks: not read: no recording at " in out
+    assert out.endswith("4 of 4 checks could not be completed.\n")
+    # What did fail counts for more than what wasn't read.
+    shutil.copytree(example / "recordings" / "after" / "leaf1", tmp_path / "leaf1")
+    assert checked(example, tmp_path, source=source) == 1
+
+
+def test_only_what_the_checks_need_is_read(example, tmp_path, monkeypatch):
+    """A check on one device's sessions must not read every device's routing table."""
+    held = tmp_path / "held.json"
+    assert main(["learn", "--testbed", str(example / "testbed.yaml"), "--features", "ospf",
+                 "--replay", str(example / "recordings" / "before"), "-o", str(held)]) == 0
+    asked = []
+    real = cli.learn
+
+    def learn(testbed, factory, features, commands, workers):
+        asked.append({name: features[name] for name in testbed.devices})
+        return real(testbed, factory, features, commands, workers)
+
+    monkeypatch.setattr(cli, "learn", learn)
+    text = """
+checks:
+  - {name: one, devices: leaf1, bgp: {count: 2}, lldp: {count: 2}}
+  - {name: two, devices: leaf1, bgp: {10.0.12.2: present}}
+"""
+    saved = tmp_path / "now.json"
+    assert checked(example, tmp_path, "--save", saved, text=text) == 0
+    assert asked == [{"leaf1": ["bgp", "lldp"]}]
+    assert list(json.loads(saved.read_text())["devices"]) == ["leaf1"]
+    assert checked(example, tmp_path, "--baseline", held, text=text) == 0
+    assert asked[1:] == [{"leaf1": ["bgp", "ospf", "lldp"], "r1": ["ospf"]}]
+
+
+def test_check_a_snapshot(example, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "learn", lambda *a: pytest.fail("a device was read"))
+    source = ("--snapshot", example / "baseline.json")
+    assert checked(example, tmp_path, source=source) == 0
+    assert checked(example, tmp_path, "--baseline", example / "baseline.json", source=source) == 0
+    text = "checks: [{name: x, devices: r9, bgp: {count: 1}}]"
+    capsys.readouterr()
+    assert checked(example, tmp_path, text=text, source=source) == 2
+    assert capsys.readouterr().err == (
+        "pynsv: mine.yaml, line 1: no device in baseline.json is called r9\n")
+    for option in ("--replay", "--save", "--known-hosts"):
+        assert checked(example, tmp_path, option, "x", source=source) == 2
+        assert f"{option} is for reading devices" in capsys.readouterr().err
+
+
+def test_a_baseline_with_nothing_in_it_is_no_baseline(example, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "learn", lambda *a: pytest.fail("a device was read"))
+    for n, empty in enumerate((Snapshot(models={"bgp": 2}),
+                               Snapshot(devices={"leaf1": DeviceSnapshot(platform="eos")}))):
+        empty.save(tmp_path / f"{n}.json")
+        assert checked(example, tmp_path, "--baseline", tmp_path / f"{n}.json") == 2
+        assert f"{n}.json holds nothing to check against" in capsys.readouterr().err
+
+
+def test_what_is_wrong_counts_for_more_than_what_is_unknown(example, tmp_path):
+    """A failed check next to a comparison with a gap, and a change next to a check left open."""
+    shutil.copytree(example / "recordings" / "after" / "leaf1", tmp_path / "leaf1")
+    source = ("--testbed", example / "testbed.yaml", "--replay", tmp_path)
+    baseline = ("--baseline", example / "baseline.json")
+    fails = "checks: [{name: x, devices: leaf1, bgp: {count: 9}}]"
+    opened = "checks: [{name: x, devices: r1, bgp: {count: 1}}]"
+    assert checked(example, tmp_path, source=source, text=opened) == 2
+    assert checked(example, tmp_path, *baseline, source=source, text=opened) == 1
+    assert checked(example, tmp_path, *baseline, source=source, text=fails) == 1
+
+
+def test_check_needs_something_to_go_by(example, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "learn", lambda *a: pytest.fail("a device was read"))
+    where = ["--testbed", str(example / "testbed.yaml")]
+    assert main(["check", *where]) == 2
+    assert "--baseline, --checks or both" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        main(["check", "--checks", str(example / "checks.yaml")])
+    assert "one of the arguments --testbed --snapshot is required" in capsys.readouterr().err
+
+
+def test_a_mistake_in_the_checks_is_found_before_a_device_is_read(
+        example, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "learn", lambda *a: pytest.fail("a device was read"))
+    assert checked(example, tmp_path, text="checks: [{name: x, bpg: {count: 1}}]") == 2
+    assert capsys.readouterr().err == (
+        "pynsv: mine.yaml, line 1: a check has no 'bpg'. Did you mean bgp?\n")
 
 
 @pytest.mark.parametrize("name", ["nothing-here", ""])

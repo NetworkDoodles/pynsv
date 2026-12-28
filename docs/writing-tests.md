@@ -1,5 +1,9 @@
 # Writing tests
 
+For what must be true of a table, such as "every BGP session is up",
+[checks in YAML](checks.md) take no Python. This page is about pytest, for everything
+else.
+
 A test that takes `device` runs once per device in the testbed. `learn` returns
 a feature's model.
 

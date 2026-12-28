@@ -6,6 +6,12 @@ What changed in each release.
 
 ### Added
 
+- **Checks in YAML, without Python.** A file says what must be true: every BGP
+  session up, two uplinks on each leaf, a route that must not be there.
+  `pynsv check --checks FILE` holds the devices against it, alone or next to a
+  baseline, and `--snapshot` does the same on a saved snapshot. A mistake in the file
+  is found before any device is read. [Checks in YAML](https://pynsv.readthedocs.io/en/latest/checks/)
+  has examples.
 - **A GitLab component and a GitHub Action.** A few lines put the check in a
   pipeline. [In a pipeline](https://pynsv.readthedocs.io/en/latest/ci/) shows both.
 - **`--known-hosts FILE`** keeps the devices' SSH keys in a file next to the testbed.
