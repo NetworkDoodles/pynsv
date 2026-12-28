@@ -7,6 +7,7 @@ import pytest
 from pynsv import cli
 from pynsv.cli import main
 from pynsv.collectors._util import load_json_documents
+from pynsv.models import FEATURES
 from pynsv.snapshot import DeviceSnapshot, Snapshot
 from pynsv.transport import TransportError
 
@@ -195,6 +196,36 @@ checks:
     assert list(json.loads(saved.read_text())["devices"]) == ["leaf1"]
     assert checked(example, tmp_path, "--baseline", held, text=text) == 0
     assert asked[1:] == [{"leaf1": ["bgp", "ospf", "lldp"], "r1": ["ospf"]}]
+
+
+def test_a_path_needs_every_device_and_what_the_baseline_knows(example, tmp_path, monkeypatch,
+                                                               capsys):
+    asked = []
+    real = cli.learn
+
+    def learn(testbed, factory, features, commands, workers):
+        asked.append({name: features[name] for name in testbed.devices})
+        return real(testbed, factory, features, commands, workers)
+
+    monkeypatch.setattr(cli, "learn", learn)
+    text = """
+checks:
+  - {name: BGP, devices: leaf1, bgp: {count: 2}}
+  - {name: way out, devices: r1, paths: {198.51.100.7: {leaves: r1}}}
+"""
+    for_paths = ["interfaces", "ospf", "ospfv3", "routes", "lldp"]
+    assert checked(example, tmp_path, text=text) == 0
+    assert asked == [{"leaf1": sorted([*for_paths, "bgp"], key=FEATURES.index), "r1": for_paths}]
+    # leaf1 doesn't answer, so the way out of r1 could be leaf1. The baseline knows better.
+    shutil.copytree(example / "recordings" / "before" / "r1", tmp_path / "r1")
+    source = ("--testbed", example / "testbed.yaml", "--replay", tmp_path)
+    only = "checks: [{name: way out, devices: r1, paths: {198.51.100.7: {leaves: r1}}}]"
+    capsys.readouterr()
+    assert checked(example, tmp_path, text=only, source=source) == 2
+    assert "which may be leaf1: no recording at " in capsys.readouterr().out
+    assert checked(example, tmp_path, "--baseline", example / "baseline.json", text=only,
+                   source=source) == 2        # leaf1 can't be compared, and the check passes
+    assert capsys.readouterr().out.startswith("passed  way out\n")
 
 
 def test_check_a_snapshot(example, tmp_path, monkeypatch, capsys):

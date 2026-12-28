@@ -613,6 +613,71 @@ def test_a_next_hop_that_nobody_can_be_seen_to_have(neighbor, expected):
     assert ways(NOBODY.format(neighbor=neighbor), "r1", "192.0.2.1") == [expected]
 
 
+NO_ANSWER = """
+    r1
+      Ethernet1 10.0.0.1/24
+      Ethernet2 10.0.9.1/30
+      0.0.0.0/0 static {hop}
+      {seen}
+    r2
+      no answer: it timed out
+    r3
+      no answer: refused
+    {more}
+"""
+
+
+@pytest.mark.parametrize("hop, seen, more, expected", [
+    ("10.0.0.2", "", "", "unsure Ethernet1 10.0.0.2 r2|r3"),
+    ("Ethernet2", "", "", "unsure Ethernet2 r2|r3"),
+    ("Tunnel1", "", "", "unsure Tunnel1 r2|r3"),
+    # r1 sees one of them there. Any other name can be what r2 or r3 calls itself.
+    ("10.0.0.2", "lldp Ethernet1 r3 Et7", "", "unsure Ethernet1 10.0.0.2 r3"),
+    ("Ethernet2", "lldp Ethernet2 r3 Et7", "", "unsure Ethernet2 r3"),
+    ("10.0.0.2", "lldp Ethernet2 r3 Et7", "", "unsure Ethernet1 10.0.0.2 r2|r3"),
+    ("10.0.0.2", "lldp Ethernet1 r9 Et7", "", "unsure Ethernet1 10.0.0.2 r2|r3"),
+    # The address is on r4, or r4 could have it, so it needn't be one of the two.
+    ("10.0.0.2", "", "r4\n      Ethernet1 10.0.0.2/24", "> r4 none"),
+    ("10.0.0.2", "", "r4\n      Ethernet1 10.0.0.2/24 down",
+     "down Ethernet1 10.0.0.2 r4 Ethernet1"),
+    ("10.0.0.2", "", "r4\n      10.0.0.0/24 connected Ethernet1", "unsure Ethernet1 10.0.0.2 r4"),
+    ("10.0.0.2", "", "r4\n      Ethernet1 10.0.0.3/24", "unsure Ethernet1 10.0.0.2 r2|r3"),
+    # Nobody is asked for these.
+    ("Null0", "", "", "dropped"),
+    ("-", "", "", "vpn"),
+])
+def test_a_device_that_said_nothing_could_have_any_address(hop, seen, more, expected):
+    network = NO_ANSWER.format(hop=hop, seen=seen, more=more)
+    assert ways(network, "r1", "192.0.2.1") == [f"r1 {expected}"]
+    assert ways(network, "r1", "10.0.0.77") == ["r1 lan Ethernet1"]     # that is a host
+
+
+def test_a_device_that_said_something_says_which_addresses_it_has():
+    """Its interfaces do, and so do its connected routes."""
+    r2 = "r2\n      Vlan7 10.0.7.1/24"
+    assert ways(NOBODY.format(neighbor=f"{r2}\n      no routes: it timed out"), "r1",
+                "192.0.2.1") == ["r1 out Ethernet1 10.0.0.2"]
+    for more in ("", " vrf RED"):
+        snapshot = drawn(NOBODY.format(neighbor=r2 + more))
+        del snapshot.devices["r2"].features["interfaces"]
+        assert ways(snapshot, "r1", "192.0.2.1") == ["r1 out Ethernet1 10.0.0.2"]
+
+
+@pytest.mark.parametrize("r2, r3, expected", [
+    ("no answer: refused", "no answer: refused", "unsure Ethernet1 10.0.0.2 r2|r3"),
+    ("Ethernet1 10.0.0.2/24", "no answer: refused", "> r2 unread"),
+    # The other snapshot says which addresses r2 has, and this isn't one of them.
+    ("Ethernet1 10.0.0.3/24", "no answer: refused", "unsure Ethernet1 10.0.0.2 r3"),
+    ("Ethernet1 10.0.0.3/24", "Ethernet1 10.0.0.4/24", "out Ethernet1 10.0.0.2"),
+])
+def test_another_snapshot_knows_the_addresses_of_a_device_that_said_nothing(r2, r3, expected):
+    before = NOBODY.format(neighbor=f"r2\n      {r2}\n    r3\n      {r3}")
+    after = NO_ANSWER.format(hop="10.0.0.2", seen="", more="")
+    assert ways(after, "r1", "192.0.2.1", before) == [f"r1 {expected}"]
+    if ">" not in expected:         # and the other way around, this one tells about the other
+        assert ways(before, "r1", "192.0.2.1", after) == [f"r1 {expected}"]
+
+
 @pytest.mark.parametrize("now, expected", [
     ("r2\n      Ethernet1 10.0.0.3/24", "r1 gone Ethernet1 10.0.0.2 r2"),
     ("r2\n      no routes: it timed out", "r1 > r2 unread"),

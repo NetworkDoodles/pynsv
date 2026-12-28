@@ -243,6 +243,16 @@ pynsv trace after.json leaf1 10.0.20.5
 It needs no server and sends nothing. See
 [docs/paths.md](https://pynsv.readthedocs.io/en/latest/paths/).
 
+A check can say where packets must go, and `pynsv check` then tests that on the devices:
+
+```yaml
+checks:
+  - name: Users on leaf1 reach the servers, over both spines
+    devices: leaf1
+    paths:
+      10.0.20.5: {arrives: leaf2, ways: 2}
+```
+
 ## Firewall rules
 
 From 0.5.0, pyNSV also reads the saved config of a Cisco ASA or FTD. It says what the

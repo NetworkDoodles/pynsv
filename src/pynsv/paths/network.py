@@ -230,6 +230,12 @@ class Known:
             table = self.tables.get(node) or self.tables.setdefault(node, Table())
             table.routes[prefix] = same.setdefault(route, route)
 
+    @cached_property
+    def silent(self) -> set[str]:
+        """The devices that gave no routes and no interfaces. They could have any address."""
+        return {device for device, entry in self.devices.items()
+                if (device, "default") not in self.tables and "interfaces" not in entry.features}
+
     def _attached(self, node: Node, prefix: Prefix, route: Route) -> None:
         """A route to a network the device is on says which VRF an interface is in."""
         for _, interface in route.hops:
@@ -381,6 +387,9 @@ class Network:
 
     def __init__(self, known: Known, other: Known | None = None):
         self.known, self.other = known, other
+        both = [known, other] if other else [known]
+        self.silent = {device for one in both for device in one.silent} - {
+            device for one in both for device in one.devices if device not in one.silent}
         self._actions: dict[tuple[Node, Route], Action] = {}
 
     def without_route(self, node: Node) -> Action:
@@ -498,7 +507,7 @@ class Network:
         # Who has the address on another network may have it here after all. A link-local one is
         # on other links too, so that has to be the port that had it when it was here, or there
         # are no networks that say it is another link.
-        could = self._silent(port, address) | {
+        could = self._could_have(port, address) | {
             place.node[0] for has in (known.owners, known.apart, known.down)
             for place in has.get(address, ())
             if not local or not networks or place.port in {one.port for one in had}
@@ -509,10 +518,16 @@ class Network:
                 return Leg(port[1], address, node)
         if gone:
             return Leg(port[1], address, end="gone", among=names(device for device, _ in gone))
-        them = names(could - {port[0]})
+        them = names(could - {port[0]}) or self._anyone(port)
         return Leg(port[1], address, end="unsure" if them else "out", among=them)
 
-    def _silent(self, port: Port, address: Address) -> set[str]:
+    def _anyone(self, port: Port) -> tuple[str, ...]:
+        """The devices that said nothing and could be where a port leads: the ones that are seen
+        there, or else all of them."""
+        seen = set[str]().union(*self.known.seen(port))
+        return names(self.silent & seen or self.silent)
+
+    def _could_have(self, port: Port, address: Address) -> set[str]:
         """The devices at the other end that could have an address without saying so."""
         known, networks = self.known, self.known.networks.get(port, set())
         if is_link_local(address):
@@ -534,5 +549,5 @@ class Network:
         ends = [there for there, link in them.items() if link]
         if len(ends) == 1:
             return [Leg(interface, to=ends[0])]
-        among = names(device for device, _ in them)
+        among = names(device for device, _ in them) or self._anyone(port)
         return [Leg(interface, end="unsure" if among else "out", among=among)]

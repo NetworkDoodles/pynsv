@@ -10,10 +10,12 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from .._words import either, suggest
 from ..collectors import PLATFORMS
 from ._yaml import Items, Keys, Mistake, Node, Text, parse
+from .paths import Goal, Paths, read_goal, read_start
 from .tables import FIELDS, TABLES, Expect, read_fields, read_row
-from .values import NUMBER, TEXT, Is, OneOf, Want, choice, either, first_kind, one_value, suggest
+from .values import NUMBER, TEXT, Is, OneOf, Want, choice, first_kind, one_value
 
 _ABOUT = {"devices": TEXT, "platform": choice(PLATFORMS)}
 _WORDS = ("where", "every", "count")
@@ -57,6 +59,7 @@ class Check:
     tables: tuple[Rows, ...]
     devices: Want | None = None         # the ones it is for. None: all of them
     platform: Want | None = None
+    paths: Paths | None = None
 
     @property
     def at(self) -> str:
@@ -68,8 +71,9 @@ class Check:
 
     @property
     def asked_for(self) -> tuple[Want, ...]:
-        """Every name or pattern under ``devices``. Each of them has to be some device's."""
-        return self.devices.wants if isinstance(self.devices, OneOf) else ()
+        """Every name or pattern of a device in it. Each of them has to be some device's."""
+        return (*(self.devices.wants if isinstance(self.devices, OneOf) else ()),
+                *(self.paths.devices if self.paths else ()))
 
 
 def load(*paths: str | Path) -> list[Check]:
@@ -143,15 +147,18 @@ class _File:
         given = {key.value: value for key, value in node.pairs}
         about: dict[str, Want] = {}
         tables: list[Rows] = []
+        paths = None
         before = len(self.found)
         for key, value in node.pairs:
             with self.noting():
                 if key.value in TABLES:
                     tables.append(self.rows(key.value, value))
+                elif key.value == "paths":
+                    paths = self.paths(value)
                 elif key.value in _ABOUT:
                     about[key.value] = one_value(_ABOUT[key.value], key.value, value)
                 elif key.value != "name":
-                    known = ("name", *_ABOUT, *TABLES)
+                    known = ("name", *_ABOUT, *TABLES, "paths")
                     raise Mistake(key.line, f"a check has no '{key.value}'"
                                   + (suggest(key.value, known) or f". It has {either(known)}"))
         name = given.get("name")
@@ -159,10 +166,26 @@ class _File:
             raise Mistake(node.line, "this check has no name, and a report goes by the names")
         if not isinstance(name, Text) or not name.value:
             raise Mistake(name.line, "the name of a check is a line of text")
-        if not tables and len(self.found) == before:
-            raise Mistake(node.line, f"'{name.value}' looks at nothing. Add {either(TABLES)}")
+        if not tables and not paths and len(self.found) == before:
+            raise Mistake(node.line, f"'{name.value}' looks at nothing. Add "
+                                     f"{either((*TABLES, 'paths'))}")
         self.checks.append(Check(" ".join(name.value.split()), str(self.path), node.line,
-                                 tuple(tables), about.get("devices"), about.get("platform")))
+                                 tuple(tables), about.get("devices"), about.get("platform"),
+                                 paths))
+
+    def paths(self, node: Node) -> Paths:
+        if not isinstance(node, Keys) or {key.value for key, _ in node.pairs} <= {"where"}:
+            raise Mistake(node.line, "paths says nothing that must be true. Add an address, such "
+                                     "as 10.0.0.1: arrives")
+        goals: list[Goal] = []
+        vrf = None
+        for key, value in node.pairs:
+            with self.noting():
+                if key.value == "where":
+                    vrf = read_start(value)
+                else:
+                    goals.append(read_goal(key, value))
+        return Paths(tuple(goals), vrf)
 
     def rows(self, feature: str, node: Node) -> Rows:
         table = TABLES[feature]

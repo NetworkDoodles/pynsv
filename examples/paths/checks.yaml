@@ -1,0 +1,19 @@
+# Where packets must go in this network, whatever changes:
+#
+#   pynsv check --checks checks.yaml --snapshot after.json
+checks:
+  - name: Users on leaf1 reach the servers, over both spines
+    devices: leaf1
+    paths:
+      10.0.20.5: {arrives: leaf2, ways: 2}
+
+  - name: Each leaf has two ways to the internet
+    devices: leaf*
+    paths:
+      198.51.100.7: {leaves: edge1, ways: 2}
+
+  - name: Traffic between the leaves stays off the edge router
+    devices: leaf*
+    paths:
+      10.0.10.5: {over: {not: edge1}}
+      10.0.20.5: {over: {not: edge1}}

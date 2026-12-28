@@ -146,7 +146,7 @@ def changed(rng: random.Random, world: dict[str, Any]) -> dict[str, Any]:
     return after
 
 
-def snapshot(world: dict[str, Any], version: int, unread: str = "") -> Snapshot:
+def snapshot(world: dict[str, Any], version: int, unread: str = "", silent: str = "") -> Snapshot:
     devices = {}
     for name, device in world.items():
         rows: list[dict[str, Any]] = []
@@ -187,7 +187,14 @@ def snapshot(world: dict[str, Any], version: int, unread: str = "") -> Snapshot:
         if name == unread:
             del features["routes"]
             devices[name].errors["routes"] = "it timed out"
+        if name == silent:
+            features.clear()
+            devices[name].errors["connect"] = "it timed out"
     return Snapshot(devices=devices)
+
+
+def rows_of(entry: DeviceSnapshot, feature: str, table: str) -> dict[str, Any]:
+    return entry.features[feature][table] if feature in entry.features else {}
 
 
 class Walker:
@@ -216,16 +223,19 @@ class Walker:
         self.apart: set[tuple[Any, str, str]] = set()
         self.would: dict[tuple[str, str], set[Any]] = {}
         for name, entry in self.devices.items():
-            for port, row in entry.features["interfaces"]["interfaces"].items():
+            for port, row in rows_of(entry, "interfaces", "interfaces").items():
                 self.addresses(name, port, row)
-            for (device, vrf), rows in self.tables.items():
-                for net, row in rows:
+            for (device, vrf), routes in self.tables.items():
+                for net, row in routes:
                     if device == name and net.num_addresses == 1 and row["next_hops"]:
                         for hop in row["next_hops"]:
                             if row["protocol"] == "local" or (row["protocol"] == "connected" and
                                                               hop["interface"] == "Loopback0"):
                                 self.has.add((net[0], name, vrf, hop["interface"]))
         self.other = Walker(other) if other else None
+        every = [self.devices, other.devices] if other else [self.devices]
+        self.silent = {name for one in every for name in one} - {
+            name for one in every for name, entry in one.items() if entry.features}
 
     def addresses(self, name: str, port: str, row: dict[str, Any]) -> None:
         texts = [*row["ipv4"], *(row["ipv6"] or ())]
@@ -322,8 +332,8 @@ class Walker:
                 if any(net.num_addresses in (2, 4) for net in nets)}
         if len(ends) == 1:
             return [(port, None, *ends)]
-        return [(port, None, "unsure" if others else "out",
-                 tuple(sorted({name for name, _ in others})))]
+        could = {name for name, _ in others} or self.anyone(node[0], port)
+        return [(port, None, "unsure" if could else "out", tuple(sorted(could)))]
 
     def across(self, node: tuple[str, str], port: str, to: Any) -> list[tuple[Any, ...]]:
         there = [has for has in self.where(to, node[0], port, self.nets.get((node[0], port), set()))
@@ -368,7 +378,7 @@ class Walker:
         if local(to):
             could = {name for name, _ in there}.union(*self.sees(node[0], port)) - {
                 name for name, entry in self.devices.items() for row in
-                entry.features["interfaces"]["interfaces"].values() if row["ipv6"] is not None}
+                rows_of(entry, "interfaces", "interfaces").values() if row["ipv6"] is not None}
             could |= {its[0] for its in have if its in {has[1::2] for has in had}
                       or not mine or not (self.nets.get(its) or self.would.get(its))}
         else:
@@ -381,8 +391,12 @@ class Walker:
                 return port, to, one
         if gone:
             return port, to, "gone", tuple(dict.fromkeys(one[0] for one in gone))
-        could -= {node[0]}
+        could = could - {node[0]} or self.anyone(node[0], port)
         return port, to, "unsure" if could else "out", tuple(sorted(could))
+
+    def anyone(self, name: str, port: str) -> set[str]:
+        """A device that gave no answer can have any address."""
+        return {it for some in self.sees(name, port) for it in some} & self.silent or self.silent
 
     def sees(self, name: str, port: str) -> list[set[str]]:
         """Who is at the other end of a port, the surest first."""
@@ -391,7 +405,7 @@ class Walker:
         found = [self.on(name, port.partition(".")[0])]
         if port.startswith("Vlan"):
             members = {its.partition(".")[0] for its, row in
-                       self.devices[name].features["interfaces"]["interfaces"].items()
+                       rows_of(self.devices[name], "interfaces", "interfaces").items()
                        if not row["ipv4"] and not row["ipv6"]} - {
                 its.partition(".")[0] for device, its in self.nets if device == name}
             found.append({other for its in members for other in self.on(name, its)})
@@ -401,7 +415,7 @@ class Walker:
         """Only one of the two has to say so."""
         found = set()
         for device, entry in self.devices.items():
-            for row in entry.features["lldp"]["neighbors"].values():
+            for row in rows_of(entry, "lldp", "neighbors").values():
                 there = row["remote_system_name"].partition(".")[0]
                 if device == name and row["local_interface"] == port:
                     found.add(there)
@@ -508,7 +522,9 @@ def both(seed: int) -> tuple[int, Snapshot, Snapshot]:
     before = made_up(rng, version)
     after = changed(rng, before)
     unread = rng.choice(list(after)) if rng.random() < 0.1 else ""
-    return version, snapshot(before, version), snapshot(after, version, unread)
+    silent = rng.choice(list(before)) if rng.random() < 0.15 and not unread else ""
+    return version, snapshot(before, version, silent=silent if rng.random() < 0.7 else ""), (
+        snapshot(after, version, unread, silent))
 
 
 def check_trace(seed: int) -> None:

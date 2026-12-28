@@ -6,18 +6,23 @@ missing, leaves it open, and an empty table fails it unless it says that none wi
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass, field
+from functools import cache
 from typing import Any, Literal
 
 from pydantic import ValidationError
 
+from .._words import either
 from ..compare import Side, status
 from ..models import MODELS
+from ..paths import Known, Network
 from ..snapshot import DeviceSnapshot, Snapshot
+from . import paths
 from .reader import Check, CheckError, Named, Rows
 from .tables import TABLES, called, listed, rows_of
-from .values import Want, either
+from .values import Want
 
 Outcome = Literal["passed", "failed", "not_checked", "skipped"]
 Verdict = Literal["passed", "failed", "incomplete"]
@@ -80,12 +85,37 @@ def plan(checks: Iterable[Check], devices: Mapping[str, str], where: str) -> dic
     return {name: found[name] for name in devices if name in found}
 
 
-def make(planned: Mapping[str, Iterable[Check]], snapshot: Snapshot) -> list[Result]:
-    """Make the checks that are planned for each device."""
+def needs(planned: Mapping[str, Iterable[Check]], devices: Iterable[str]) -> dict[str, set[str]]:
+    """The features to read for the planned checks, by device. A path can go over any device, so
+    that needs all of them."""
+    follow = any(check.paths for mine in planned.values() for check in mine)
+    found = {device: {rows.feature for check in planned.get(device, ()) for rows in check.tables}
+             | (paths.FEATURES if follow else set()) for device in devices}
+    return {device: features for device, features in found.items() if features}
+
+
+def make(planned: Mapping[str, Iterable[Check]], snapshot: Snapshot,
+         before: Snapshot | None = None) -> list[Result]:
+    """Make the checks that are planned for each device.
+
+    ``before`` is an older snapshot, if there is one. If a device doesn't answer, that still says
+    which addresses it had, so a path can be followed up to it.
+    """
+    @cache
+    def network() -> Network | _Unread:
+        other = None
+        if before:
+            with suppress(ValueError):      # it may well have no routes
+                other = Known(before)
+        try:
+            return Network(Known(snapshot), other)
+        except ValueError as exc:
+            return _Unread("read_error", " ".join(str(exc).split()))
+
     results = []
     for device, mine in planned.items():
         tables = _Tables(device, snapshot.devices[device], snapshot.models)
-        results += [_check(check, tables) for check in mine]
+        results += [_check(check, tables, network) for check in mine]
     return results
 
 
@@ -113,13 +143,17 @@ class _Tables:
             self.read[feature] = self._rows(feature)
         return self.read[feature]
 
-    def _rows(self, feature: str) -> list[Any]:
+    def need(self, feature: str) -> None:
+        """Raise if a table wasn't read."""
         state, detail = status(self.entry, feature)
         detail = " ".join(detail.split()).removeprefix(f"{self.device}: ")
         if state != "read":
             said = {"not_supported": f"{feature} is not supported",
                     "not_collected": f"{feature} is not in the snapshot"}.get(state, "not read")
             raise _Unread(state, f"{said}: {detail}" if detail else said)
+
+    def _rows(self, feature: str) -> list[Any]:
+        self.need(feature)
         model, version = MODELS[feature], self.versions.get(feature, 1)
         stale = (f"the snapshot holds version {version} of the {feature} model, and checks need "
                  f"version {model.schema_version}: take a new one")
@@ -133,23 +167,37 @@ class _Tables:
         return list(getattr(table, rows_of(feature)[0]).values())
 
 
-def _check(check: Check, tables: _Tables) -> Result:
+def _check(check: Check, tables: _Tables, network: Callable[[], Network | _Unread]) -> Result:
     outcomes: list[Outcome] = []
     why: list[str] = []
-    for rows in check.tables:
+    for part in (*check.tables, *((check.paths,) if check.paths else ())):
         try:
-            table = tables[rows.feature]
-            _look(rows, table)
-            outcome, said = judge(rows, table)
+            if isinstance(part, Rows):
+                table = tables[part.feature]
+                _look(part, table)
+                outcome, said = judge(part, table)
+            else:
+                outcome, said = _follow(part, tables, network)
         except _Unread as exc:
             # A device without the feature has none of it, which some checks are fine with.
-            fine = exc.state == "not_supported" and judge(rows, [])[0] == "passed"
+            fine = exc.state == "not_supported" and (
+                judge(part, [])[0] == "passed" if isinstance(part, Rows) else part.all_lost)
             outcome, said = "skipped" if fine else "not_checked", [str(exc)]
         outcomes.append(outcome)
         why += said
     order: tuple[Outcome, ...] = ("failed", "not_checked", "passed", "skipped")
     return Result(check, tables.device, min(outcomes, key=order.index),
                   tuple(dict.fromkeys(why)))
+
+
+def _follow(wanted: paths.Paths, tables: _Tables,
+            network: Callable[[], Network | _Unread]) -> tuple[Outcome, list[str]]:
+    tables.need("routes")
+    there = network()
+    if isinstance(there, _Unread):
+        raise there
+    wrong, doubts = paths.judge(wanted, tables.device, there)
+    return "failed" if wrong else "not_checked" if doubts else "passed", [*wrong, *doubts]
 
 
 def _look(rows: Rows, table: list[Any]) -> None:

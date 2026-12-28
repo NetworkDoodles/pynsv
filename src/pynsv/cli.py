@@ -238,10 +238,10 @@ def _check(args: argparse.Namespace) -> int:
     if isinstance(source, Snapshot):
         now = source
     else:
-        if not baseline:        # leave the devices alone that no check is for
-            source = Testbed(devices={device: source.devices[device] for device in planned})
-        wanted = {device: features | {rows.feature for check in planned.get(device, ())
-                                      for rows in check.tables} for device in source.devices}
+        needed = checks.needs(planned, source.devices)
+        if not baseline:        # leave the devices alone that no check needs
+            source = Testbed(devices={device: source.devices[device] for device in needed})
+        wanted = {device: features | needed.get(device, set()) for device in source.devices}
         now = learn(source, make_factory(args.replay, args.record, args.known_hosts),
                     {device: [f for f in FEATURES if f in mine] for device, mine in wanted.items()},
                     sorted(commands), args.workers)
@@ -251,7 +251,7 @@ def _check(args: argparse.Namespace) -> int:
     return _answer(
         compare(baseline, now, baseline=True, include_volatile=args.include_volatile,
                 names=(Path(args.baseline).name, name), live=side.live) if baseline else None,
-        args, Checked(side, listed, checks.make(planned, now)) if args.checks else None)
+        args, Checked(side, listed, checks.make(planned, now, baseline)) if args.checks else None)
 
 
 def _held(baseline: Snapshot) -> tuple[set[str], set[str]]:

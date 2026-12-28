@@ -62,6 +62,10 @@ NEXT = """
      "out on Ethernet1, which may be r2"),
     ("10.0.0.2", "Ethernet1 10.0.0.2/24\n      no routes: it timed out", 2,
      "can't be followed to its end", "its routes aren't known: it timed out"),
+    ("10.0.0.2", "no answer: it timed out", 2, "can't be followed to its end",
+     "to 10.0.0.2 on Ethernet1, which may be r2: it timed out"),
+    ("10.0.0.2, 10.9.9.8", "no answer: it timed out", 1, "doesn't arrive on some of its ways",
+     "to 10.9.9.8, which it has no route to"),
 ])
 def test_how_a_path_ends(run, hop, port, code, verdict, last):
     ended, out = run("trace {} r1 192.0.2.1", NEXT.format(hop=hop, port=port))
@@ -204,6 +208,28 @@ Not followed, because it can't be told which device has the next hop
 Not read
   r3: it timed out
 """)
+
+
+def test_a_device_that_did_not_answer_can_be_the_next_hop(run):
+    """Nothing in the snapshot is wrong. All the same, r1's packets needn't leave the network."""
+    network = """
+        r1
+          Ethernet1 10.0.0.1/24
+          0.0.0.0/0 static 10.0.0.2
+        r2
+          {}
+    """
+    code, out = run("paths {}", network.format("no answer: it timed out"))
+    assert (code, out) == (2, """before.json: 3 destinations from 1 device, nothing wrong that \
+can be seen
+
+Not followed, because it can't be told which device has the next hop
+  at r1, to 10.0.0.2 on Ethernet1, which may be r2
+
+Not read
+  r2: it timed out
+""")
+    assert run("paths {}", network.format("Ethernet1 10.0.0.3/24"))[0] == 0
 
 
 def test_a_doubt_is_enough_not_to_call_it_right(run):

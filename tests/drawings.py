@@ -11,6 +11,7 @@
       port Ethernet7                                one without an address
       mac  Ethernet1 00:00:5e:00:53:01
       no routes: it timed out                       they couldn't be read
+      no answer: it timed out                       nothing could
 
 A port that is up gets its connected route. ``ipv6`` is None on one that isn't given an IPv6
 address, as on IOS-XE: nobody has read what it has.
@@ -37,6 +38,9 @@ def drawn(text: str) -> Snapshot:
             devices[name] = DeviceSnapshot(platform="eos", features={
                 "routes": {"routes": {}}, "interfaces": {"interfaces": {}},
                 "lldp": {"neighbors": {}}, "ospf": {"neighbors": {}}})
+        elif line.strip().startswith("no answer"):
+            devices[name].features.clear()
+            devices[name].errors["connect"] = line.partition(": ")[2]
         elif line.strip().startswith("no routes"):
             unread[name] = line.partition(": ")[2]
         else:

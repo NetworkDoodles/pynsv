@@ -7,9 +7,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .._words import count
 from ..checks.reader import Check
 from ..checks.runner import Checked, Outcome, Result
-from ._words import code, count, rows, short, when
+from ._words import code, rows, short, when
 
 MAX_LINES = 200     # reasons listed for one check
 MAX_ROWS = 500      # rows in a Markdown table

@@ -13,10 +13,11 @@ from html import escape
 from importlib.resources import files
 
 from .. import __version__
+from .._words import count
 from ..checks import Checked
 from ..compare import Comparison
 from ..snapshot import Change
-from . import clean, compared_line, count, headline, ignored, place, sides, why
+from . import clean, compared_line, headline, ignored, place, sides, why
 from ._checks import Line, by_check, checked_line, missed
 
 MAX_CHANGES = 500       # listed per device, and per check

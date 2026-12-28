@@ -22,12 +22,13 @@ from typing import Any
 from xml.etree import ElementTree
 
 from .. import __version__
+from .._words import count
 from ..checks import Check, Checked
 from ..compare import Comparison, Side, Table, as_row
 from ..models import MODELS
 from ..snapshot import Change, render
 from . import _checks
-from ._words import clean, code, count, rows, short, shown, when
+from ._words import clean, code, rows, short, shown, when
 
 __all__ = ["FORMATS", "as_json", "format_of", "headline", "html", "junit", "markdown", "text",
            "when", "why", "write"]

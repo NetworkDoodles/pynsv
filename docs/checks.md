@@ -45,7 +45,7 @@ passed  Every device has a default route
 ```
 
 pyNSV asks a device only for what its own checks are about, and leaves the others
-alone.
+alone. A check on [where packets go](#where-packets-go) needs all of them.
 
 That is the recorded example in the repository. To run it without a network, from
 a clone:
@@ -63,6 +63,7 @@ uv run pynsv check --checks checks.yaml --testbed testbed.yaml --replay recordin
 | `devices` | The devices it is for: a name, a pattern such as `leaf*`, or a list of either. `{not: leaf*}` is every device but those. Without `devices`, it is for all of them. |
 | `platform` | Only the devices of this platform: `iosxe`, `nxos`, `eos` or `junos`. |
 | `interfaces`, `bgp`, `ospf`, `ospfv3`, `routes`, `lldp` | What must be true of that table. A check can have more than one. |
+| `paths` | Where a packet from that device must go. |
 
 ## What to say about a table
 
@@ -129,6 +130,72 @@ checks:
       where: {vrf: guest}
       10.20.0.0/16: absent
 ```
+
+## Where packets go
+
+A table is what one device says. `paths` is about all of them together: what becomes of
+a packet that the device sends to an address.
+
+```yaml
+checks:
+  - name: Users on leaf1 reach the servers, over both spines
+    devices: leaf1
+    paths:
+      10.0.20.5: {arrives: leaf2, ways: 2}
+
+  - name: Each leaf has two ways to the internet
+    devices: leaf*
+    paths:
+      198.51.100.7: {leaves: edge1, ways: 2}
+
+  - name: Traffic between the leaves stays off the edge router
+    devices: leaf*
+    paths:
+      10.0.10.5: {over: {not: edge1}}
+      10.0.20.5: {over: {not: edge1}}
+```
+
+```bash
+pynsv check --checks checks.yaml --snapshot after.json
+```
+
+The files are in
+[`examples/paths`](https://gitlab.com/networkdoodles/pynsv/-/tree/main/examples/paths).
+After somebody shut down the port from spine2 to leaf2, it prints:
+
+```text
+failed  Users on leaf1 reach the servers, over both spines
+    leaf1  path to 10.0.20.5: goes round and round between edge1 and spine2, on some of its ways
+failed  Each leaf has two ways to the internet (1 of 2 devices)
+    leaf2  path to 198.51.100.7: has 1 way, not 2
+failed  Traffic between the leaves stays off the edge router (1 of 2 devices)
+    leaf1  path to 10.0.20.5: goes round and round between edge1 and spine2, on some of its ways
+    leaf1  path to 10.0.20.5: goes over edge1, and must not
+
+3 of 3 checks failed.
+```
+
+| You write | It means |
+|---|---|
+| `arrives` | It gets to the device that has the address, or to one that is on that network. |
+| `leaves` | It leaves the network: the next hop is no device in the testbed, or is in a VPN. |
+| `lost` | It gets nowhere: there is no route, a device drops it, or it goes round in a loop. |
+| `{arrives: leaf2}`, `{leaves: edge*}` | The same, and at that device. |
+| `{ways: 2}` | There are this many equal-cost ways. |
+| `{over: [spine1, spine2]}` | These are the devices in between. The first and the last don't count. |
+| `{over: {includes: fw1}}` | Every way goes over this one. |
+| `{over: {not: edge1}}` | No way goes over this one. |
+| `{over: none}` | There is no device in between. |
+
+- **Every equal-cost way counts.** If one of two ways doesn't arrive, the check fails.
+- **With only `ways` or `over`**, the packet has to arrive or leave, whichever it is.
+- **It starts in the default VRF.** `where: {vrf: guest}` starts in another one.
+- **It reads every device**, also those the check isn't for, because the packet can go
+  over any of them. If one doesn't answer and the packet may go there, the result is
+  "not checked". A baseline helps with that: it still knows which addresses the device had.
+
+The page about [paths](paths.md) says how it finds the way, and what it doesn't look at.
+Access lists are one of those.
 
 ## What a value can be
 

@@ -17,10 +17,6 @@ def clean(text: str) -> str:
     return _UNPRINTABLE.sub("\ufffd", text)
 
 
-def count(number: int, noun: str) -> str:
-    return f"{number:,} {noun}{'' if number == 1 else 's'}"
-
-
 def short(said: str, most: int = 400) -> str:
     return said if len(said) <= most else said[:most - 3] + "..."
 

@@ -12,6 +12,8 @@ What changed in each release.
   baseline, and `--snapshot` does the same on a saved snapshot. A mistake in the file
   is found before any device is read. [Checks in YAML](https://pynsv.readthedocs.io/en/latest/checks/)
   has examples.
+- **Checks on where packets go**, in the same file: a packet from leaf1 to a server arrives
+  at leaf2, over two equal-cost ways, and never goes over the edge router.
 - **A GitLab component and a GitHub Action.** A few lines put the check in a
   pipeline. [In a pipeline](https://pynsv.readthedocs.io/en/latest/ci/) shows both.
 - **`--known-hosts FILE`** keeps the devices' SSH keys in a file next to the testbed.

@@ -10,6 +10,6 @@
 tables and their fields are the ones the models have.
 """
 from .reader import Check, CheckError, load
-from .runner import Checked, Result, make, plan, run
+from .runner import Checked, Result, make, needs, plan, run
 
-__all__ = ["Check", "CheckError", "Checked", "Result", "load", "make", "plan", "run"]
+__all__ = ["Check", "CheckError", "Checked", "Result", "load", "make", "needs", "plan", "run"]

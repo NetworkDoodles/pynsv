@@ -10,6 +10,7 @@ from functools import partial
 from types import NoneType, UnionType
 from typing import Any, Literal, Union, get_args, get_origin, get_type_hints
 
+from .._words import either, suggest
 from ..models import (
     MODELS,
     BgpNeighbor,
@@ -39,12 +40,10 @@ from .values import (
     Kind,
     Want,
     choice,
-    either,
     next_hop,
     one_value,
     plain_value,
     several_values,
-    suggest,
 )
 
 Field = Callable[[str, Node], Want]             # reads what a check says of one field

@@ -119,6 +119,19 @@ It looks for loops, for packets sent to a device that has no route for them, and
 hops that can't be reached: the device has no route to them, or their port is down. A packet
 that ends at a discard route isn't listed. That is what the route is for.
 
+## In a pipeline
+
+A [check](checks.md#where-packets-go) says where packets must go, and `pynsv check` tests
+that on the devices or on a snapshot:
+
+```yaml
+checks:
+  - name: Users on leaf1 reach the servers, over both spines
+    devices: leaf1
+    paths:
+      10.0.20.5: {arrives: leaf2, ways: 2}
+```
+
 ## What to save
 
 `pynsv learn` without `--features` saves all of it:
@@ -133,8 +146,9 @@ pynsv learn --testbed testbed.yaml -o before.json
 | `interfaces` | Which device has the address of a next hop. |
 | `lldp`, `ospf`, `ospfv3` | Which device it is if two have the same address. |
 
-A next hop that no device has is taken to be outside: the packet "leaves the snapshot"
-there. The more devices are in it, the further a path can be followed.
+If every device answered, a next hop that none of them has is taken to be outside: the
+packet "leaves the snapshot" there. The more devices are in it, the further a path can be
+followed.
 
 Snapshots that an older release saved work too. The IPv6 addresses of an interface are only
 in those from 0.5.0 on, so in an older one some IPv6 paths can't be followed.
@@ -157,6 +171,8 @@ answer is "which may be r2", and the path ends there. That happens when:
 
 - two devices have the address, or one has it on another network, and neither LLDP nor
   OSPF says which device is on that port;
+- a device didn't answer when the snapshot was taken. A next hop that no other device has
+  could be one of its addresses;
 - a device is on the network, and the snapshot doesn't have its address there. For IPv6
   that can be a link-local address somebody set by hand on IOS-XE or NX-OS, because
   pyNSV doesn't read those.

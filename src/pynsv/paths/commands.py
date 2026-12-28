@@ -6,13 +6,13 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
-from ..checks.values import either, suggest
+from .._words import count, either, suggest
 from ..snapshot import Snapshot
+from . import words
 from .changes import HERE, Compared, Destinations, Group, Kind, compare, faults, itself, unsure
-from .network import BITS, End, Known, Leg, Network, Node, Prefix, address_of, holds, names, show
+from .network import BITS, End, Known, Network, Node, Prefix, address_of, holds, names, show
 from .trace import ARRIVES, Ending, Trace, trace
 
-_SHOWN = 6      # how many of a long list to name
 _GROUPS = 12    # and how many different things to tell about one kind of change
 _TITLES: dict[Kind, str] = {
     "lost": "No longer arrives",
@@ -30,54 +30,6 @@ def _load(path: str) -> Known:
     return Known(Snapshot.load(path), Path(path).name)
 
 
-def _name(node: Node) -> str:
-    return node[0] if node[1] == "default" else f"{node[0]} ({node[1]})"
-
-
-def _count(number: int, what: str) -> str:
-    return f"{number:,} {what}{'' if number == 1 else 's'}"
-
-
-def _some(names: Iterable[str], what: str = "more", last: str = "and") -> str:
-    listed = list(names)
-    if len(listed) > _SHOWN + 1:        # never "and 1 more"
-        listed = [*listed[:_SHOWN], f"{len(listed) - _SHOWN:,} {what}"]
-    return either(listed, last) if listed else ""
-
-
-def _where(leg: Leg | Ending, gone: str = "no longer has") -> str:
-    """Where a device sends a packet: 'to spine1 (10.0.1.0 on Ethernet49)'"""
-    on = f" on {leg.interface}" if leg.interface else ""
-    to = f"to {show(leg.address)}{on}" if leg.address else f"out{on}"
-    if isinstance(leg, Leg) and leg.to:
-        return f"to {_name(leg.to)} ({to.removeprefix('to ').strip()})"
-    them, all_of_them = _some(leg.among, last="or"), _some(leg.among)
-    kind = leg.end if isinstance(leg, Leg) else leg.kind
-    if not leg.address and kind in ("down", "gone"):    # the address that is looked for
-        return f"{them} is down" if kind == "down" else f"{them} {gone} the address"
-    return {
-        "own": "has the address",
-        "lan": f"directly connected{on}",
-        "out": to,
-        "vpn": f"into a VPN or another VRF{f', {to}' if leg.address else on}",
-        "none": "no route",
-        "dropped": "dropped",
-        "unresolved": f"{to}, which it has no route to",
-        "down": f"{to}, the address of {them}, which is down",
-        "gone": f"{to}, which {them} {gone}",
-        "unsure": f"{to}, which may be {them}",
-        "unread": "its routes aren't known",
-        "loop": f"round and round between {all_of_them}",
-    }[kind or "unread"]
-
-
-def _told(end: Ending, gone: str = "no longer has") -> str:
-    where = _where(end, gone)
-    if end.node == HERE or end.kind == "loop":
-        return where
-    return f"at {_name(end.node)}, {'which ' if end.kind == 'own' else ''}{where}"
-
-
 def _line(found: Trace, gone: str, known: frozenset[Ending] = frozenset()) -> str:
     """'leaf1 > spine1 or spine2 > leaf3, directly connected on Vlan20': all the devices that
     are one step away, two steps, and so on. An end that is already ``known`` isn't told again."""
@@ -85,22 +37,22 @@ def _line(found: Trace, gone: str, known: frozenset[Ending] = frozenset()) -> st
     loops = {name for end in found.fate.ends if end.kind == "loop" for name in end.among}
     steps, been, now, again = list[str](), set[Node](), [found.start], list[str]()
     while now or again:
-        steps.append(_some([*map(_name, now), *again], last="or"))
+        steps.append(words.some([*map(words.called, now), *again], last="or"))
         been |= set(now)
         legs = dict.fromkeys(leg.to for node in now for leg in hops[node].legs if leg.to)
         round_ = {node for node in legs if node in been and node[0] in loops}
         now = [node for node in legs if node not in round_]
-        again = [f"{_name(node)} again" for node in legs if node in round_]
+        again = [f"{words.called(node)} again" for node in legs if node in round_]
     ends = {itself(end, (*found.address, BITS[found.address[0]])) for end in found.fate.ends}
     alone = len({end.node for end in ends}) == 1
     ends -= known | {end._replace(node=found.start) for end in known}
-    told = sorted(_told(end._replace(node=HERE) if alone else end, gone)
+    told = sorted(words.told(end._replace(node=HERE) if alone else end, gone)
                   for end in ends if end.kind not in ("own", "loop"))
-    return ", ".join(filter(None, (" > ".join(steps), _some(told, last="or"))))
+    return ", ".join(filter(None, (" > ".join(steps), words.some(told, last="or"))))
 
 
 def _ways(number: int) -> str:
-    return _count(number, "way")
+    return count(number, "way")
 
 
 # One destination
@@ -117,7 +69,7 @@ def follow(path: str, device: str, destination: str, vrf: str, as_json: bool) ->
         print(json.dumps(_as_json(found), indent=2))
     else:
         ways = f", {_ways(found.fate.ways)}" if found.fate.ways > 1 else ""
-        print(f"{show(address)} from {_name(node)} {_verdict(ends)}{ways}\n")
+        print(f"{show(address)} from {words.called(node)} {_verdict(ends)}{ways}\n")
         print("\n".join(_table(found, known)))
     return {True: 0, False: 1, None: 2}[_arrives(ends)]
 
@@ -164,13 +116,10 @@ def _table(found: Trace, known: Known) -> Iterator[str]:
     """A line for each device on the way, and for each way out of it."""
     rows: list[tuple[str, str, str]] = []
     for hop in found.hops:
-        name = _name(hop.node)
+        name = words.called(hop.node)
         route = f"{show(hop.prefix)} {hop.route.protocol}" if hop.prefix and hop.route else ""
         for leg in hop.legs:
-            where = _where(leg)
-            if leg.end == "unread":
-                where += f": {known.unread.get(hop.node[0], 'it is not in the snapshot')}"
-            rows.append((name, route, where))
+            rows.append((name, route, words.where(leg) + words.why(leg, hop.node[0], known)))
             name = route = ""
     wide = [max(len(row[column]) for row in rows) for column in (0, 1)]
     for name, route, where in rows:
@@ -194,9 +143,9 @@ def list_faults(path: str, as_json: bool) -> int:
                        for end, paths in found.items()],
             "unsure": [_end_json(end) for end in doubts]}, indent=2))
         return answer
-    print(f"{known.name}: {_count(len(every), 'destination')} from "
-          f"{_count(len({device for device, _ in known.tables}), 'device')}, "
-          + (_count(len(found), "fault") if found else
+    print(f"{known.name}: {count(len(every), 'destination')} from "
+          f"{count(len({device for device, _ in known.tables}), 'device')}, "
+          + (count(len(found), "fault") if found else
              "nothing wrong that can be seen" if answer else "nothing wrong"))
     titles = {"loop": "Goes round in a loop", "none": "Sent to a device that has no route for it",
               "unresolved": "Sent to a next hop that the device has no route to",
@@ -206,7 +155,7 @@ def list_faults(path: str, as_json: bool) -> int:
         if some:
             print(f"\n{title}")
         for end, paths in some:
-            print(f"  {_told(end)}")
+            print(f"  {words.told(end)}")
             print("\n".join(_from(paths, every, known)))
     _doubts(doubts, known.unread, "Not read")
     return answer
@@ -231,19 +180,19 @@ def list_changes(old: str, new: str, as_json: bool) -> int:
         return answer
     number = sum(len(nodes) for group in changed for nodes in group.paths.values())
     print(f"{before.name} to {after.name}: "
-          f"{_count(len(found.destinations), 'destination')} from "
-          f"{_count(len({device for device, _ in found.starts}), 'device')}, "
-          + (f"{_count(number, 'path')} changed" if number else
+          f"{count(len(found.destinations), 'destination')} from "
+          f"{count(len({device for device, _ in found.starts}), 'device')}, "
+          + (f"{count(number, 'path')} changed" if number else
              "no change that can be seen" if answer else "every path is the same"))
     for kind, title in _TITLES.items():
         some = [group for group in found.groups if group.said.kind == kind]
         if some:
-            print(f"\n{title} ({_count(sum(map(_size, some)), 'path')})")
+            print(f"\n{title} ({count(sum(map(_size, some)), 'path')})")
         for group in some[:_GROUPS]:
             print("\n".join(_group(found, group)))
         if rest := some[_GROUPS:]:
-            print(f"  and {_count(sum(map(_size, rest)), 'more path')} in "
-                  f"{_count(len(rest), 'other group')}, which --json lists")
+            print(f"  and {count(sum(map(_size, rest)), 'more path')} in "
+                  f"{count(len(rest), 'other group')}, which --json lists")
     _doubts(doubts, found.missing, "Not compared")
     return answer
 
@@ -257,7 +206,7 @@ def _group(found: Compared, group: Group) -> Iterator[str]:
     if said.ways:
         yield f"  {_ways(said.ways[1])} instead of {said.ways[0]:,}"
     elif said.ends:
-        yield (f"  {_some(sorted(map(_told, said.ends)), 'more ends')}"
+        yield (f"  {words.some(sorted(map(words.told, said.ends)), 'more ends')}"
                f"{', on some of its ways' if said.partly else ''}")
     yield from _from(group.paths, found.destinations, found.before.known, found.after.known)
     address = show(now.address)
@@ -279,10 +228,11 @@ def _from(paths: dict[Prefix, list[Node]], every: Destinations, *known: Known) -
     for prefix, nodes in paths.items():
         by_nodes.setdefault(tuple(nodes), []).append(prefix)
     lines = list(by_nodes.items())
-    for nodes, prefixes in lines[:_SHOWN]:
-        yield f"    {_some(_called(prefixes, every, known))} from {_some(map(_name, nodes))}"
-    if rest := sum(len(prefixes) for _, prefixes in lines[_SHOWN:]):
-        yield f"    and {_count(rest, 'more destination')}"
+    for nodes, prefixes in lines[:words.SHOWN]:
+        yield (f"    {words.some(_called(prefixes, every, known))} from "
+               f"{words.some(map(words.called, nodes))}")
+    if rest := sum(len(prefixes) for _, prefixes in lines[words.SHOWN:]):
+        yield f"    and {count(rest, 'more destination')}"
 
 
 def _called(prefixes: list[Prefix], every: Destinations, known: Iterable[Known]) -> Iterator[str]:
@@ -293,7 +243,7 @@ def _called(prefixes: list[Prefix], every: Destinations, known: Iterable[Known])
             continue
         note = ""
         if prefix[2] == BITS[prefix[0]]:
-            note = _some(names(place.node[0] for one in known for has in (one.owners, one.down)
+            note = words.some(names(place.node[0] for one in known for has in (one.owners, one.down)
                                for place in has.get(prefix[:2], ())))
         elif all(longer in here for longer in every.networks_in(prefix)):
             whole = prefix
@@ -305,8 +255,8 @@ def _called(prefixes: list[Prefix], every: Destinations, known: Iterable[Known])
 def _doubts(ends: list[Ending], missing: dict[str, str], title: str) -> None:
     if ends:
         print("\nNot followed, because it can't be told which device has the next hop")
-        print("\n".join(f"  {_told(end)}" for end in ends[:_SHOWN]))
-        if rest := ends[_SHOWN:]:
+        print("\n".join(f"  {words.told(end)}" for end in ends[:words.SHOWN]))
+        if rest := ends[words.SHOWN:]:
             print(f"  and {len(rest):,} more")
     if missing:
         print(f"\n{title}")

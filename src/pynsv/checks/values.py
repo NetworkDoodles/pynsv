@@ -15,30 +15,18 @@ A field that holds several values, such as a route's next hops:
 """
 from __future__ import annotations
 
-import difflib
 import ipaddress
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from .._words import either, suggest
 from ..collectors._util import any_interface, canonical_ip, dotted_area, normalize_mac
 from ..models import NextHop
 from ._yaml import Items, Keys, Mistake, Node, Text
 
 MAX_SHOWN = 160     # characters of one value in a message
-
-
-def suggest(word: str, known: Iterable[str]) -> str:
-    """'. Did you mean state?', if something is close to what was written."""
-    names = {name.casefold(): name for name in known}
-    close = difflib.get_close_matches(word.casefold(), names, 1)
-    return f". Did you mean {names[close[0]]}?" if close else ""
-
-
-def either(words: Iterable[Any], last: str = "or") -> str:
-    *most, end = map(str, words)
-    return f" {last} ".join(filter(None, (", ".join(most), end)))
 
 
 def is_nothing(value: Any) -> bool:
