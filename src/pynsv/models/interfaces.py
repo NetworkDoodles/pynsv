@@ -19,6 +19,7 @@ class Interface(Record):
     speed_mbps: int | None = None
     mac_address: str | None = None      # aa:bb:cc:dd:ee:ff
     ipv4: list[str] = []                # address/length, e.g. 10.0.0.1/24
+    ipv6: list[str] | None = None       # the same, link-local ones too. None: not read
     in_errors: ErrorCount = None
     out_errors: ErrorCount = None
 
@@ -26,5 +27,6 @@ class Interface(Record):
 class Interfaces(FeatureModel):
     feature: ClassVar[str] = "interfaces"
     rising: ClassVar[frozenset[str]] = frozenset({"in_errors", "out_errors"})
+    later: ClassVar[frozenset[str]] = frozenset({"ipv6"})
 
     interfaces: dict[str, Interface] = {}     # keyed by interface name

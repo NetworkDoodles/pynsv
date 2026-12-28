@@ -22,7 +22,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from ..collectors._util import _ABBREVIATIONS, canonical_ip, dotted_area, normalize_mac
+from ..collectors._util import any_interface, canonical_ip, dotted_area, normalize_mac
 from ..models import NextHop
 from ._yaml import Items, Keys, Mistake, Node, Text
 
@@ -97,24 +97,10 @@ def _yes_no(text: str) -> bool:
     return word in ("true", "yes", "on")
 
 
-# Every platform's names together, in lower case. A short name is the start of only one.
-_FULL = {full.lower() for names in _ABBREVIATIONS.values() for full in names.values()}
-
-
 def _interface(text: str) -> str:
     if text[:1].isdigit() or "::" in text:      # an address with a slip in it, most likely
         raise ValueError
-    return _port(text)
-
-
-def _port(text: str) -> str:
-    """Gi1/0/1, gig1/0/1 and GigabitEthernet1/0/1 are one interface."""
-    text = text.strip().lower()
-    found = re.match(r"([a-z-]+)(\d.*)", text)
-    if not found:
-        return text
-    full = [name for name in _FULL if name.startswith(found[1])]
-    return (full[0] if len(full) == 1 else found[1]) + found[2]
+    return any_interface(text)
 
 
 def _address(text: str) -> str:
@@ -165,8 +151,9 @@ NUMBER = Kind("a number", _number)
 AS_NUMBER = Kind("an AS number", _as_number)
 YES_NO = Kind("true or false", _yes_no)
 TEXT = Kind("text", str, pattern=str)
-INTERFACE = Kind("a name such as Gi1/0/1", _interface, _port, pattern=_port)
-PORT = Kind("a port", _port, _port, pattern=_port)      # what a neighbour calls it: any text
+INTERFACE = Kind("a name such as Gi1/0/1", _interface, any_interface, pattern=any_interface)
+# What a neighbour calls a port of its own can be any text.
+PORT = Kind("a port", any_interface, any_interface, pattern=any_interface)
 ADDRESS = Kind("an address", _address, canonical_ip, pattern=_part_of_address)
 PREFIX = Kind("a prefix", _prefix, canonical_ip, pattern=_part_of_address)
 ON_INTERFACE = Kind("an address", _on_interface, pattern=_part_of_address)

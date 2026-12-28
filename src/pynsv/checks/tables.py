@@ -58,7 +58,8 @@ def listed(fields: tuple[tuple[str, Want], ...]) -> str:
 
 # The fields that hold more than their type says.
 _KINDS: dict[type[Record], dict[str, Kind]] = {
-    Interface: {"name": INTERFACE, "mac_address": MAC, "ipv4": ON_INTERFACE},
+    Interface: {"name": INTERFACE, "mac_address": MAC, "ipv4": ON_INTERFACE,
+                "ipv6": ON_INTERFACE},
     BgpNeighbor: {"address": ADDRESS, "remote_as": AS_NUMBER},
     OspfNeighbor: {"neighbor_id": ADDRESS, "address": ADDRESS, "interface": INTERFACE,
                    "area": AREA},

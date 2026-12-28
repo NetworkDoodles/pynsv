@@ -161,6 +161,25 @@ def test_only_bgp_treats_its_down_states_as_one():
     assert all(not model.alike for name, model in MODELS.items() if name != "bgp")
 
 
+def test_a_field_that_was_not_read_in_one_of_the_two_is_not_a_change():
+    """IOS-XE doesn't give the IPv6 addresses of an interface, and neither did pynsv 0.4."""
+    def port(**fields):
+        return _one_neighbour("interfaces", "interfaces", oper_up=True, **fields)
+
+    one, other = port(ipv6=["2001:db8::1/64"]), port(ipv6=[])
+    for unread in (port(), port(ipv6=None)):
+        for was, now in ((unread, one), (one, unread), (other, unread), (unread, unread)):
+            left_out: dict[str, set[str]] = {}
+            assert diff(was, now, include_volatile=True) == []
+            assert diff(was, now, left_out=left_out) == []
+            assert left_out == {}
+    assert [(c.path[-1], c.before, c.after) for c in diff(one, other)] == [
+        ("ipv6", ["2001:db8::1/64"], [])]
+    # That is only so for a field that says so. None is a value for any other.
+    assert [(c.path[-1], c.before, c.after) for c in diff(
+        port(description=None), port(description="to r2"))] == [("description", None, "to r2")]
+
+
 def test_a_snapshot_records_the_version_of_each_model_it_holds(example, example_testbed):
     snapshot = _learn(example, example_testbed, "before", features=["bgp", "lldp"])
     assert snapshot.models == {"bgp": MODELS["bgp"].schema_version,

@@ -35,6 +35,10 @@ class FeatureModel(Record):
     moves between them with nothing changing: a BGP session that is down goes from
     idle to active and back. A diff lists a move between them only when asked for
     the volatile fields.
+
+    ``later`` names fields that not every platform gives, or that came after the
+    model's version did. None there means that nobody looked, so a diff compares such
+    a field only where both snapshots have it.
     """
 
     feature: ClassVar[str]
@@ -42,3 +46,4 @@ class FeatureModel(Record):
     volatile: ClassVar[frozenset[str]] = frozenset()
     rising: ClassVar[frozenset[str]] = frozenset()
     alike: ClassVar[dict[str, frozenset[str]]] = {}
+    later: ClassVar[frozenset[str]] = frozenset()

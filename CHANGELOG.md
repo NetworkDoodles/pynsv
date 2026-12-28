@@ -17,6 +17,13 @@ What changed in each release.
 - **`--known-hosts FILE`** keeps the devices' SSH keys in a file next to the testbed.
   `pynsv learn` collects them there. `pynsv check` and `pytest` then log in only to
   a device whose key is in the file, whatever the testbed says.
+- **Paths, from a snapshot.** `pynsv trace` shows every way a packet can take from a
+  device to an address, and where each one ends. `pynsv paths` lists what goes round in a
+  loop or gets lost. With two snapshots it lists what a change did to every path, also from
+  devices whose own state didn't change. It needs no server and sends nothing.
+  [Paths](https://pynsv.readthedocs.io/en/latest/paths/) has examples.
+- **IPv6 addresses of an interface**, as `ipv6` in the `interfaces` model, on EOS and
+  Junos. The model is still at version 1, so a baseline from an older release compares.
 - **Firewall rules, from a saved config.** `pynsv flow` says whether an ASA or FTD
   lets a connection through, and which rule decides. `pynsv rules` lists the rules that
   can never match. With two configs it lists what the change lets through or blocks.

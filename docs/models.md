@@ -20,6 +20,7 @@ Keyed by interface name, as the platform writes it in its config.
 | `speed_mbps` | Operating speed. `None` on virtual interfaces and unresolved auto-speed |
 | `mac_address` | `aa:bb:cc:dd:ee:ff` |
 | `ipv4` | `address/length`, primary first |
+| `ipv6` | `address/length`, with the link-local address. `None` where pyNSV doesn't read it, on IOS-XE and NX-OS. From 0.5.0 |
 | `in_errors`, `out_errors` | Error counters. `None` when the device gives none, or a number too high to be a count (2^53 or more). A diff always lists one that went up, marked `^`. One that stayed or fell is left out unless asked for |
 
 Junos units (`ge-0/0/0.0`) are interfaces in their own right, because addresses
@@ -154,3 +155,6 @@ leaf1  bgp: the bgp model was version 1 before and is version 2 after: take a ne
 
 Take a new baseline with the version you are running and compare against that.
 `bgp`, `ospf` and `ospfv3` are at version 2; the other models are at version 1.
+
+A new field on its own doesn't raise the number. `ipv6` in `interfaces` came with 0.5.0, and
+a diff with an older snapshot leaves it out.

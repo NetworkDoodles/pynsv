@@ -216,6 +216,33 @@ So does a GitHub Action:
 [docs/ci.md](https://pynsv.readthedocs.io/en/latest/ci/) says what to get ready
 first, and has a job for Jenkins.
 
+## Paths
+
+From 0.5.0, pyNSV follows packets through a snapshot, by the routing table each device
+had. `pynsv paths` lists what loops or gets lost, and with two snapshots what a change
+did to every path. `pynsv trace` shows all the ways from one device to one address:
+
+```bash
+cd examples/paths
+pynsv paths before.json after.json
+pynsv trace after.json leaf1 10.0.20.5
+```
+
+```
+10.0.20.5 from leaf1 goes round in a loop on some of its ways
+
+  leaf1   0.0.0.0/0 bgp           to spine1 (10.0.254.4 on Ethernet49)
+                                  to spine2 (10.0.254.8 on Ethernet50)
+  spine1  10.0.20.0/24 bgp        to leaf2 (10.0.254.7 on Ethernet3)
+  spine2  0.0.0.0/0 static        to edge1 (10.0.254.2 on Ethernet1)
+  leaf2   10.0.20.0/24 connected  directly connected on Vlan20
+  edge1   10.0.0.0/16 static      to spine1 (10.0.254.1 on GigabitEthernet0/0/1)
+                                  to spine2 (10.0.254.3 on GigabitEthernet0/0/2)
+```
+
+It needs no server and sends nothing. See
+[docs/paths.md](https://pynsv.readthedocs.io/en/latest/paths/).
+
 ## Firewall rules
 
 From 0.5.0, pyNSV also reads the saved config of a Cisco ASA or FTD. It says what the

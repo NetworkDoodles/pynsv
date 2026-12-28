@@ -11,6 +11,7 @@
       "ipv4": [
         "10.0.12.1/30"
       ],
+      "ipv6": null,
       "in_errors": 2,
       "out_errors": 0
     }

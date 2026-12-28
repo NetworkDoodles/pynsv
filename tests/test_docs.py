@@ -10,10 +10,13 @@ from pynsv.cli import _parser, main
 
 ROOT = Path(__file__).parent.parent
 PAGES = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
-COMMAND = re.compile(r"\bpynsv ((?:check|diff|learn|parse|genie|collectors|flow|rules)\b.*)")
+COMMAND = re.compile(
+    r"\bpynsv ((?:check|diff|learn|parse|genie|collectors|flow|rules|trace|paths)\b.*)")
 FIREWALLS = (ROOT / "docs" / "firewalls.md").read_text(encoding="utf-8")
-SHOWN = re.findall(r"pynsv ((?:flow|rules) [^\n]+)\n```\n\n```(?:text)?\n(.+?)```",
-                   FIREWALLS + (ROOT / "README.md").read_text(encoding="utf-8"), re.S)
+# A command on the examples in a folder, and what the page says it prints.
+SHOWN = [(folder, *found) for folder in ("firewall", "paths") for found in re.findall(
+    rf"pynsv ((?:{'flow|rules' if folder == 'firewall' else 'trace|paths'}) [^\n]+)\n```\n\n"
+    r"```(?:text)?\n(.+?)```", "".join(page.read_text(encoding="utf-8") for page in PAGES), re.S)]
 
 
 CHECKS = (ROOT / "docs" / "checks.md").read_text(encoding="utf-8")
@@ -42,9 +45,9 @@ def test_a_command_in_the_docs_is_one_that_exists(words):
     assert _parser().parse_args(words).command == words[0]
 
 
-@pytest.mark.parametrize("words, shown", SHOWN, ids=[words for words, _ in SHOWN])
-def test_the_firewall_examples_say_what_the_docs_show(words, shown, monkeypatch, capsys):
-    monkeypatch.chdir(ROOT / "examples" / "firewall")
+@pytest.mark.parametrize("folder, words, shown", SHOWN, ids=[words for _, words, _ in SHOWN])
+def test_the_examples_say_what_the_docs_show(folder, words, shown, monkeypatch, capsys):
+    monkeypatch.chdir(ROOT / "examples" / folder)
     main(shlex.split(words))
     assert capsys.readouterr().out == shown
 

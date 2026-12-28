@@ -134,6 +134,27 @@ def _parser() -> argparse.ArgumentParser:
                     "Exit 0: nothing to report. 1: something. 2: not everything could be read.")
     p.add_argument("config", help=config)
     p.add_argument("new", nargs="?", help="the config to compare it with")
+
+    p = sub.add_parser(
+        "trace", help="the way from a device to an address, from the tables in a snapshot",
+        description="Follow an address from device to device, over every equal-cost way. "
+                    "Exit 0: it arrives, or leaves the snapshot. 1: it doesn't, or not on every "
+                    "way. 2: the snapshot can't tell.")
+    p.add_argument("snapshot")
+    p.add_argument("device", help="where to start")
+    p.add_argument("destination", metavar="address")
+    p.add_argument("--vrf", default="default", metavar="NAME", help="the VRF to start in")
+    p.add_argument("--json", action="store_true", help="print it as JSON")
+
+    p = sub.add_parser(
+        "paths", help="paths that are broken in a snapshot, or that changed between two",
+        description="With one snapshot, list the packets that go round in a loop or that a device "
+                    "sends where nobody can take them on. With two, list every destination whose "
+                    "path changed, and from which devices. Exit 0: nothing to report. "
+                    "1: something. 2: nothing in what there is, but something is missing.")
+    p.add_argument("snapshot")
+    p.add_argument("new", nargs="?", help="the snapshot to compare it with")
+    p.add_argument("--json", action="store_true", help="print everything, as JSON")
     return parser
 
 
@@ -172,6 +193,8 @@ def main(argv: list[str] | None = None) -> int:
             return _genie(args)
         if args.command in ("flow", "rules"):
             return _firewall(args)
+        if args.command in ("trace", "paths"):
+            return _paths(args)
         for found in collectors.available():
             print(f"{found.platform:<6} {found.feature:<11} {found.command}")
             for fallback in found.fallback:
@@ -247,6 +270,15 @@ def _firewall(args: argparse.Namespace) -> int:
         return commands.flow(args.config, Flow(args.source, args.destination, args.service,
                                                args.source_port, args.interface), args.expect)
     return commands.compare(args.config, args.new) if args.new else commands.rules(args.config)
+
+
+def _paths(args: argparse.Namespace) -> int:
+    from .paths import commands
+    if args.command == "trace":
+        return commands.follow(args.snapshot, args.device, args.destination, args.vrf, args.json)
+    if args.new:
+        return commands.list_changes(args.snapshot, args.new, args.json)
+    return commands.list_faults(args.snapshot, args.json)
 
 
 def _genie(args: argparse.Namespace) -> int:

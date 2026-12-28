@@ -11,6 +11,7 @@
       "ipv4": [
         "10.1.0.1/24"
       ],
+      "ipv6": [],
       "in_errors": 0,
       "out_errors": 0
     },
@@ -24,6 +25,10 @@
       "mac_address": "00:1c:73:83:b4:09",
       "ipv4": [
         "172.20.20.2/24"
+      ],
+      "ipv6": [
+        "3fff:172:20:20::2/64",
+        "fe80::21c:73ff:fe83:b409/64"
       ],
       "in_errors": 0,
       "out_errors": 0
@@ -39,6 +44,7 @@
       "ipv4": [
         "10.255.0.1/32"
       ],
+      "ipv6": [],
       "in_errors": null,
       "out_errors": null
     }

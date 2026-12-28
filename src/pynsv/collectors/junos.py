@@ -70,16 +70,16 @@ def _speed_mbps(text: str | None) -> int | None:
     return int(m.group(1)) * (1000 if m.group(2) == "g" else 1)
 
 
-def _addresses(logical: dict[str, Any]) -> list[str]:
+def _addresses(logical: dict[str, Any], name: str, longest: int) -> list[str]:
     out: list[str] = []
     for family in children(logical, "address-family"):
-        if val(family, "address-family-name") != "inet":
+        if val(family, "address-family-name") != name:
             continue
         for address in children(family, "interface-address"):
             local = val(address, "ifa-local")
             dest = val(address, "ifa-destination") or ""
             if local:
-                out.append(f"{local}/{dest.rsplit('/', 1)[1] if '/' in dest else '32'}")
+                out.append(f"{local}/{dest.rsplit('/', 1)[1] if '/' in dest else longest}")
     return out
 
 
@@ -105,6 +105,7 @@ def interfaces(output: str) -> Interfaces:
                 mtu=to_int(val(phys, "mtu")),
                 speed_mbps=_speed_mbps(val(phys, "speed")),
                 mac_address=normalize_mac(val(phys, "current-physical-address")),
+                ipv6=[],
                 in_errors=to_int(val(errors_in, "input-errors")),
                 out_errors=to_int(val(errors_out, "output-errors")),
             )
@@ -118,7 +119,8 @@ def interfaces(output: str) -> Interfaces:
                     admin_up=admin_up,
                     oper_up=oper_up,
                     description=val(logical, "description"),
-                    ipv4=_addresses(logical),
+                    ipv4=_addresses(logical, "inet", 32),
+                    ipv6=_addresses(logical, "inet6", 128),
                 )
     return Interfaces(interfaces=out)
 

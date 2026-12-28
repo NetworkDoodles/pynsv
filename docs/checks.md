@@ -141,8 +141,8 @@ checks:
 | `{not: idle}` | Anything else. `{not: [idle, active]}` rules out both. |
 | `{at_least: 2}`, `{at_most: 4}` | A number in that range. They can go together. |
 
-A route has several `next_hops`, an interface can have several addresses in `ipv4`,
-and a BGP session has its `address_families`. For those:
+A route has several `next_hops`, an interface can have several addresses in `ipv4`
+and `ipv6`, and a BGP session has its `address_families`. For those:
 
 | You write | It means |
 |---|---|
@@ -153,7 +153,7 @@ and a BGP session has its `address_families`. For those:
 
 - A next hop is an address, an interface, or both:
   `{address: 10.0.0.1, interface: Et1}`.
-- An address in `ipv4` can leave out its length.
+- An address in `ipv4` or `ipv6` can leave out its length.
 - An address family has a field of its own:
   `address_families: {ipv4: {prefixes_received: {at_least: 10}}, ipv6: absent}`.
 - MAC addresses can be written in any of the usual ways, and an OSPF area as `0` or

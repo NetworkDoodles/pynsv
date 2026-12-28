@@ -9,6 +9,7 @@
       "speed_mbps": 1000,
       "mac_address": "70:db:98:12:34:02",
       "ipv4": [],
+      "ipv6": null,
       "in_errors": 0,
       "out_errors": 0
     }

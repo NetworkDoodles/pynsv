@@ -208,6 +208,7 @@ class _Rules:
     volatile: frozenset[str] = frozenset()
     rising: frozenset[str] = frozenset()
     alike: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    later: frozenset[str] = frozenset()
     everything: bool = False                            # asked for the volatile fields too
     left_out: set[str] = field(default_factory=set)     # fields that differed and were left out
 
@@ -223,6 +224,8 @@ def _walk(before: Any, after: Any, path: tuple[str, ...], rules: _Rules,
             elif not rules.everything and (key in rules.rising or _skipped(key, rules.volatile)):
                 if old != new:
                     rules.left_out.add(key)
+            elif key in rules.later and (old is None or new is None):
+                continue        # not read on one side
             elif key not in before:
                 found.append((here, "added", None, new))
             elif key not in after:
@@ -260,7 +263,8 @@ def diff(before: Snapshot, after: Snapshot, include_volatile: bool = False,
             model = MODELS.get(feature)
             rules = _Rules(everything=include_volatile)
             if model is not None:
-                rules = _Rules(model.volatile, model.rising, model.alike, include_volatile)
+                rules = _Rules(model.volatile, model.rising, model.alike, model.later,
+                               include_volatile)
             found: list[tuple[tuple[str, ...], str, Any, Any]] = []
             _walk(old.features[feature], new.features[feature], (), rules, found)
             versions = (before.models.get(feature, 1), after.models.get(feature, 1))

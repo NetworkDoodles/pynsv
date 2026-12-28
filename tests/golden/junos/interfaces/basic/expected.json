@@ -9,6 +9,7 @@
       "speed_mbps": 1000,
       "mac_address": "2c:6b:f5:00:10:00",
       "ipv4": [],
+      "ipv6": [],
       "in_errors": null,
       "out_errors": null
     },
@@ -23,6 +24,9 @@
       "ipv4": [
         "10.0.12.1/30"
       ],
+      "ipv6": [
+        "fe80::2e6b:f5ff:fe00:1000/64"
+      ],
       "in_errors": null,
       "out_errors": null
     },
@@ -35,6 +39,7 @@
       "speed_mbps": 1000,
       "mac_address": "2c:6b:f5:00:10:01",
       "ipv4": [],
+      "ipv6": [],
       "in_errors": null,
       "out_errors": null
     },
@@ -47,6 +52,7 @@
       "speed_mbps": null,
       "mac_address": null,
       "ipv4": [],
+      "ipv6": [],
       "in_errors": null,
       "out_errors": null
     },
@@ -60,6 +66,9 @@
       "mac_address": null,
       "ipv4": [
         "10.255.0.1/32"
+      ],
+      "ipv6": [
+        "fe80::2e6b:f5ff:fe00:1000/64"
       ],
       "in_errors": null,
       "out_errors": null

@@ -1,0 +1,1026 @@
+{
+  "pynsv_version": "0.5.0",
+  "created": "2026-12-28T09:20:00+00:00",
+  "models": {
+    "interfaces": 1,
+    "routes": 1,
+    "lldp": 1
+  },
+  "devices": {
+    "edge1": {
+      "platform": "iosxe",
+      "features": {
+        "interfaces": {
+          "interfaces": {
+            "Loopback0": {
+              "name": "Loopback0",
+              "admin_up": true,
+              "oper_up": true,
+              "description": null,
+              "mtu": 1514,
+              "speed_mbps": null,
+              "mac_address": null,
+              "ipv4": [
+                "10.0.255.1/32"
+              ],
+              "ipv6": null,
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "GigabitEthernet0/0/1": {
+              "name": "GigabitEthernet0/0/1",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "to spine1 Ethernet1",
+              "mtu": 1500,
+              "speed_mbps": 1000,
+              "mac_address": "00:00:5e:00:53:09",
+              "ipv4": [
+                "10.0.254.0/31"
+              ],
+              "ipv6": null,
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "GigabitEthernet0/0/2": {
+              "name": "GigabitEthernet0/0/2",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "to spine2 Ethernet1",
+              "mtu": 1500,
+              "speed_mbps": 1000,
+              "mac_address": "00:00:5e:00:53:0a",
+              "ipv4": [
+                "10.0.254.2/31"
+              ],
+              "ipv6": null,
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "GigabitEthernet0/0/0": {
+              "name": "GigabitEthernet0/0/0",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "internet",
+              "mtu": 1500,
+              "speed_mbps": 1000,
+              "mac_address": "00:00:5e:00:53:08",
+              "ipv4": [
+                "203.0.113.2/30"
+              ],
+              "ipv6": null,
+              "in_errors": 0,
+              "out_errors": 0
+            }
+          }
+        },
+        "routes": {
+          "routes": {
+            "default|10.0.255.1/32": {
+              "vrf": "default",
+              "prefix": "10.0.255.1/32",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Loopback0"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.254.0/31": {
+              "vrf": "default",
+              "prefix": "10.0.254.0/31",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "GigabitEthernet0/0/1"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.254.0/32": {
+              "vrf": "default",
+              "prefix": "10.0.254.0/32",
+              "protocol": "local",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "GigabitEthernet0/0/1"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.254.2/31": {
+              "vrf": "default",
+              "prefix": "10.0.254.2/31",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "GigabitEthernet0/0/2"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.254.2/32": {
+              "vrf": "default",
+              "prefix": "10.0.254.2/32",
+              "protocol": "local",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "GigabitEthernet0/0/2"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|203.0.113.0/30": {
+              "vrf": "default",
+              "prefix": "203.0.113.0/30",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "GigabitEthernet0/0/0"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|203.0.113.2/32": {
+              "vrf": "default",
+              "prefix": "203.0.113.2/32",
+              "protocol": "local",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "GigabitEthernet0/0/0"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|0.0.0.0/0": {
+              "vrf": "default",
+              "prefix": "0.0.0.0/0",
+              "protocol": "static",
+              "next_hops": [
+                {
+                  "address": "203.0.113.1",
+                  "interface": null
+                }
+              ],
+              "preference": 1,
+              "metric": 0
+            },
+            "default|10.0.0.0/16": {
+              "vrf": "default",
+              "prefix": "10.0.0.0/16",
+              "protocol": "static",
+              "next_hops": [
+                {
+                  "address": "10.0.254.1",
+                  "interface": null
+                },
+                {
+                  "address": "10.0.254.3",
+                  "interface": null
+                }
+              ],
+              "preference": 1,
+              "metric": 0
+            },
+            "default|10.0.255.11/32": {
+              "vrf": "default",
+              "prefix": "10.0.255.11/32",
+              "protocol": "static",
+              "next_hops": [
+                {
+                  "address": "10.0.254.1",
+                  "interface": null
+                }
+              ],
+              "preference": 1,
+              "metric": 0
+            },
+            "default|10.0.255.12/32": {
+              "vrf": "default",
+              "prefix": "10.0.255.12/32",
+              "protocol": "static",
+              "next_hops": [
+                {
+                  "address": "10.0.254.3",
+                  "interface": null
+                }
+              ],
+              "preference": 1,
+              "metric": 0
+            }
+          }
+        },
+        "lldp": {
+          "neighbors": {
+            "GigabitEthernet0/0/1|00:00:5e:00:53:58": {
+              "local_interface": "GigabitEthernet0/0/1",
+              "remote_system_name": "spine1.lab.example",
+              "remote_port_id": "Ethernet1",
+              "remote_port_description": "to edge1 GigabitEthernet0/0/1",
+              "remote_chassis_id": "00:00:5e:00:53:58",
+              "management_address": "192.0.2.11"
+            },
+            "GigabitEthernet0/0/2|00:00:5e:00:53:60": {
+              "local_interface": "GigabitEthernet0/0/2",
+              "remote_system_name": "spine2.lab.example",
+              "remote_port_id": "Ethernet1",
+              "remote_port_description": "to edge1 GigabitEthernet0/0/2",
+              "remote_chassis_id": "00:00:5e:00:53:60",
+              "management_address": "192.0.2.12"
+            }
+          }
+        }
+      },
+      "errors": {},
+      "unsupported": {},
+      "commands": {},
+      "volatile": {}
+    },
+    "spine1": {
+      "platform": "eos",
+      "features": {
+        "interfaces": {
+          "interfaces": {
+            "Loopback0": {
+              "name": "Loopback0",
+              "admin_up": true,
+              "oper_up": true,
+              "description": null,
+              "mtu": 65535,
+              "speed_mbps": null,
+              "mac_address": null,
+              "ipv4": [
+                "10.0.255.11/32"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "Ethernet1": {
+              "name": "Ethernet1",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "to edge1 GigabitEthernet0/0/1",
+              "mtu": 9214,
+              "speed_mbps": 100000,
+              "mac_address": "00:00:5e:00:53:59",
+              "ipv4": [
+                "10.0.254.1/31"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "Ethernet2": {
+              "name": "Ethernet2",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "to leaf1 Ethernet49",
+              "mtu": 9214,
+              "speed_mbps": 100000,
+              "mac_address": "00:00:5e:00:53:5a",
+              "ipv4": [
+                "10.0.254.4/31"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "Ethernet3": {
+              "name": "Ethernet3",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "to leaf2 Ethernet49",
+              "mtu": 9214,
+              "speed_mbps": 100000,
+              "mac_address": "00:00:5e:00:53:5b",
+              "ipv4": [
+                "10.0.254.6/31"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            }
+          }
+        },
+        "routes": {
+          "routes": {
+            "default|10.0.255.11/32": {
+              "vrf": "default",
+              "prefix": "10.0.255.11/32",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Loopback0"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.254.0/31": {
+              "vrf": "default",
+              "prefix": "10.0.254.0/31",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Ethernet1"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.254.4/31": {
+              "vrf": "default",
+              "prefix": "10.0.254.4/31",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Ethernet2"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.254.6/31": {
+              "vrf": "default",
+              "prefix": "10.0.254.6/31",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Ethernet3"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|0.0.0.0/0": {
+              "vrf": "default",
+              "prefix": "0.0.0.0/0",
+              "protocol": "static",
+              "next_hops": [
+                {
+                  "address": "10.0.254.0",
+                  "interface": "Ethernet1"
+                }
+              ],
+              "preference": 1,
+              "metric": 0
+            },
+            "default|10.0.255.21/32": {
+              "vrf": "default",
+              "prefix": "10.0.255.21/32",
+              "protocol": "bgp",
+              "next_hops": [
+                {
+                  "address": "10.0.254.5",
+                  "interface": "Ethernet2"
+                }
+              ],
+              "preference": 200,
+              "metric": 0
+            },
+            "default|10.0.10.0/24": {
+              "vrf": "default",
+              "prefix": "10.0.10.0/24",
+              "protocol": "bgp",
+              "next_hops": [
+                {
+                  "address": "10.0.254.5",
+                  "interface": "Ethernet2"
+                }
+              ],
+              "preference": 200,
+              "metric": 0
+            },
+            "default|10.0.254.8/31": {
+              "vrf": "default",
+              "prefix": "10.0.254.8/31",
+              "protocol": "bgp",
+              "next_hops": [
+                {
+                  "address": "10.0.254.5",
+                  "interface": "Ethernet2"
+                }
+              ],
+              "preference": 200,
+              "metric": 0
+            },
+            "default|10.0.255.22/32": {
+              "vrf": "default",
+              "prefix": "10.0.255.22/32",
+              "protocol": "bgp",
+              "next_hops": [
+                {
+                  "address": "10.0.254.7",
+                  "interface": "Ethernet3"
+                }
+              ],
+              "preference": 200,
+              "metric": 0
+            },
+            "default|10.0.20.0/24": {
+              "vrf": "default",
+              "prefix": "10.0.20.0/24",
+              "protocol": "bgp",
+              "next_hops": [
+                {
+                  "address": "10.0.254.7",
+                  "interface": "Ethernet3"
+                }
+              ],
+              "preference": 200,
+              "metric": 0
+            },
+            "default|10.0.21.0/24": {
+              "vrf": "default",
+              "prefix": "10.0.21.0/24",
+              "protocol": "bgp",
+              "next_hops": [
+                {
+                  "address": "10.0.254.7",
+                  "interface": "Ethernet3"
+                }
+              ],
+              "preference": 200,
+              "metric": 0
+            }
+          }
+        },
+        "lldp": {
+          "neighbors": {
+            "Ethernet1|00:00:5e:00:53:08": {
+              "local_interface": "Ethernet1",
+              "remote_system_name": "edge1.lab.example",
+              "remote_port_id": "GigabitEthernet0/0/1",
+              "remote_port_description": "to spine1 Ethernet1",
+              "remote_chassis_id": "00:00:5e:00:53:08",
+              "management_address": "192.0.2.1"
+            },
+            "Ethernet2|00:00:5e:00:53:a8": {
+              "local_interface": "Ethernet2",
+              "remote_system_name": "leaf1.lab.example",
+              "remote_port_id": "Ethernet49",
+              "remote_port_description": "to spine1 Ethernet2",
+              "remote_chassis_id": "00:00:5e:00:53:a8",
+              "management_address": "192.0.2.21"
+            },
+            "Ethernet3|00:00:5e:00:53:b0": {
+              "local_interface": "Ethernet3",
+              "remote_system_name": "leaf2.lab.example",
+              "remote_port_id": "Ethernet49",
+              "remote_port_description": "to spine1 Ethernet3",
+              "remote_chassis_id": "00:00:5e:00:53:b0",
+              "management_address": "192.0.2.22"
+            }
+          }
+        }
+      },
+      "errors": {},
+      "unsupported": {},
+      "commands": {},
+      "volatile": {}
+    },
+    "spine2": {
+      "platform": "eos",
+      "features": {
+        "interfaces": {
+          "interfaces": {
+            "Loopback0": {
+              "name": "Loopback0",
+              "admin_up": true,
+              "oper_up": true,
+              "description": null,
+              "mtu": 65535,
+              "speed_mbps": null,
+              "mac_address": null,
+              "ipv4": [
+                "10.0.255.12/32"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "Ethernet1": {
+              "name": "Ethernet1",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "to edge1 GigabitEthernet0/0/2",
+              "mtu": 9214,
+              "speed_mbps": 100000,
+              "mac_address": "00:00:5e:00:53:61",
+              "ipv4": [
+                "10.0.254.3/31"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "Ethernet2": {
+              "name": "Ethernet2",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "to leaf1 Ethernet50",
+              "mtu": 9214,
+              "speed_mbps": 100000,
+              "mac_address": "00:00:5e:00:53:62",
+              "ipv4": [
+                "10.0.254.8/31"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "Ethernet3": {
+              "name": "Ethernet3",
+              "admin_up": false,
+              "oper_up": false,
+              "description": "to leaf2 Ethernet50",
+              "mtu": 9214,
+              "speed_mbps": 100000,
+              "mac_address": "00:00:5e:00:53:63",
+              "ipv4": [
+                "10.0.254.10/31"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            }
+          }
+        },
+        "routes": {
+          "routes": {
+            "default|10.0.255.12/32": {
+              "vrf": "default",
+              "prefix": "10.0.255.12/32",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Loopback0"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.254.2/31": {
+              "vrf": "default",
+              "prefix": "10.0.254.2/31",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Ethernet1"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.254.8/31": {
+              "vrf": "default",
+              "prefix": "10.0.254.8/31",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Ethernet2"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|0.0.0.0/0": {
+              "vrf": "default",
+              "prefix": "0.0.0.0/0",
+              "protocol": "static",
+              "next_hops": [
+                {
+                  "address": "10.0.254.2",
+                  "interface": "Ethernet1"
+                }
+              ],
+              "preference": 1,
+              "metric": 0
+            },
+            "default|10.0.255.21/32": {
+              "vrf": "default",
+              "prefix": "10.0.255.21/32",
+              "protocol": "bgp",
+              "next_hops": [
+                {
+                  "address": "10.0.254.9",
+                  "interface": "Ethernet2"
+                }
+              ],
+              "preference": 200,
+              "metric": 0
+            },
+            "default|10.0.10.0/24": {
+              "vrf": "default",
+              "prefix": "10.0.10.0/24",
+              "protocol": "bgp",
+              "next_hops": [
+                {
+                  "address": "10.0.254.9",
+                  "interface": "Ethernet2"
+                }
+              ],
+              "preference": 200,
+              "metric": 0
+            },
+            "default|10.0.254.4/31": {
+              "vrf": "default",
+              "prefix": "10.0.254.4/31",
+              "protocol": "bgp",
+              "next_hops": [
+                {
+                  "address": "10.0.254.9",
+                  "interface": "Ethernet2"
+                }
+              ],
+              "preference": 200,
+              "metric": 0
+            }
+          }
+        },
+        "lldp": {
+          "neighbors": {
+            "Ethernet1|00:00:5e:00:53:08": {
+              "local_interface": "Ethernet1",
+              "remote_system_name": "edge1.lab.example",
+              "remote_port_id": "GigabitEthernet0/0/2",
+              "remote_port_description": "to spine2 Ethernet1",
+              "remote_chassis_id": "00:00:5e:00:53:08",
+              "management_address": "192.0.2.1"
+            },
+            "Ethernet2|00:00:5e:00:53:a8": {
+              "local_interface": "Ethernet2",
+              "remote_system_name": "leaf1.lab.example",
+              "remote_port_id": "Ethernet50",
+              "remote_port_description": "to spine2 Ethernet2",
+              "remote_chassis_id": "00:00:5e:00:53:a8",
+              "management_address": "192.0.2.21"
+            }
+          }
+        }
+      },
+      "errors": {},
+      "unsupported": {},
+      "commands": {},
+      "volatile": {}
+    },
+    "leaf1": {
+      "platform": "eos",
+      "features": {
+        "interfaces": {
+          "interfaces": {
+            "Loopback0": {
+              "name": "Loopback0",
+              "admin_up": true,
+              "oper_up": true,
+              "description": null,
+              "mtu": 65535,
+              "speed_mbps": null,
+              "mac_address": null,
+              "ipv4": [
+                "10.0.255.21/32"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "Ethernet49": {
+              "name": "Ethernet49",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "to spine1 Ethernet2",
+              "mtu": 9214,
+              "speed_mbps": 100000,
+              "mac_address": "00:00:5e:00:53:d9",
+              "ipv4": [
+                "10.0.254.5/31"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "Ethernet50": {
+              "name": "Ethernet50",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "to spine2 Ethernet2",
+              "mtu": 9214,
+              "speed_mbps": 100000,
+              "mac_address": "00:00:5e:00:53:da",
+              "ipv4": [
+                "10.0.254.9/31"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "Vlan10": {
+              "name": "Vlan10",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "servers 10",
+              "mtu": 9214,
+              "speed_mbps": null,
+              "mac_address": "00:00:5e:00:53:b2",
+              "ipv4": [
+                "10.0.10.1/24"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            }
+          }
+        },
+        "routes": {
+          "routes": {
+            "default|10.0.255.21/32": {
+              "vrf": "default",
+              "prefix": "10.0.255.21/32",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Loopback0"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.254.4/31": {
+              "vrf": "default",
+              "prefix": "10.0.254.4/31",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Ethernet49"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.254.8/31": {
+              "vrf": "default",
+              "prefix": "10.0.254.8/31",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Ethernet50"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.10.0/24": {
+              "vrf": "default",
+              "prefix": "10.0.10.0/24",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Vlan10"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|0.0.0.0/0": {
+              "vrf": "default",
+              "prefix": "0.0.0.0/0",
+              "protocol": "bgp",
+              "next_hops": [
+                {
+                  "address": "10.0.254.4",
+                  "interface": "Ethernet49"
+                },
+                {
+                  "address": "10.0.254.8",
+                  "interface": "Ethernet50"
+                }
+              ],
+              "preference": 200,
+              "metric": 0
+            }
+          }
+        },
+        "lldp": {
+          "neighbors": {
+            "Ethernet49|00:00:5e:00:53:58": {
+              "local_interface": "Ethernet49",
+              "remote_system_name": "spine1.lab.example",
+              "remote_port_id": "Ethernet2",
+              "remote_port_description": "to leaf1 Ethernet49",
+              "remote_chassis_id": "00:00:5e:00:53:58",
+              "management_address": "192.0.2.11"
+            },
+            "Ethernet50|00:00:5e:00:53:60": {
+              "local_interface": "Ethernet50",
+              "remote_system_name": "spine2.lab.example",
+              "remote_port_id": "Ethernet2",
+              "remote_port_description": "to leaf1 Ethernet50",
+              "remote_chassis_id": "00:00:5e:00:53:60",
+              "management_address": "192.0.2.12"
+            }
+          }
+        }
+      },
+      "errors": {},
+      "unsupported": {},
+      "commands": {},
+      "volatile": {}
+    },
+    "leaf2": {
+      "platform": "eos",
+      "features": {
+        "interfaces": {
+          "interfaces": {
+            "Loopback0": {
+              "name": "Loopback0",
+              "admin_up": true,
+              "oper_up": true,
+              "description": null,
+              "mtu": 65535,
+              "speed_mbps": null,
+              "mac_address": null,
+              "ipv4": [
+                "10.0.255.22/32"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "Ethernet49": {
+              "name": "Ethernet49",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "to spine1 Ethernet3",
+              "mtu": 9214,
+              "speed_mbps": 100000,
+              "mac_address": "00:00:5e:00:53:e1",
+              "ipv4": [
+                "10.0.254.7/31"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "Ethernet50": {
+              "name": "Ethernet50",
+              "admin_up": true,
+              "oper_up": false,
+              "description": "to spine2 Ethernet3",
+              "mtu": 9214,
+              "speed_mbps": 100000,
+              "mac_address": "00:00:5e:00:53:e2",
+              "ipv4": [
+                "10.0.254.11/31"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "Vlan20": {
+              "name": "Vlan20",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "servers 20",
+              "mtu": 9214,
+              "speed_mbps": null,
+              "mac_address": "00:00:5e:00:53:c4",
+              "ipv4": [
+                "10.0.20.1/24"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            },
+            "Vlan21": {
+              "name": "Vlan21",
+              "admin_up": true,
+              "oper_up": true,
+              "description": "servers 21",
+              "mtu": 9214,
+              "speed_mbps": null,
+              "mac_address": "00:00:5e:00:53:c5",
+              "ipv4": [
+                "10.0.21.1/24"
+              ],
+              "ipv6": [],
+              "in_errors": 0,
+              "out_errors": 0
+            }
+          }
+        },
+        "routes": {
+          "routes": {
+            "default|10.0.255.22/32": {
+              "vrf": "default",
+              "prefix": "10.0.255.22/32",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Loopback0"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.254.6/31": {
+              "vrf": "default",
+              "prefix": "10.0.254.6/31",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Ethernet49"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.20.0/24": {
+              "vrf": "default",
+              "prefix": "10.0.20.0/24",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Vlan20"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|10.0.21.0/24": {
+              "vrf": "default",
+              "prefix": "10.0.21.0/24",
+              "protocol": "connected",
+              "next_hops": [
+                {
+                  "address": null,
+                  "interface": "Vlan21"
+                }
+              ],
+              "preference": 0,
+              "metric": 0
+            },
+            "default|0.0.0.0/0": {
+              "vrf": "default",
+              "prefix": "0.0.0.0/0",
+              "protocol": "bgp",
+              "next_hops": [
+                {
+                  "address": "10.0.254.6",
+                  "interface": "Ethernet49"
+                }
+              ],
+              "preference": 200,
+              "metric": 0
+            }
+          }
+        },
+        "lldp": {
+          "neighbors": {
+            "Ethernet49|00:00:5e:00:53:58": {
+              "local_interface": "Ethernet49",
+              "remote_system_name": "spine1.lab.example",
+              "remote_port_id": "Ethernet3",
+              "remote_port_description": "to leaf2 Ethernet49",
+              "remote_chassis_id": "00:00:5e:00:53:58",
+              "management_address": "192.0.2.11"
+            }
+          }
+        }
+      },
+      "errors": {},
+      "unsupported": {},
+      "commands": {},
+      "volatile": {}
+    }
+  }
+}

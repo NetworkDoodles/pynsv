@@ -188,7 +188,8 @@ def test_an_interface_by_any_of_its_names(judge, written):
 # What a field must be, for each kind of field
 
 PORT = port("Ethernet1", description="to spine1, port 3", mtu=9214, speed_mbps=100000,
-            mac_address="10:11:22:33:44:55", ipv4=["10.0.0.1/31", "10.9.0.1/24"], in_errors=4)
+            mac_address="10:11:22:33:44:55", ipv4=["10.0.0.1/31", "10.9.0.1/24"],
+            ipv6=["2001:db8::1/64", "fe80::1/64"], in_errors=4)
 NAKED = port("Loopback0")
 
 
@@ -211,6 +212,8 @@ NAKED = port("Loopback0")
      ["10.0.0.1/31", "[10.0.0.1, 10.9.0.1, 10.8.0.1]", "1", "{includes: 10.0.0.1/24}",
       "{not: 10.0.0.1}", "none"]),
     ("interfaces", NAKED, "ipv4", ["none", "0", "{not: 10.0.0.1}"], ["10.0.0.1", "{at_least: 1}"]),
+    ("interfaces", PORT, "ipv6", ["[2001:DB8:0::1/64, fe80::1]", "2", "{includes: 2001:db8::1}"],
+     ["2001:db8::1/64", "{includes: 2001:db8::1/48}", "none"]),
     ("interfaces", NAKED, "mtu", ["none", "[none, 1500]"],
      ["1500", "{at_least: 0}", "{at_most: 9000}", "{not: 1500}"]),
     ("bgp", peer("10.0.0.1", remote_as=65546), "remote_as", ["65546", "1.10", "{at_least: 1.0}",
@@ -372,6 +375,23 @@ def test_what_was_not_read_never_passes(tmp_path):
     held["features"]["bgp"]["neighbors"]["0"]["state"] = "asleep"
     outcome, (said,) = one(tmp_path, block, held)
     assert outcome == "not_checked" and said.startswith("the bgp in the snapshot can't be read")
+
+
+@pytest.mark.parametrize("block", [
+    "every: {ipv6: none}",
+    "every: {mtu: 1500, ipv6: {not: none}}",
+    "where: {ipv6: 2001:db8::1}\ncount: 0",
+    "Ethernet1: {ipv6: 2001:db8::1}",
+])
+def test_a_field_that_nobody_read_never_passes(judge, block):
+    """IOS-XE and NX-OS don't give the IPv6 addresses of an interface."""
+    read, unread = port("Ethernet1", mtu=1500, ipv6=[]), port("Ethernet2", mtu=1500)
+    assert judge("interfaces", block, read, unread) == (
+        "not_checked", ["ipv6 is not in the snapshot"])
+    assert judge("interfaces", block, read)[0] in ("passed", "failed")
+    # The rest of the table can still be checked, and so can one with no rows in it.
+    assert judge("interfaces", "every: {mtu: 1500}", read, unread)[0] == "passed"
+    assert judge("interfaces", "where: {ipv6: {not: none}}\ncount: 0")[0] == "passed"
 
 
 def test_a_device_without_the_feature(tmp_path):

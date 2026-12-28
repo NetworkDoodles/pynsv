@@ -138,7 +138,9 @@ def _check(check: Check, tables: _Tables) -> Result:
     why: list[str] = []
     for rows in check.tables:
         try:
-            outcome, said = judge(rows, tables[rows.feature])
+            table = tables[rows.feature]
+            _look(rows, table)
+            outcome, said = judge(rows, table)
         except _Unread as exc:
             # A device without the feature has none of it, which some checks are fine with.
             fine = exc.state == "not_supported" and judge(rows, [])[0] == "passed"
@@ -148,6 +150,15 @@ def _check(check: Check, tables: _Tables) -> Result:
     order: tuple[Outcome, ...] = ("failed", "not_checked", "passed", "skipped")
     return Result(check, tables.device, min(outcomes, key=order.index),
                   tuple(dict.fromkeys(why)))
+
+
+def _look(rows: Rows, table: list[Any]) -> None:
+    """Raise if a check goes by a field that nobody read."""
+    used = {name for name, _ in (*rows.where, *rows.every)}
+    used |= {name for named in rows.named for name, _ in named.expect or ()}
+    for name in sorted(used & MODELS[rows.feature].later):
+        if any(getattr(row, name) is None for row in table):
+            raise _Unread("not_collected", f"{name} is not in the snapshot")
 
 
 def judge(rows: Rows, table: list[Any]) -> tuple[Outcome, list[str]]:

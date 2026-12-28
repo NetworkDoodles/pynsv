@@ -34,6 +34,20 @@ def canonical_interface(name: str, platform: str) -> str:
     return f"{full}{m.group(2)}" if full else name
 
 
+# Every platform's names together, in lower case. A short name is the start of only one.
+_FULL = {full.lower() for names in _ABBREVIATIONS.values() for full in names.values()}
+
+
+def any_interface(name: str) -> str:
+    """One spelling for Gi1/0/1, gig1/0/1 and GigabitEthernet1/0/1, whatever the platform."""
+    name = name.strip().lower()
+    m = re.match(r"([a-z-]+)(\d.*)", name)
+    if not m:
+        return name
+    full = [known for known in _FULL if known.startswith(m[1])]
+    return (full[0] if len(full) == 1 else m[1]) + m[2]
+
+
 def normalize_mac(value: str | None) -> str | None:
     """Any common MAC format -> aa:bb:cc:dd:ee:ff. None if it isn't a MAC."""
     digits = re.sub(r"[^0-9a-fA-F]", "", value or "").lower()

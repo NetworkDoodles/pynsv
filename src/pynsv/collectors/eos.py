@@ -39,6 +39,12 @@ from ._util import (
 P = "eos"
 
 
+def _ipv6_addresses(found: dict[str, Any]) -> list[str]:
+    listed = [*found.get("globalUnicastIp6s", []), found.get("linkLocalIp6") or {}]
+    return [cidr(ip["address"], ip["subnet"].partition("/")[2]) for ip in listed
+            if ip.get("address")]
+
+
 @collector(P, "interfaces", "show interfaces | json")
 def interfaces(output: str) -> Interfaces:
     data = load_json(output, "show interfaces")
@@ -60,6 +66,7 @@ def interfaces(output: str) -> Interfaces:
             speed_mbps=bandwidth // 1_000_000 if bandwidth else None,
             mac_address=normalize_mac(row.get("physicalAddress")),
             ipv4=ipv4,
+            ipv6=_ipv6_addresses(row.get("interfaceAddressIp6") or {}),
             in_errors=to_int(counters.get("totalInErrors")),
             out_errors=to_int(counters.get("totalOutErrors")),
         )

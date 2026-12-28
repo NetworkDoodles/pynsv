@@ -9,6 +9,7 @@
       "speed_mbps": 1000,
       "mac_address": "02:00:5e:00:00:0e",
       "ipv4": [],
+      "ipv6": null,
       "in_errors": 0,
       "out_errors": 0
     },
@@ -21,6 +22,7 @@
       "speed_mbps": null,
       "mac_address": "02:00:5e:00:00:0f",
       "ipv4": [],
+      "ipv6": null,
       "in_errors": 0,
       "out_errors": 0
     },
@@ -35,6 +37,7 @@
       "ipv4": [
         "10.99.4.17/24"
       ],
+      "ipv6": null,
       "in_errors": 0,
       "out_errors": 0
     }

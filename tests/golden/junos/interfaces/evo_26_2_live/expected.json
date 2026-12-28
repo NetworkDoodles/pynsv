@@ -9,6 +9,7 @@
       "speed_mbps": 400000,
       "mac_address": "86:1c:7c:74:ff:ff",
       "ipv4": [],
+      "ipv6": [],
       "in_errors": 0,
       "out_errors": 0
     },
@@ -23,6 +24,7 @@
       "ipv4": [
         "10.2.12.1/30"
       ],
+      "ipv6": [],
       "in_errors": null,
       "out_errors": null
     },
@@ -35,6 +37,7 @@
       "speed_mbps": 400000,
       "mac_address": "86:1c:7c:75:00:09",
       "ipv4": [],
+      "ipv6": [],
       "in_errors": 0,
       "out_errors": 0
     },
@@ -49,6 +52,7 @@
       "ipv4": [
         "10.2.21.1/30"
       ],
+      "ipv6": [],
       "in_errors": null,
       "out_errors": null
     },
@@ -61,6 +65,7 @@
       "speed_mbps": 100000,
       "mac_address": "86:1c:7c:75:00:31",
       "ipv4": [],
+      "ipv6": [],
       "in_errors": 0,
       "out_errors": 0
     },
@@ -73,6 +78,7 @@
       "speed_mbps": null,
       "mac_address": null,
       "ipv4": [],
+      "ipv6": [],
       "in_errors": null,
       "out_errors": null
     },
@@ -85,6 +91,7 @@
       "speed_mbps": 1000,
       "mac_address": "0c:00:29:82:a7:00",
       "ipv4": [],
+      "ipv6": [],
       "in_errors": 0,
       "out_errors": 0
     },
@@ -99,6 +106,10 @@
       "ipv4": [
         "10.0.0.15/24"
       ],
+      "ipv6": [
+        "2001:db8::2/64",
+        "fe80::e00:29ff:fe82:a700/64"
+      ],
       "in_errors": null,
       "out_errors": null
     },
@@ -111,6 +122,7 @@
       "speed_mbps": null,
       "mac_address": null,
       "ipv4": [],
+      "ipv6": [],
       "in_errors": 0,
       "out_errors": 0
     },
@@ -124,6 +136,9 @@
       "mac_address": null,
       "ipv4": [
         "10.255.1.1/32"
+      ],
+      "ipv6": [
+        "fe80::e00:29f0:82:a700/128"
       ],
       "in_errors": null,
       "out_errors": null

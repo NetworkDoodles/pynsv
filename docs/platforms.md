@@ -57,6 +57,8 @@ that carry only EVPN or VPNv4 routes.
   address families: an EVPN session, or a VPNv4 session outside a VRF, whose
   count is of VPN routes.
 - Virtual images (IOSv, IOL) print no speed line, so `speed_mbps` is empty there.
+- `show interfaces` doesn't list IPv6 addresses, so `ipv6` of an interface is `None`. The
+  global ones are in the routing table, each as a `/128`.
 
 **NX-OS**
 
@@ -69,6 +71,8 @@ that carry only EVPN or VPNv4 routes.
   reports OSPFv3 as not supported on that device.
 - OSPFv3 carries IPv6 only. NX-OS 9.3 has no IPv4 address family under
   `router ospfv3`, so every OSPFv3 neighbour there is `ipv6`.
+- `show interface` doesn't list IPv6 addresses, so `ipv6` of an interface is `None`. The
+  global ones are in the routing table, each as a `/128`.
 - A feature that isn't enabled (`feature bgp`, `feature ospf`, `feature lldp`)
   answers `% Invalid command`, so it is reported as not supported, the same as
   a feature the image doesn't have.
