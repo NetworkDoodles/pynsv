@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block main %}
+{% include "_ask.html" %}
+<section class="panel hero flat"><div>
+<p class="command">$ pynsv paths {{ before.name ~ " " if changed and before }}{{ last.name }}</p>
+<h1>{% if changed %}{{ changed.changed|count("path") }} changed{% elif faults %}{{ faults|length|count("fault") }}{% else %}Nothing wrong that can be seen{% endif %}</h1>
+<p class="muted">{{ every|count("destination") }} from {{ starts|length|count("device") }}, worked out from the routing tables in {{ p.called(last, folder) }}.</p>
+</div></section>
+{% if changed %}
+{% for kind in changed.kinds %}
+<section class="panel"><h2>{{ kind.title }} <small>{{ kind.size|count("path") }}</small></h2>
+{% for one in kind.groups %}
+<div class="group">
+<div>{% if one.what %}<p><strong>{{ one.what|clean }}</strong></p>{% endif %}{{ p.concerned(one.concerned) }}
+<p class="ways"><span class="muted">before</span> <code>{{ one.was|clean }}</code><br><span class="muted">now</span> <code class="strong">{{ one.now|clean }}</code></p></div>
+<a class="button small" href="/paths?{{ {"from": one["from"], "to": one.to, "vrf": one.vrf if one.vrf != "default" else ""}|query }}">{{ p.icon("paths") }}See it</a>
+</div>
+{% endfor %}
+{% if kind.left %}<p class="muted">and {{ kind.left|count("more group") }}, which <code>pynsv paths --json</code> lists</p>{% endif %}
+</section>
+{% endfor %}
+{% if changed.missing %}<section class="panel"><h2>Not compared</h2>{% for device, why in changed.missing.items() %}<p><strong>{{ device }}</strong>: {{ why|clean }}</p>{% endfor %}</section>{% endif %}
+{% endif %}
+{% if faults %}
+<section class="panel"><h2>Wrong in this snapshot <small>{{ faults|length|count("fault") }}</small></h2>
+{% for said, some in faults[:12] %}<div class="group"><div><p><strong>{{ said|clean }}</strong></p>{{ p.concerned(some) }}</div></div>{% endfor %}
+{% if faults|length > 12 %}<p class="muted">and {{ faults|length - 12 }} more</p>{% endif %}
+</section>
+{% elif changed %}<p class="muted">In itself, nothing is wrong with the routing: no loop, no route to a device that has none, no next hop that is down.</p>{% endif %}
+{% if unread %}<section class="panel"><h2>Not read</h2>{% for device, why in unread.items() %}<p><strong>{{ device }}</strong>: {{ why|clean }}</p>{% endfor %}</section>{% endif %}
+{% endblock %}

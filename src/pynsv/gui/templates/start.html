@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% set latest = after or before %}
+{% block main %}
+<section class="panel hero">
+<div>
+<p class="command">$ pynsv gui</p>
+{% if not testbed.devices and not latest %}
+<h1>Let's look at your network</h1>
+<p>Add the devices, take a snapshot while all is well, and compare with it after every change.</p>
+<div class="row"><a class="button primary" href="/devices">Add a device</a></div>
+{% elif not latest %}
+<h1>{{ testbed.devices|length|count("device") }}, and no snapshot yet</h1>
+<p>Take one while the network is as it should be. It becomes what everything after it is compared with.</p>
+<div class="row">{{ p.take(look="primary") }}</div>
+{% elif before %}
+<h1>There is a baseline to compare with</h1>
+<p>It is from {{ p.when(before) }}. Take a snapshot to see what is different now.</p>
+<div class="row">{{ p.take(look="primary") }}<a class="button" href="/devices">See what the baseline holds</a></div>
+{% else %}
+<h1>There is one snapshot</h1>
+<p>It is from {{ p.when(after) }}. If the network was as it should be, make it the baseline, and everything after it is compared with that.</p>
+<div class="row"><form method="post" action="/baseline" class="inline"><input type="hidden" name="name" value="{{ after.name }}"><button class="primary">Make it the baseline</button></form>{{ p.take("Take another") }}</div>
+{% endif %}
+</div>
+<img class="emblem" src="/static/icon.svg" alt="" width="170" height="170">
+</section>
+<ol class="steps">
+{% for title, text, done, href in [
+  ("The devices", "A name, an address and a platform for each. No passwords.", testbed.devices or latest, "/devices"),
+  ("A baseline", "A snapshot of the network as it should be.", before, "/snapshots"),
+  ("A change", "Do what you came to do. pyNSV only watches.", before and after, "/snapshots"),
+  ("The difference", "Take a snapshot and see what else changed.", before and after, "/compare")] %}
+<li class="panel{% if done %} done{% endif %}"><h2>{{ title }}</h2><p>{{ text }}</p><a href="{{ href }}">{{ "Done" if done else "Open" }}</a></li>
+{% endfor %}
+</ol>
+{% endblock %}

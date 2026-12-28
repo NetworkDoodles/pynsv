@@ -1,0 +1,586 @@
+"""The pages. Every one of them is made here from the files in the folder, so there is no
+state to lose: reload, restart or use the commands in between."""
+from __future__ import annotations
+
+import ipaddress
+import os
+import re
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field
+from datetime import datetime
+from importlib.resources import files
+from typing import Any
+from urllib.parse import parse_qsl, urlencode
+
+import jinja2
+from markupsafe import Markup
+from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException
+from starlette.requests import Request
+from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
+
+from .. import __version__, report
+from .._words import count
+from ..checks import CheckError
+from ..collectors import PLATFORMS
+from ..compare import Comparison, tried
+from ..inventory import InventoryError, Testbed
+from ..models import MODELS
+from ..paths import Network, faults, told, trace
+from ..paths import words as path_words
+from ..paths.network import show
+from ..report import _checks as check_words
+from ..snapshot import Snapshot
+from . import connect, draw, edit, ideas, words
+from .folder import Folder, Problem, Saved
+from .jobs import Job, Jobs, Read
+from .security import Guard, Keys
+
+MAX_BODY = 100_000      # bytes in a form
+MAX_ROWS = 1000         # in one table. A browser has to be able to open it
+HEAVY = 10_000_000      # bytes of snapshots, from where the dashboard doesn't follow every path
+DOCS = "https://pynsv.readthedocs.io/en/latest/"
+_WRONG = (Problem, InventoryError, CheckError, OSError, ValueError)
+
+
+@dataclass(frozen=True)
+class Same:
+    """The same change on one or more devices."""
+
+    said: words.Said
+    devices: list[str] = field(default_factory=list)
+
+
+def _together(found: Comparison) -> list[Same]:
+    """What is down first, and one line for what happened to several devices alike."""
+    order = {name: number for number, name in enumerate(
+        ("interfaces", "bgp", "ospf", "ospfv3", "lldp", "routes"))}
+    same: dict[tuple[str, ...], Same] = {}
+    for change in found.changes:
+        said = words.said(change)
+        key = (change.feature, said.what, said.fields, said.before, said.after, said.result)
+        same.setdefault(key, Same(said)).devices.append(change.device)
+    return sorted(same.values(), key=lambda one: (
+        one.said.rank, order.get(one.said.change.feature, 9), -len(one.devices)))
+
+
+class Gui:
+    """``read`` is what takes a snapshot: of the devices, of recordings, or of a made-up
+    network."""
+
+    def __init__(self, folder: Folder, read: Read, host: str = "127.0.0.1", port: int = 8765,
+                 needs_login: bool = True, demo: bool = False):
+        self.folder, self.demo, self.needs_login = folder, demo, needs_login
+        self.jobs, self.keys = Jobs(folder, read), Keys()
+        self.notice: tuple[str, str] | None = None      # its look and its words, shown once
+        self._typed: set[str] = set()                   # the variables a login was typed for
+        self.pages = jinja2.Environment(
+            loader=jinja2.PackageLoader("pynsv.gui"), autoescape=True,
+            undefined=jinja2.StrictUndefined, trim_blocks=True, lstrip_blocks=True)
+        self.pages.filters |= {"clock": _clock, "count": count, "clean": report.clean,
+                               "query": lambda given: urlencode(
+                                   {name: value for name, value in given.items() if value})}
+        self.pages.globals |= {
+            "version": __version__, "docs": DOCS, "features": words.FEATURES,
+            "platforms": words.PLATFORMS, "field": words.field, "demo": demo,
+            "wordmark": Markup(files("pynsv.report").joinpath("wordmark.svg").read_text("utf-8"))}
+        get, post = ["GET"], ["POST"]
+        routes = [
+            Route("/", self.dashboard, methods=get),
+            Route("/compare", self.compare, methods=get),
+            Route("/report", self.report, methods=get),
+            Route("/checks", self.checks, methods=get),
+            Route("/devices", self.devices, methods=get),
+            Route("/device", self.device, methods=get),
+            Route("/paths", self.paths, methods=get),
+            Route("/snapshots", self.snapshots, methods=get),
+            Route("/integrations", self.integrations, methods=get),
+            Route("/integration", self.integration, methods=get),
+            Route("/snapshot", self.progress, methods=get),
+            Route("/job", self.job, methods=get),
+            Route("/snapshot", self._does(self.take, "/snapshots"), methods=post),
+            Route("/login", self.login, methods=get),
+            Route("/login", self._does(self.log_in, "/login"), methods=post),
+            Route("/logout", self._does(self.log_out, "/snapshots"), methods=post),
+            Route("/baseline", self._does(self.make_baseline, "/snapshots"), methods=post),
+            Route("/devices", self._does(self.add_device, "/devices"), methods=post),
+            Route("/checks", self._does(self.add_check, "/checks"), methods=post),
+            Route("/integration", self._does(self.add_file, "/integrations"), methods=post),
+            Mount("/static", StaticFiles(packages=[("pynsv.gui", "static")])),
+        ]
+        inner = Starlette(routes=routes, exception_handlers={
+            HTTPException: self._not_there, Exception: self._broken,
+            **dict.fromkeys(_WRONG, self._wrong)})
+        self.app = Guard(inner, self.keys, host, port, self._refused, self._welcome)
+
+    # Putting a page together
+
+    def page(self, file: str, nav: str, title: str, status: int = 200, **given: Any) -> Response:
+        notice, self.notice = self.notice, None
+        text = self.pages.get_template(f"{file}.html").render(
+            nav=nav, title=title, notice=notice, folder=self.folder,
+            job=self.jobs.last if self.jobs.running else None, **given)
+        return HTMLResponse(text, status)
+
+    def _plain(self, status: int, title: str, said: str, refresh: str = "") -> Response:
+        """A page for somebody who isn't let in, or not yet: it says nothing of the network."""
+        return HTMLResponse(self.pages.get_template("plain.html").render(
+            title=title, said=said, refresh=refresh), status)
+
+    def _refused(self, status: int, said: str) -> Response:
+        return self._plain(status, "Not from here", said)
+
+    def _welcome(self) -> Response:
+        # Not a redirect: after a link from another site, the browser wouldn't show the cookie.
+        return self._plain(200, "Opening pyNSV", "", refresh="/")
+
+    async def _not_there(self, request: Request, exc: Exception) -> Response:
+        status = exc.status_code if isinstance(exc, HTTPException) else 404
+        said = "There is no such page" if status == 404 else str(exc)
+        return self.page("message", "", said, status, said="", back="/")
+
+    async def _wrong(self, request: Request, exc: Exception) -> Response:
+        return self.page("message", "", "That didn't work", 400, said=str(exc), back="/")
+
+    async def _broken(self, request: Request, exc: Exception) -> Response:
+        return self.page("message", "", "Something went wrong in pyNSV", 500, back="/", said=(
+            "The terminal it runs in says more. Please report it, with what is there."))
+
+    def _does(self, do: Callable[[Mapping[str, str]], str], back: str) -> Callable[..., Any]:
+        """What a form does. It says where to go next, and that page says what happened."""
+        async def answer(request: Request) -> Response:
+            body = b""
+            async for part in request.stream():
+                body += part
+                if len(body) > MAX_BODY:
+                    raise HTTPException(413, "That is too long")
+            form = dict(parse_qsl(body.decode("utf-8", "replace"), keep_blank_values=True))
+            try:
+                to = await run_in_threadpool(do, form)
+            except _WRONG as exc:
+                self.notice, to = ("red", str(exc)), back
+            return RedirectResponse(to, 303)
+        return answer
+
+    # What the pages are about
+
+    def _pick(self, request: Request) -> tuple[Saved | None, Saved | None]:
+        """The two snapshots asked for, or the baseline and the newest."""
+        before, after = self.folder.pair()
+        if name := request.query_params.get("before"):
+            before = self.folder.find(name)
+        if name := request.query_params.get("after"):
+            after = self.folder.find(name)
+        return before, after
+
+    def _checked(self, after: Saved, before: Saved | None) -> tuple[Any, list[str]]:
+        """The result of the checks, and what is wrong with the file they are in."""
+        base = before if before and self.folder.is_baseline(before) else None
+        try:
+            return self.folder.check(after, base), []
+        except CheckError as exc:
+            return None, exc.mistakes
+
+    # The pages
+
+    def dashboard(self, request: Request) -> Response:
+        before, after = self._pick(request)
+        if after is None or before is None:
+            return self.page("start", "dashboard", "Dashboard", before=before, after=after,
+                             testbed=self._testbed())
+        found = self.folder.compare(before, after)
+        checked, mistakes = self._checked(after, before)
+        same = _together(found)
+        paths = None
+        if before.size + after.size < HEAVY:
+            paths = self._paths(before, after, most=2)
+        now = self.folder.load(after)
+        changes = {device: 0 for device in now.devices}
+        for change in found.changes:
+            changes[change.device] = changes.get(change.device, 0) + 1
+        return self.page(
+            "dashboard", "dashboard", "Dashboard", before=before, after=after, found=found,
+            headline=report.headline(found, checked), sentence=_sentence(same), same=same,
+            checked=checked, mistakes=mistakes, paths=paths, now=now, changes=changes,
+            lines=check_words.by_check(checked) if checked else [],
+            read=[name for name, entry in now.devices.items() if not entry.errors],
+            rose=[change for change in found.changes if change.kind == "rose"],
+            hosts=self._testbed().devices, links=connect.links(self.folder))
+
+    def compare(self, request: Request) -> Response:
+        before, after = self._pick(request)
+        if after is None or before is None:
+            return self.page("start", "compare", "Compare", before=before, after=after,
+                             testbed=self._testbed())
+        found = self.folder.compare(before, after)
+        asked = {name: request.query_params.get(name, "") for name in (
+            "device", "feature", "result")}
+        every = [words.said(change) for change in found.changes]
+        shown = [one for one in every if asked["device"] in ("", one.change.device)
+                 and asked["feature"] in ("", one.change.feature)
+                 and asked["result"] in ("", one.result)]
+        shown.sort(key=lambda one: one.rank)
+        devices: dict[str, list[words.Said]] = {}
+        for one in shown[:MAX_ROWS]:
+            devices.setdefault(one.change.device, []).append(one)
+        return self.page(
+            "compare", "compare", "Compare", before=before, after=after, found=found,
+            asked=asked, shown=len(shown), left=max(0, len(shown) - MAX_ROWS),
+            devices=dict(sorted(devices.items())), every=self.folder.snapshots(),
+            headline=report.headline(found), ignored=report.ignored(found),
+            gaps=[(gap.device, gap.name, report.why(gap, found)) for gap in found.gaps],
+            choices={"device": _unique(one.change.device for one in every),
+                     "feature": _unique(one.change.feature for one in every),
+                     "result": _unique(one.result for one in every)})
+
+    def report(self, request: Request) -> Response:
+        before, after = self._pick(request)
+        kind = request.query_params.get("format", "html")
+        if after is None or before is None or kind not in _FILES:
+            raise Problem("There is nothing to report on yet")
+        ending, media = _FILES[kind]
+        checked, _ = self._checked(after, before)
+        text = report.FORMATS[kind](self.folder.compare(before, after), checked)
+        name = re.sub(r"[^\w.-]", "-", after.path.stem)
+        return Response(text, media_type=media, headers={
+            "Content-Disposition": f'attachment; filename="pynsv-{name}.{ending}"'})
+
+    def checks(self, request: Request) -> Response:
+        before, after = self._pick(request)
+        after = after or before
+        checked, mistakes, ready = None, [], []
+        if after:
+            checked, mistakes = self._checked(after, before if before is not after else None)
+            if not mistakes:
+                ready = ideas.ready(self.folder.load(after), self.folder.listed())
+        else:
+            try:
+                self.folder.listed()
+            except CheckError as exc:
+                mistakes = exc.mistakes
+        return self.page(
+            "checks", "checks", "Checks", after=after, checked=checked, mistakes=mistakes,
+            ready=ready, lines=check_words.by_check(checked) if checked else [],
+            headline=report.headline(None, checked) if checked else "",
+            files=[self.folder.called(path) for path in self.folder.checks],
+            every=self.folder.snapshots())
+
+    def _testbed(self) -> Testbed:
+        """The devices, or none if the file has a mistake in it: the page about them says so."""
+        try:
+            return self.folder.devices()
+        except InventoryError:
+            return Testbed()
+
+    def devices(self, request: Request) -> Response:
+        before, after = self.folder.pair()
+        last = after or before
+        now = self.folder.load(last) if last else Snapshot()
+        mistake = ""
+        try:
+            testbed = self.folder.devices()
+        except InventoryError as exc:
+            testbed, mistake = Testbed(), str(exc)
+        changes: dict[str, int] = {}
+        if before and after:
+            for change in self.folder.compare(before, after).changes:
+                changes[change.device] = changes.get(change.device, 0) + 1
+        return self.page(
+            "devices", "devices", "Devices", testbed=testbed, now=now, last=last,
+            changes=changes, mistake=mistake, known=PLATFORMS,
+            names=_unique([*testbed.devices, *now.devices]),
+            source=self.folder.called(self.folder.testbed) if self.folder.testbed else "")
+
+    def device(self, request: Request) -> Response:
+        name = request.query_params.get("name", "")
+        before, after = self.folder.pair()
+        last = after or before
+        entry = self.folder.load(last).devices.get(name) if last else None
+        host = self._testbed().devices.get(name)
+        if entry is None or last is None:
+            if host is None:
+                raise Problem(f"There is no device '{name}'")
+            return self.page("device", "devices", name, name=name, host=host, entry=None,
+                             last=last, tabs=[], feature="", table=None, gone=[], ask="")
+        held, extra = tried(entry)
+        tabs = [feature for feature in MODELS if feature in held | entry.unsupported.keys()]
+        tabs += sorted(extra)
+        feature = request.query_params.get("feature") or (tabs[0] if tabs else "")
+        since: list[words.Said] = []
+        if before and after:
+            since = [words.said(change) for change in self.folder.compare(before, after).changes
+                     if (change.device, change.feature) == (name, feature)]
+        ask = request.query_params.get("find", "")
+        table = _table(entry.features.get(feature), feature, since, ask) if (
+            feature in entry.features and feature in MODELS) else None
+        gone = [one for one in since if one.change.kind == "removed" and not one.fields]
+        return self.page(
+            "device", "devices", name, name=name, host=host, entry=entry, last=last, tabs=tabs,
+            feature=feature, table=table, gone=gone, ask=ask)
+
+    def paths(self, request: Request) -> Response:
+        asked = {name: request.query_params.get(name, "").strip()
+                 for name in ("from", "to", "vrf")}
+        before, after = self._pick(request)
+        last = after or before
+        if last is None:
+            return self.page("start", "paths", "Paths", before=None, after=None,
+                             testbed=self._testbed())
+        known = self.folder.known(last)
+        starts = sorted({device for device, _ in known.tables})
+        given: dict[str, Any] = {"asked": asked, "last": last, "before": before, "starts": starts,
+                                 "vrfs": sorted({vrf for _, vrf in known.tables},
+                                                key=lambda vrf: (vrf != "default", vrf)),
+                                 "places": _places(self.folder.load(last))}
+        if asked["from"] and asked["to"]:
+            was = before if before and before is not last else None
+            return self.page("path", "paths", "Paths", **given, **self._path(asked, last, was))
+        network, every, wrong = faults(known)
+        return self.page(
+            "paths", "paths", "Paths", **given, every=len(every),
+            changed=self._paths(before, last) if before and before is not last else None,
+            faults=[(path_words.told(end), told.concerned(some, every, known))
+                    for end, some in wrong.items()], unread=known.unread)
+
+    def _path(self, asked: Mapping[str, str], now: Saved, was: Saved | None) -> dict[str, Any]:
+        """One path, and what it was before if that is something else."""
+        known = self.folder.known(now)
+        start = told.start(known, asked["from"], asked["vrf"] or "default")
+        address = told.destination(asked["to"])
+        other = self.folder.known(was) if was else None
+        found = trace(Network(known, other) if other else Network(known), start, address)
+        ends, old, earlier = found.fate.ends, None, None
+        outside = any(end.kind in ("out", "vpn") for end in ends)
+        state = {True: ("cyan", "Leaves") if outside else ("green", "Arrives"),
+                 False: ("red", "Lost"), None: ("amber", "Can't be told")}[told.arrives(ends)]
+        moved = False
+        if other and start in other.tables:
+            earlier = trace(Network(other, known), start, address)
+            if earlier.hops == found.hops:
+                earlier = None
+        if earlier and other:
+            # What was inside and now goes out is as lost as if it were dropped.
+            moved = bool(told.arrives(ends)) and outside and not any(
+                end.kind in ("out", "vpn") for end in earlier.fate.ends) and bool(
+                told.arrives(earlier.fate.ends))
+            old = _Way(draw.picture(earlier, other, found, "lost"), told.table(earlier, other),
+                       told.verdict(earlier.fate.ends), earlier.fate.ways)
+        keep = ""
+        at = {end.node[0] for end in ends}
+        if told.arrives(ends) and len(at) == 1 and not moved:
+            keep = ideas.path_check(start[0], start[1], show(address), next(iter(at)),
+                                    outside)
+        return {"start": path_words.called(start), "address": show(address), "keep": keep,
+                "state": ("red", "Used to arrive") if moved else state, "old": old,
+                "same": bool(other) and earlier is None,
+                "now": _Way(draw.picture(found, known, earlier, "new"),
+                            told.table(found, known), told.verdict(ends), found.fate.ways)}
+
+    def _paths(self, before: Saved, after: Saved, most: int = 6) -> dict[str, Any] | None:
+        """What became of the paths. None if one of the two has no routes in it."""
+        try:
+            found = self.folder.paths(before, after)
+        except Problem:
+            return None
+        kinds = []
+        for kind, groups in told.ordered(found).items():
+            some = []
+            for group in groups[:most]:
+                was, now = told.example(found, group)
+                prefix, nodes = next(iter(group.paths.items()))
+                some.append({
+                    "what": told.happened(group), "was": told.line(was, "did not have"),
+                    "now": told.line(now, "no longer has"),
+                    "from": nodes[0][0], "vrf": nodes[0][1], "to": show(now.address),
+                    "concerned": told.concerned(group.paths, found.destinations,
+                                                found.before.known, found.after.known)})
+            kinds.append({"kind": kind, "title": told.TITLES[kind], "groups": some,
+                          "size": sum(map(told.size, groups)), "left": len(groups) - len(some),
+                          "look": _PATHS.get(kind, "cyan")})
+        return {"kinds": kinds, "missing": found.missing, "every": len(found.destinations),
+                "changed": sum(one["size"] for one in kinds if one["kind"] != "unknown")}
+
+    def snapshots(self, request: Request) -> Response:
+        return self.page("snapshots", "snapshots", "Snapshots", every=self.folder.snapshots(),
+                         testbed=self._testbed(), missing=self._missing())
+
+    def integrations(self, request: Request) -> Response:
+        every = connect.links(self.folder)
+        return self.page("integrations", "integrations", "Integrations", links=every,
+                         there={link.key for link in every if connect.there(self.folder, link)})
+
+    def integration(self, request: Request) -> Response:
+        link = next((one for one in connect.links(self.folder)
+                     if one.key == request.query_params.get("key")), None)
+        if link is None:
+            raise Problem("There is no such integration")
+        return Response(link.text, media_type="text/plain", headers={
+            "Content-Disposition": f'attachment; filename="{link.file.rpartition("/")[2]}"'})
+
+    # Taking a snapshot
+
+    def _missing(self) -> dict[tuple[str, str], list[str]]:
+        """The logins that aren't there yet: the two variables, and the devices they are for."""
+        wanted: dict[tuple[str, str], list[str]] = {}
+        if self.needs_login:
+            for name, device in self._testbed().devices.items():
+                names = device.username_env, device.password_env
+                if not all(map(os.environ.get, names)):
+                    wanted.setdefault(names, []).append(name)
+        return wanted
+
+    def take(self, form: Mapping[str, str]) -> str:
+        testbed = self.folder.devices()
+        if self._missing():
+            return "/login"
+        self.jobs.start(testbed)
+        return "/snapshot"
+
+    def login(self, request: Request) -> Response:
+        return self.page("login", "snapshots", "Log in", missing=self._missing(),
+                         typed=bool(self._typed))
+
+    def log_in(self, form: Mapping[str, str]) -> str:
+        """Keep a login where the devices look for it: in this program's environment. It goes
+        into no file, and is gone when the program stops."""
+        for names in self._missing():
+            given = [form.get(name, "") for name in names]
+            if not all(given):
+                raise Problem("Fill in both the username and the password")
+            for name, value in zip(names, given, strict=True):
+                os.environ[name] = value
+                self._typed.add(name)
+        return self.take({})
+
+    def log_out(self, form: Mapping[str, str]) -> str:
+        while self._typed:
+            os.environ.pop(self._typed.pop(), None)
+        self.notice = "green", "The login is forgotten"
+        return "/snapshots"
+
+    def progress(self, request: Request) -> Response:
+        job = self.jobs.last
+        if job is None:
+            return RedirectResponse("/snapshots", 303)
+        return self.page("progress", "snapshots", "Taking a snapshot", last=job,
+                         next=self._after(job), typed=bool(self._typed))
+
+    def _after(self, job: Job) -> str:
+        before, after = self.folder.pair()
+        return "/" if before and after else "/snapshots"
+
+    def job(self, request: Request) -> Response:
+        job = self.jobs.last
+        if job is None:
+            raise HTTPException(404)
+        return JSONResponse({"over": job.over, "finished": job.finished, "of": len(job.rows),
+                             "rows": {name: [row.state, report.clean(row.said)]
+                                      for name, row in job.rows.items()}})
+
+    # What the forms do
+
+    def make_baseline(self, form: Mapping[str, str]) -> str:
+        saved = self.folder.find(form.get("name", ""))
+        self.folder.load(saved)
+        self.folder.make_baseline(saved)
+        self.notice = "green", f"From now on, everything is compared with {_clock(saved.at)}"
+        return "/snapshots"
+
+    def add_device(self, form: Mapping[str, str]) -> str:
+        name = form.get("name", "")
+        edit.add_device(self.folder, name, form.get("host", ""), form.get("platform", ""))
+        self.notice = "green", f"{name} is in the testbed"
+        return "/devices"
+
+    def add_check(self, form: Mapping[str, str]) -> str:
+        edit.add_check(self.folder, form.get("text", "").replace("\r\n", "\n"))
+        self.notice = "green", "The check is added"
+        return "/checks"
+
+    def add_file(self, form: Mapping[str, str]) -> str:
+        name = connect.add(self.folder, form.get("key", ""))
+        self.notice = "green", f"{name} is in the folder. What is left to do is next to it"
+        return "/integrations"
+
+
+@dataclass(frozen=True)
+class _Way:
+    picture: Markup
+    rows: list[tuple[str, str, str]]
+    verdict: str
+    ways: int
+
+
+_PATHS = {"lost": "red", "elsewhere": "red", "still": "amber", "fewer": "amber",
+          "unknown": "amber", "found": "green"}
+_FILES = {"html": ("html", "text/html"), "markdown": ("md", "text/markdown"),
+          "junit": ("xml", "application/xml"), "json": ("json", "application/json"),
+          "text": ("txt", "text/plain")}
+
+
+def _clock(at: datetime) -> str:
+    """'28 December, 09:20', by the clock of this machine. With the year if it is another."""
+    at = at.astimezone()
+    year = "" if at.year == datetime.now().year else f" {at.year}"
+    return f"{at.day} {at:%B}{year}, {at:%H:%M}"
+
+
+def _unique(names: Iterable[str]) -> list[str]:
+    return list(dict.fromkeys(names))
+
+
+def _sentence(same: list[Same]) -> str:
+    """What is down, in a sentence: 'Ethernet4 link on spine2 is down and Vlan21 on leaf2 is
+    gone'"""
+    some = [f"{one.said.what} on {path_words.some(one.devices)} is {one.said.result.lower()}"
+            for one in same if one.said.look == "red"]
+    return f"{path_words.some(some[:3])}." if some else ""
+
+
+def _places(snapshot: Snapshot) -> list[tuple[str, str]]:
+    """Addresses to send a packet to, and what they are: ('10.0.20.1', 'leaf2 Vlan20')"""
+    found = []
+    for device, entry in snapshot.devices.items():
+        for port in entry.features.get("interfaces", {}).get("interfaces", {}).values():
+            for one in port.get("ipv4") or ():
+                try:
+                    address = ipaddress.ip_interface(one)
+                except ValueError:
+                    continue
+                found.append((address.network.prefixlen > 29, str(address.ip),
+                              f"{device} {port.get('name')}"))
+    return [(address, what) for _, address, what in sorted(found, key=lambda one: one[0])[:400]]
+
+
+@dataclass(frozen=True)
+class _Table:
+    columns: list[str]
+    rows: list[tuple[list[str], list[words.Said]]]
+    every: int
+    left: int
+
+
+def _table(data: Any, feature: str, since: list[words.Said], find: str) -> _Table:
+    """The rows of one table of a device, with what changed in each. Columns that hold nothing
+    are left out."""
+    rows = next((of for of in (data or {}).values() if isinstance(of, dict)), {})
+    changed: dict[str, list[words.Said]] = {}
+    for one in since:
+        if len(path := list(one.change.path)) > 1:
+            changed.setdefault(path[1], []).append(one)
+    names = _unique(name for row in rows.values() for name in row)
+    text = {key: [words.value(name, row.get(name)) for name in names]
+            for key, row in rows.items()}
+    wanted = find.casefold().split()
+    kept = {key: row for key, row in text.items()
+            if all(any(word in value.casefold() for value in row) for word in wanted)}
+    full = [number for number in range(len(names)) if any(row[number] for row in text.values())]
+    if feature != "routes" and len({row.get("vrf") for row in rows.values()}) == 1:
+        full = [number for number in full if names[number] != "vrf"]
+    keys = sorted(kept, key=lambda key: key not in changed)
+    return _Table([names[number] for number in full],
+                  [([kept[key][number] for number in full], changed.get(key, []))
+                   for key in keys[:MAX_ROWS]], len(rows), max(0, len(kept) - MAX_ROWS))

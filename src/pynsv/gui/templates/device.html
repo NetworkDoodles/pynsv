@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="panel hero flat"><div>
+<h1>{{ name }}</h1>
+<p>{{ platforms.get((entry or host).platform, (entry or host).platform) }}{% if host %}, <code>{{ host.host }}</code>{% endif %}{% if last and entry %}<span class="muted">, as of {{ p.when(last) }}</span>{% endif %}</p>
+</div></section>
+{% if not entry %}<p class="empty">No snapshot has this device in it yet.</p>
+{% elif "connect" in entry.errors %}<p class="notice red">{{ entry.errors["connect"]|clean }}</p>
+{% else %}
+<nav class="tabs" aria-label="Tables">
+{% for one in tabs %}<a href="/device?{{ {"name": name, "feature": one}|query }}"{% if one == feature %} class="active" aria-current="page"{% endif %}>{{ features.get(one, one) }}</a>{% endfor %}
+</nav>
+<section class="panel">
+{% if feature in entry.errors %}<p class="notice red">{{ entry.errors[feature]|clean }}</p>
+{% elif feature in entry.unsupported %}<p class="empty">Not supported on this device: {{ entry.unsupported[feature]|clean }}</p>
+{% elif table %}
+<form class="filters" method="get" action="/device"><input type="hidden" name="name" value="{{ name }}"><input type="hidden" name="feature" value="{{ feature }}">
+<label>Find <input type="search" name="find" value="{{ ask }}" placeholder="{{ "10.0.20" if feature == "routes" else "any word" }}"></label><button>Find</button>
+<span class="muted">{{ table.rows|length }} of {{ table.every|count("row") }}{% if table.left %}, find something to see the others{% endif %}</span></form>
+{% if gone %}<p>{{ p.pill("red", "Gone") }} since the baseline: {% for one in gone[:12] %}{{ one.what|clean }}{{ ", " if not loop.last }}{% endfor %}{% if gone|length > 12 %} and {{ gone|length - 12 }} more{% endif %}</p>{% endif %}
+{% if table.rows %}
+<div class="scroll"><table class="state">
+<thead><tr>{% for one in table.columns %}<th scope="col" title="{{ one }}">{{ field(one) }}</th>{% endfor %}<th scope="col">Since the baseline</th></tr></thead>
+<tbody>
+{% for row, said in table.rows %}
+<tr>{% for one in row %}<td{% if one in ("down", "idle") %} class="off"{% endif %}><code>{{ one|clean }}</code></td>{% endfor %}
+<td>{% for one in said %}<span title="{{ one.before|clean }} before">{{ p.pill(one.look, one.result) }}</span> {% endfor %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}<p class="empty">{{ "Nothing fits." if ask else "This table is empty." }}</p>{% endif %}
+{% elif feature in entry.commands %}<pre class="long">{{ entry.commands[feature]|tojson(indent=2) }}</pre>
+{% else %}<p class="empty">Nothing was read.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

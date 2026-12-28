@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% macro way(title, one, look) %}
+<section class="panel">
+<h2>{{ title }} <small>{{ one.verdict }}{% if one.ways > 1 %}, {{ one.ways|count("way") }}{% endif %}</small></h2>
+{% if one.picture %}<div class="scroll picture {{ look }}">{{ one.picture }}</div>{% else %}<p class="muted">Too many devices to draw. The table has them all.</p>{% endif %}
+<details{% if not one.picture %} open{% endif %}><summary>Device by device</summary>
+<table><thead><tr><th scope="col">Device</th><th scope="col">Route</th><th scope="col">Sends it</th></tr></thead><tbody>
+{% for device, route, where in one.rows %}<tr><td>{{ device }}</td><td><code>{{ route }}</code></td><td>{{ where|clean }}</td></tr>{% endfor %}
+</tbody></table></details>
+</section>
+{% endmacro %}
+{% block main %}
+{% include "_ask.html" %}
+<section class="panel hero flat"><div>
+<p class="command">$ pynsv trace {{ last.name }} {{ asked["from"] }} {{ address }}{{ " --vrf " ~ asked["vrf"] if asked["vrf"] }}</p>
+<h1>{{ address }} from {{ start }} {{ now.verdict }}</h1>
+<p class="muted">Worked out from the routing tables in {{ p.called(last, folder) }}{% if same %}. It is what it was at the baseline{% endif %}.</p>
+{% if keep %}<details><summary>Check this from now on</summary><form method="post" action="/checks"><pre>{{ keep }}</pre><input type="hidden" name="text" value="{{ keep }}"><button>{{ p.icon("add") }}Add this check</button></form></details>{% endif %}
+</div>{{ p.pill(*state) }}</section>
+{% if old %}{{ way("Before", old, "was") }}{{ way("Now", now, "is") }}
+{% else %}{{ way("The way", now, "is") }}{% endif %}
+{% endblock %}

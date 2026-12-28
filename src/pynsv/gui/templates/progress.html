@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block head %}{% if not last.over %}<noscript><meta http-equiv="refresh" content="2"></noscript>{% endif %}{% endblock %}
+{% block main %}
+{% set states = {"waiting": ("cyan", "Waiting"), "reading": ("cyan", "Reading"), "read": ("green", "Read"), "partly": ("amber", "In part"), "failed": ("red", "No answer")} %}
+<section class="panel narrow"{% if not last.over %} data-job="{{ next }}"{% endif %}>
+<h1 class="small">{% if last.error %}The snapshot failed{% elif last.over %}The snapshot is taken{% else %}Reading the devices{% endif %}</h1>
+<p>{% if last.error %}{{ last.error|clean }}{% else %}<span data-count>{{ last.finished }}</span> of {{ last.rows|length }} read. Only show commands are sent.{% endif %}</p>
+<progress max="{{ last.rows|length }}" value="{{ last.finished }}">{{ last.finished }}</progress>
+<div>
+{% for name, row in last.rows.items() %}
+<div class="line" data-device="{{ name }}"><div><strong>{{ name }}</strong><span class="sub">{{ row.said|clean }}</span></div>{{ p.pill(*states[row.state]) }}</div>
+{% endfor %}
+</div>
+{% if last.over %}<div class="row"><a class="button primary" href="{{ next }}">{{ "See what changed" if next == "/" else "To the snapshots" }}</a>{% if typed and last.rows.values()|selectattr("state", "equalto", "failed")|list %}<form method="post" action="/logout" class="inline"><button>Forget the login</button></form>{% endif %}</div>{% endif %}
+</section>
+{% endblock %}

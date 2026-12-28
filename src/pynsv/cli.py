@@ -7,10 +7,10 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, checks, collectors, report
+from . import __version__, checks, collectors, gui, report
 from .checks import Checked
 from .collectors import ParseError
-from .compare import Comparison, Side, compare, tried
+from .compare import Comparison, Side, compare, held
 from .inventory import InventoryError, Testbed, load_testbed
 from .models import FEATURES
 from .pytest_plugin import make_factory
@@ -102,6 +102,14 @@ def _parser() -> argparse.ArgumentParser:
                    help="output of the collector's second command, if it has one; "
                         "repeat it, in order, for a collector with several")
 
+    p = sub.add_parser(
+        "gui", help='look at all of this in a browser; needs "pynsv[gui]"', description=(
+            "Take snapshots, compare them, make checks and follow packets in a browser. It works "
+            "on the files of a folder, the same ones the commands use."))
+    gui.options(p)
+    p.add_argument("--workers", type=_workers, default=10, metavar="N",
+                   help="how many devices to read at once (default 10)")
+
     sub.add_parser("collectors", help="list what can be collected, and the command each sends")
 
     p = sub.add_parser("genie", help='parse saved output with a Genie parser; needs "pynsv[genie]"')
@@ -161,6 +169,8 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.command == "gui":
+            return gui.run(args, args.workers)
         if getattr(args, "replay", None) and args.record:
             raise ValueError("--replay and --record can't be used together")
         if args.command == "check":
@@ -228,7 +238,7 @@ def _check(args: argparse.Namespace) -> int:
                          "reads none")
     listed = checks.load(*args.checks)
     baseline = Snapshot.load(args.baseline) if args.baseline else None
-    features, commands = _held(baseline) if baseline else (set(), set())
+    features, commands = held(baseline) if baseline else (set(), set())
     if baseline and (not baseline.devices or not features | commands):
         raise ValueError(f"{args.baseline} holds nothing to check against")
     name = Path(args.snapshot or args.testbed).name
@@ -252,16 +262,6 @@ def _check(args: argparse.Namespace) -> int:
         compare(baseline, now, baseline=True, include_volatile=args.include_volatile,
                 names=(Path(args.baseline).name, name), live=side.live) if baseline else None,
         args, Checked(side, listed, checks.make(planned, now, baseline)) if args.checks else None)
-
-
-def _held(baseline: Snapshot) -> tuple[set[str], set[str]]:
-    """The features and the extra commands a baseline has for any of its devices."""
-    features, commands = set(baseline.models), set()
-    for entry in baseline.devices.values():
-        held, extra = tried(entry)
-        features |= held
-        commands |= extra
-    return features, commands
 
 
 def _firewall(args: argparse.Namespace) -> int:

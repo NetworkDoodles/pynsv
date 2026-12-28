@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="panel narrow">
+{% if missing %}
+<h1 class="small">Log in to the devices</h1>
+<p>pyNSV keeps the login in memory until it stops. It goes into no file, and a read-only account is enough.</p>
+<form method="post" action="/login" class="login">
+{% for names, devices in missing.items() %}
+<fieldset>{% if missing|length > 1 %}<legend>For {{ devices[:6]|join(", ") }}{% if devices|length > 6 %} and {{ devices|length - 6 }} more{% endif %}</legend>{% endif %}
+<label>Username <input name="{{ names[0] }}" autocomplete="off" autocapitalize="none" spellcheck="false" required{% if loop.first %} autofocus{% endif %}></label>
+<label>Password <input type="password" name="{{ names[1] }}" autocomplete="off" required></label></fieldset>
+{% endfor %}
+<button class="primary">Log in and take a snapshot</button>
+</form>
+<p class="muted">To skip this page, set {% for names in missing %}<code>{{ names[0] }}</code> and <code>{{ names[1] }}</code>{{ ", " if not loop.last }}{% endfor %} before you start pynsv gui.</p>
+{% else %}
+<h1 class="small">The login is there</h1>
+<div class="row">{{ p.take(look="primary") }}{% if typed %}<form method="post" action="/logout" class="inline"><button>Forget it</button></form>{% endif %}</div>
+{% endif %}
+</section>
+{% endblock %}

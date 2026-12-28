@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="panel hero"><div>
+<h1>{{ title }}</h1>
+{% for line in said.splitlines() %}
+<p>{{ line|clean }}</p>
+{% endfor %}
+<div class="row"><a class="button" href="{{ back }}">To the dashboard</a></div>
+</div></section>
+{% endblock %}

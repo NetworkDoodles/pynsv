@@ -1,0 +1,11 @@
+{# The question both pages about paths begin with. #}
+<section class="panel">
+<form class="filters" method="get" action="/paths">
+<label>From <select name="from">{% for one in starts %}<option{% if one == asked["from"] %} selected{% endif %}>{{ one }}</option>{% endfor %}</select></label>
+{% if vrfs|length > 1 %}<label>VRF <select name="vrf">{% for one in vrfs %}<option value="{{ "" if one == "default" else one }}"{% if one == (asked["vrf"] or "default") %} selected{% endif %}>{{ one }}</option>{% endfor %}</select></label>{% endif %}
+<label>To an address <input name="to" value="{{ asked["to"] }}" required list="places" autocomplete="off" placeholder="10.0.20.5" size="24"></label>
+<datalist id="places">{% for address, what in places %}<option value="{{ address }}">{{ what|clean }}</option>{% endfor %}</datalist>
+<button class="primary">Follow the packet</button>
+{% if asked["to"] %}<a href="/paths">All paths</a>{% endif %}
+</form>
+</section>

@@ -37,6 +37,7 @@ The others use the device's own JSON.
 ## Where to go next
 
 - [Getting started](getting-started.md): try it on recorded output, then on your own devices.
+- [In a browser](gui.md): the same as pages, with a demo network to look around in.
 - [Checks in YAML](checks.md): what must be true on your network, without Python.
 - [Writing tests](writing-tests.md): the pytest fixtures and options.
 - [In a pipeline](ci.md): one command, its reports, a GitLab component and a GitHub Action.

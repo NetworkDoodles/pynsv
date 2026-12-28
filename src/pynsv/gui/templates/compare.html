@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block main %}
+{% set both = {"before": before.name, "after": after.name} %}
+<section class="panel">
+<form class="filters" method="get" action="/compare" data-auto>
+{{ p.choose("before", every, before, folder, "Before") }}
+{{ p.choose("after", every, after, folder, "After") }}
+{% for name in ("device", "feature", "result") %}
+<label>{{ name|capitalize }}
+<select name="{{ name }}"><option value="">All</option>
+{% for one in choices[name] %}<option{% if asked[name] == one %} selected{% endif %} value="{{ one }}">{{ features.get(one, one) if name == "feature" else one }}</option>{% endfor %}
+</select></label>
+{% endfor %}
+<button>Show</button>
+</form>
+</section>
+<section class="panel hero flat">
+<div>
+<p class="command">$ pynsv diff {{ before.name }} {{ after.name }}</p>
+<h1>{{ headline }}</h1>
+<p class="muted">Compared {{ p.called(before, folder) }} with {{ p.called(after, folder) }}. Timers, uptimes and traffic counters are left out, because they always change.</p>
+<div class="row"><span class="muted">Report</span>
+{% for kind, name in [("html", "Page"), ("markdown", "Markdown"), ("junit", "JUnit"), ("json", "JSON")] %}
+<a class="button small" href="/report?{{ dict(both, format=kind)|query }}" download>{{ p.icon("download") }}{{ name }}</a>
+{% endfor %}
+{% if not folder.is_baseline(after) and not demo %}
+<form method="post" action="/baseline" class="inline"><input type="hidden" name="name" value="{{ after.name }}"><button class="small">This is right: make it the baseline</button></form>
+{% endif %}
+</div></div>
+</section>
+{% if shown != found.changes|length %}<p class="muted">{{ shown|count("change") }} of {{ found.changes|length }} shown. <a href="/compare?{{ both|query }}">Show all</a></p>{% endif %}
+{% for device, some in devices.items() %}
+<section class="panel">
+<h2><a href="/device?{{ {"name": device}|query }}">{{ device }}</a> <small>{{ some|length|count("change") }}</small></h2>
+<div class="scroll"><table class="changes">
+<thead><tr><th scope="col">What</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Result</th></tr></thead>
+<tbody>
+{% for one in some %}
+<tr><td><strong>{{ one.what|clean }}</strong><code class="sub">{{ one.change.feature }}{{ " " ~ one.fields if one.fields }}</code></td>
+<td class="muted"><code>{{ one.before|clean }}</code></td><td><code class="strong">{{ one.after|clean }}</code></td><td>{{ p.pill(one.look, one.result) }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+</section>
+{% else %}
+{% if found.changes %}<p class="empty">No change fits these filters.</p>{% endif %}
+{% endfor %}
+{% if left %}<p class="muted">{{ left|count("more change") }} not listed here. The JSON report has them all.</p>{% endif %}
+{% if gaps %}
+<section class="panel" id="gaps"><h2>Not compared <small>{{ gaps|length }}</small></h2>
+<p>Nothing is known about these, so they don't count as unchanged.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Device</th><th scope="col">Table</th><th scope="col">Why</th></tr></thead><tbody>
+{% for device, name, why in gaps %}<tr><td>{{ device }}</td><td>{{ features.get(name, name) or "all" }}</td><td>{{ why|clean }}</td></tr>
+{% endfor %}</tbody></table></div></section>
+{% endif %}
+{% if ignored %}<p class="muted">Differed but left out: {{ ignored }}.</p>{% endif %}
+{% endblock %}

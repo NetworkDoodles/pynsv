@@ -45,6 +45,7 @@ command, and it never enters config mode.
 pip install pynsv              # models, snapshots, diffs, the pytest plugin, replay
 pip install "pynsv[ssh]"       # adds SSH, for talking to real devices
 pip install "pynsv[genie]"     # adds Genie's parser library for other show commands
+pip install "pynsv[gui]"       # adds pages in a browser, with SSH
 pip install "pynsv[mcp]"       # adds the MCP server, pynsv-mcp (from 0.2.0)
 ```
 
@@ -121,6 +122,18 @@ Three things real networks need:
 - **Features a device doesn't have.** A switch with no BGP in its image answers
   `% Invalid input`. That is reported as "not supported" in the snapshot and is
   not a failure.
+
+## In a browser
+
+```bash
+pip install "pynsv[gui]"
+pynsv gui --demo
+```
+
+This opens a dashboard with a made-up network. `pynsv gui FOLDER` does the same for yours: take
+snapshots, see what changed, make checks and follow packets, without writing any code. It runs on
+your own machine and only that machine can open it.
+[In a browser](https://pynsv.readthedocs.io/en/latest/gui/) has the details.
 
 ## Checks in YAML
 
@@ -333,4 +346,5 @@ The GitHub repository is a read-only mirror.
 
 ## Licence
 
-Apache-2.0.
+Apache-2.0. The fonts of the pages in the browser are under the
+[SIL Open Font License](src/pynsv/gui/static/fonts/OFL.txt).

@@ -6,6 +6,10 @@ What changed in each release.
 
 ### Added
 
+- **Pages in a browser.** `pip install "pynsv[gui]"` adds `pynsv gui`: a dashboard, comparisons,
+  checks, device tables, drawn paths and ready-made pipeline files, on your own machine.
+  `pynsv gui --demo` shows it with a made-up network.
+  [In a browser](https://pynsv.readthedocs.io/en/latest/gui/) has the details.
 - **Checks in YAML, without Python.** A file says what must be true: every BGP
   session up, two uplinks on each leaf, a route that must not be there.
   `pynsv check --checks FILE` holds the devices against it, alone or next to a

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block status %}{{ p.pill("green" if read|length == now.devices|length else "amber", read|length ~ " of " ~ now.devices|length ~ " devices read") }}{% endblock %}
+{% block main %}
+<section class="panel hero">
+<div>
+<p class="command">$ pynsv diff {{ before.name }} {{ after.name }}</p>
+<h1>{{ headline }}</h1>
+{% if sentence %}<p>{{ sentence|clean }}</p>{% endif %}
+<p class="muted">Compared {{ p.called(before, folder) }} with {{ p.called(after, folder) }}.</p>
+<div class="row">
+<a class="button primary" href="/compare">See what changed</a>
+{{ p.take("Take a new snapshot") }}
+<a class="button" href="/report?format=html" download>{{ p.icon("download") }}Report</a>
+</div>
+</div>
+<img class="emblem" src="/static/icon.svg" alt="" width="170" height="170">
+</section>
+
+<dl class="tiles">
+<div class="panel"><dt>Changes</dt><dd class="big">{{ "{:,}".format(found.changes|length) }}</dd>
+<dd class="note {{ "amber" if found.changes else "green" }}">{% if found.changes %}on {{ changes.values()|select|list|length }} of {{ now.devices|length }} devices{% else %}as it was at the baseline{% endif %}</dd></div>
+{% set failed = lines|selectattr("outcome", "equalto", "failed")|list %}
+<div class="panel"><dt>Checks failed</dt>
+{% if checked %}<dd class="big">{{ failed|length }}<small> of {{ lines|length }}</small></dd>
+<dd class="note {{ "red" if failed else "green" }}"><a href="/checks">{{ failed[0].check.name if failed else "All of them passed" }}</a></dd>
+{% elif mistakes %}<dd class="big">none made</dd><dd class="note red"><a href="/checks">There is a mistake in the file</a></dd>
+{% else %}<dd class="big">none yet</dd><dd class="note cyan"><a href="/checks">Add the first one</a></dd>{% endif %}</div>
+<div class="panel"><dt>Paths changed</dt>
+{% if paths %}<dd class="big">{{ "{:,}".format(paths.changed) }}</dd>
+<dd class="note {{ paths.kinds[0].look if paths.kinds else "green" }}">{% if paths.kinds %}<a href="/paths">{{ paths.kinds[0].title }}: {{ paths.kinds[0].size|count("path") }}</a>{% else %}every packet goes where it did{% endif %}</dd>
+{% else %}<dd class="big">not followed</dd><dd class="note cyan"><a href="/paths">Follow them</a></dd>{% endif %}</div>
+<div class="panel"><dt>Error counters up</dt><dd class="big">{{ rose|length }}</dd>
+<dd class="note {{ "amber" if rose else "green" }}">{% if rose %}{{ rose[0].path[1] }} on {{ rose[0].device }}{% if rose|length > 1 %} and {{ rose|length - 1 }} more{% endif %}{% else %}no new errors{% endif %}</dd></div>
+</dl>
+
+<div class="split">
+<section class="panel wide">
+<h2>What changed <a href="/compare">Device by device</a></h2>
+{% if same %}
+<div class="scroll"><table>
+<thead><tr><th scope="col">What</th><th scope="col">Where</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Result</th></tr></thead>
+<tbody>
+{% for one in same[:9] %}
+<tr><td><strong>{{ one.said.what|clean }}</strong><code class="sub">{{ one.said.change.feature }}{{ " " ~ one.said.fields if one.said.fields }}</code></td>
+<td>{% if one.devices|length <= 2 %}{% for device in one.devices %}<a href="/device?{{ {"name": device, "feature": one.said.change.feature}|query }}">{{ device }}</a>{{ ", " if not loop.last }}{% endfor %}{% else %}<span title="{{ one.devices|join(", ") }}">{{ one.devices|length }} devices</span>{% endif %}</td>
+<td class="muted"><code>{{ one.said.before|clean }}</code></td><td><code class="strong">{{ one.said.after|clean }}</code></td>
+<td>{{ p.pill(one.said.look, one.said.result) }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% if same|length > 9 %}<p class="muted">What is down or gone comes first, and the same change on several devices is one line. {{ same|length - 9 }} more lines are under Compare.</p>{% endif %}
+{% else %}<p class="empty">Nothing changed in what was compared.</p>{% endif %}
+{% if found.gaps %}<p>{{ p.pill("amber", "Not compared") }} {{ found.gaps|length|count("table") }}. <a href="/compare#gaps">See why</a></p>{% endif %}
+</section>
+
+<div class="stack">
+<section class="panel">
+<h2>Checks <a href="/checks">Details</a></h2>
+{% for line in lines[:7] %}
+<div class="line"><div><strong>{{ line.check.name }}</strong><span class="sub">{% if line.outcome == "failed" %}{{ line.mine[0].device }}: {{ line.mine[0].why[0]|clean }}{% if line.mine|length > 1 %}, and on {{ (line.mine|length - 1)|count("other device") }}{% endif %}{% else %}{{ line.where or line.results|length|count("device") }}{% endif %}</span></div>{{ p.verdict(line.outcome) }}</div>
+{% else %}
+<p class="empty">{% if mistakes %}{{ mistakes|length|count("mistake") }} in the file of checks.{% else %}No checks yet. A check says what must be true, whatever changes.{% endif %}</p>
+{% endfor %}
+{% if lines|length > 7 %}<p class="muted">and {{ lines|length - 7 }} more</p>{% endif %}
+</section>
+{% if paths and paths.kinds %}
+<section class="panel">
+<h2>Where packets go <a href="/paths">All paths</a></h2>
+{% for kind in paths.kinds[:3] %}
+<div class="line"><div><strong>{{ kind.title }}</strong>
+{% set one = kind.groups[0] %}
+<span class="sub">{{ one.concerned[0][0].destinations }} from {{ one.concerned[0][0].devices }}</span></div>
+<a class="pill {{ kind.look }}" href="/paths?{{ {"from": one["from"], "to": one.to, "vrf": one.vrf if one.vrf != "default" else ""}|query }}">{{ kind.size|count("path") }}</a></div>
+{% endfor %}
+</section>
+{% endif %}
+<section class="panel">
+<h2>Devices <a href="/devices">All</a></h2>
+{% for name, entry in (now.devices.items()|list)[:8] %}
+<a class="line device" href="/device?{{ {"name": name}|query }}"><span class="chip">{{ p.icon("devices") }}</span><span><strong>{{ name }}</strong><span class="sub">{{ platforms.get(entry.platform, entry.platform) }}{{ ", " ~ hosts[name].host if name in hosts }}</span></span>
+{% if entry.errors %}{{ p.pill("amber", "Not read" if "connect" in entry.errors else "In part") }}{% else %}<span class="{{ "" if changes.get(name) else "muted" }}">{{ changes[name]|count("change") if changes.get(name) else "no change" }}</span>{% endif %}</a>
+{% endfor %}
+{% if now.devices|length > 8 %}<p class="muted">and {{ now.devices|length - 8 }} more</p>{% endif %}
+</section>
+</div>
+</div>
+
+<section>
+<h2>Connect pyNSV to what you already run</h2>
+<div class="cards">
+{% for link in links %}
+<div class="panel card"><h3><span class="chip mark">{{ link.mark }}</span>{{ link.name }}</h3><p>{{ link.about }}</p><a class="button" href="/integrations#{{ link.key }}">Connect</a></div>
+{% endfor %}
+</div>
+</section>
+{% endblock %}

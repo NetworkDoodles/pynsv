@@ -115,6 +115,16 @@ def tried(entry: DeviceSnapshot) -> tuple[set[str], set[str]]:
     return features, names - features
 
 
+def held(baseline: Snapshot) -> tuple[set[str], set[str]]:
+    """The features and the extra commands a baseline has for any of its devices."""
+    features, commands = set(baseline.models), set()
+    for entry in baseline.devices.values():
+        held, extra = tried(entry)
+        features |= held
+        commands |= extra
+    return features, commands
+
+
 def compare(before: Snapshot, after: Snapshot, *, devices: Iterable[str] | None = None,
             features: Iterable[str] | None = None, commands: bool = True,
             baseline: bool = False, include_volatile: bool = False,

@@ -1,0 +1,45 @@
+{% import "_parts.html" as p %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ title }} | pyNSV</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/pynsv.css">
+<script src="/static/pynsv.js" defer></script>
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="shell">
+<aside class="side">
+<a class="brand" href="/" aria-label="pyNSV, to the dashboard"><img src="/static/icon.svg" alt="" width="46" height="46">{{ wordmark }}</a>
+<nav aria-label="Pages">
+<p class="group">Verify</p>
+{% for key, name in [("dashboard", "Dashboard"), ("compare", "Compare"), ("checks", "Checks"), ("devices", "Devices"), ("paths", "Paths"), ("snapshots", "Snapshots")] %}
+<a href="{{ "/" if key == "dashboard" else "/" ~ key }}"{% if nav == key %} class="active" aria-current="page"{% endif %}>{{ p.icon(key) }}{{ name }}</a>
+{% endfor %}
+<p class="group">Connect</p>
+<a href="/integrations"{% if nav == "integrations" %} class="active" aria-current="page"{% endif %}>{{ p.icon("integrations") }}Integrations</a>
+</nav>
+<div class="promise">{{ p.pill("green", "Read-only") }}
+<p>pyNSV only sends show commands. It never changes a device.</p>
+<p><a href="{{ docs }}" rel="noreferrer" target="_blank">Documentation</a> <span class="muted">{{ version }}</span></p></div>
+</aside>
+<main id="main" class="main">
+<header class="topbar">
+<p class="crumb"><span>~ / {{ folder.root.name if not demo else "demo" }} /</span> {{ title|lower }}</p>
+<div class="row">
+{% if demo %}{{ p.pill("amber", "Demo, a made-up network") }}{% endif %}
+{% if job %}<a class="pill cyan" href="/snapshot">Reading {{ job.finished }} of {{ job.rows|length }}</a>{% endif %}
+{% block status %}{% endblock %}
+</div>
+</header>
+{% if notice %}<p class="notice {{ notice[0] }}" role="status">{{ notice[1] }}</p>{% endif %}
+{% block main %}{% endblock %}
+</main>
+</div>
+</body>
+</html>

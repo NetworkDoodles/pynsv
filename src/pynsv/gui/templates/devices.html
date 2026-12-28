@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block main %}
+{% if mistake %}<p class="notice red">{{ mistake|clean }}</p>{% endif %}
+<section class="panel">
+<h1 class="small">{{ names|length|count("device") }}{% if last %} <small>as of {{ p.when(last) }}</small>{% endif %}</h1>
+{% if names %}
+<div class="scroll"><table>
+<thead><tr><th scope="col">Device</th><th scope="col">Platform</th><th scope="col">Address</th>{% for key, name in features.items() %}<th scope="col" class="number">{{ name }}</th>{% endfor %}<th scope="col">Since the baseline</th><th scope="col">Read</th></tr></thead>
+<tbody>
+{% for name in names %}
+{% set entry = now.devices.get(name) %}{% set host = testbed.devices.get(name) %}
+<tr><td><a href="/device?{{ {"name": name}|query }}"><strong>{{ name }}</strong></a></td>
+<td>{{ platforms.get((entry or host).platform, (entry or host).platform) }}</td><td><code>{{ host.host if host else "" }}</code></td>
+{% for key in features %}<td class="number">{% if entry and key in entry.features %}{{ "{:,}".format(entry.features[key].values()|first|default({}, true)|length) }}{% else %}<span class="muted" title="{{ "not supported" if entry and key in entry.unsupported else "not read" }}">-</span>{% endif %}</td>{% endfor %}
+<td>{{ changes[name]|count("change") if changes.get(name) else "" }}</td>
+<td>{% if not entry %}{{ p.pill("cyan", "Not yet") }}{% elif "connect" in entry.errors %}{{ p.pill("red", "No answer") }}{% elif entry.errors %}{{ p.pill("amber", "In part") }}{% else %}{{ p.pill("green", "Read") }}{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<div class="row">{{ p.take() }}</div>
+{% else %}<p class="empty">There is no testbed in this folder yet. Add the first device below, and one is made.</p>{% endif %}
+</section>
+<section class="panel"><h2>Add a device</h2>
+<p class="muted">It goes into {{ source or "testbed.yaml" }}. The login doesn't: pyNSV asks for it when it needs it.</p>
+<form class="filters" method="post" action="/devices">
+<label>Name <input name="name" required maxlength="100" autocomplete="off" placeholder="leaf1"></label>
+<label>Address or host name <input name="host" required maxlength="253" autocomplete="off" placeholder="192.0.2.11"></label>
+<label>Platform <select name="platform">{% for key in known %}<option value="{{ key }}">{{ platforms.get(key, key) }}</option>{% endfor %}</select></label>
+<button>{{ p.icon("add") }}Add</button></form>
+</section>
+{% endblock %}

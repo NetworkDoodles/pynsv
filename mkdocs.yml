@@ -23,6 +23,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Getting started: getting-started.md
+  - In a browser: gui.md
   - Checks in YAML: checks.md
   - Writing tests: writing-tests.md
   - In a pipeline: ci.md

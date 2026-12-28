@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="panel hero flat"><div>
+<h1>{{ every|length|count("snapshot") if every else "No snapshot yet" }}</h1>
+<p>A snapshot is the state of every device at one moment, in a file. The baseline is the one everything is compared with.</p>
+<div class="row">{% if testbed.devices %}{{ p.take(look="primary") }}{% if missing %}<span class="muted">It asks for the login first.</span>{% endif %}{% else %}<a class="button primary" href="/devices">Add a device first</a>{% endif %}</div>
+</div></section>
+{% if every %}
+<section class="panel"><div class="scroll"><table>
+<thead><tr><th scope="col">Taken</th><th scope="col">File</th><th scope="col">Size</th><th scope="col"></th></tr></thead><tbody>
+{% for saved in every %}
+<tr><td><strong>{{ p.when(saved) }}</strong></td><td><code>{{ saved.name }}</code></td><td>{{ saved.size|filesizeformat }}</td>
+<td class="actions">{% if folder.is_baseline(saved) %}{{ p.pill("cyan", "Baseline") }}{% else %}<a class="button small" href="/compare?{{ {"after": saved.name}|query }}">Compare</a>
+<form method="post" action="/baseline" class="inline"><input type="hidden" name="name" value="{{ saved.name }}"><button class="small">Make it the baseline</button></form>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<p class="muted">They are plain files, so delete the ones you don't need. A new baseline doesn't replace the old one: that stays in the list.</p></section>
+{% endif %}
+{% endblock %}

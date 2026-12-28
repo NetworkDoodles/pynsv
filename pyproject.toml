@@ -7,8 +7,9 @@ name = "pynsv"
 version = "0.5.0.dev0"
 description = "Multi-vendor network state testing: collect, normalize, snapshot and diff, driven from pytest"
 readme = "README.md"
-license = "Apache-2.0"
-license-files = ["LICENSE"]
+# pyNSV is Apache-2.0. The fonts of its pages are under the SIL Open Font License.
+license = "Apache-2.0 AND OFL-1.1"
+license-files = ["LICENSE", "src/pynsv/gui/static/fonts/OFL.txt"]
 requires-python = ">=3.11"
 authors = [{ name = "David Henderson", email = "dhenderson@networkdoodles.com" }]
 keywords = ["network", "testing", "pytest", "network automation", "cisco", "arista", "juniper"]
@@ -41,6 +42,8 @@ genie = ["genie.libs.parser>=26.11", "packaging", "netaddr"]
 # The MCP server (pynsv-mcp), on the official SDK. 2.3 is the oldest release the
 # tests have run on. 1.x has a different server class.
 mcp = ["mcp>=2.3,<3"]
+# The pages of pynsv gui. With ssh, so this one extra is all it takes.
+gui = ["pynsv[ssh]", "starlette>=1.0", "uvicorn>=0.40", "jinja2>=3.1"]
 
 [project.urls]
 Documentation = "https://pynsv.readthedocs.io"
@@ -56,7 +59,8 @@ pynsv-mcp = "pynsv.mcp:main"
 pynsv = "pynsv.pytest_plugin"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff", "pyright"]
+# httpx2 is what Starlette's test client sends requests with.
+dev = ["pytest>=8", "ruff", "pyright", "httpx2"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pynsv"]

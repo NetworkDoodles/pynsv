@@ -1,0 +1,73 @@
+# In a browser
+
+`pynsv gui` shows snapshots, comparisons, checks and paths as pages in a browser. It is an
+extra, because the commands don't need it:
+
+```bash
+pip install "pynsv[gui]"
+```
+
+This includes SSH. Look around in a made-up network first, without any device:
+
+```bash
+pynsv gui --demo
+```
+
+The demo has seven devices and a link that broke. Each new snapshot switches between the broken
+network and the repaired one. Everything in it is gone when you stop it.
+
+## With your own network
+
+```bash
+pynsv gui my-network
+```
+
+The pages work on the files of a folder, here `my-network`. They are the files the commands use,
+so you can switch between the two:
+
+| File | What it is |
+|---|---|
+| `testbed.yaml` | The devices. The page **Devices** adds one. |
+| `checks.yaml` | [What must be true](checks.md). The page **Checks** adds one. |
+| `baseline.json` | The snapshot everything is compared with. |
+| `snapshots/` | The other snapshots, named after the time they were taken. |
+
+If yours have other names, say so with `--testbed`, `--checks` and `--baseline`.
+
+Start with an empty folder if you like. Add the devices, take a snapshot while all is well, and
+make it the baseline. After a change, take another one. The dashboard then shows what is down,
+which checks fail and which packets go somewhere else.
+
+## The login
+
+A login never goes into a file. If `PYNSV_USERNAME` and `PYNSV_PASSWORD` aren't set, the pages ask
+for the login before the first snapshot and keep it in memory until you stop the program or choose
+**Forget it**. A read-only account is enough.
+
+pyNSV sends `show` commands here too, and nothing else. No page changes a device.
+
+## Who can open it
+
+Only your own machine, and only with the key in the address that `pynsv gui` prints. The key is
+new each time. Without it, other programs and other websites in your browser get nothing.
+
+`--host 0.0.0.0` lets other machines connect. Everybody with the address and the key can then see
+your network and take snapshots with your login. The connection isn't encrypted, so do this only
+behind something that adds HTTPS, or on a network you trust.
+
+## Options
+
+| Option | What it does |
+|---|---|
+| `--demo` | Shows the made-up network. |
+| `--port N` | Listens there. The default is 8765, or another port if that is taken. |
+| `--host ADDRESS` | Listens on another address than this machine's own. |
+| `--no-browser` | Prints the address and opens nothing. |
+| `--replay DIR` | Answers from recordings, without a network. |
+| `--known-hosts FILE` | Keeps the devices' SSH keys in this file. |
+| `--workers N` | Reads this many devices at once. The default is 10. |
+
+## In a pipeline and elsewhere
+
+The page **Integrations** has the files for GitLab CI, GitHub Actions, Jenkins, cron and an MCP
+client, filled in with the names in your folder. [In a pipeline](ci.md) explains them.

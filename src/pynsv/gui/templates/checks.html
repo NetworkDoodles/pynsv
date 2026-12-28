@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block main %}
+{% if mistakes %}
+<section class="panel hero flat"><div><h1>{{ mistakes|length|count("mistake") }} in the checks</h1>
+<p>No check is made until the file can be read as a whole.</p>
+<ul class="mistakes">{% for one in mistakes %}<li><code>{{ one|clean }}</code></li>{% endfor %}</ul></div></section>
+{% elif checked %}
+<section class="panel hero flat"><div>
+<p class="command">$ pynsv check --checks {{ files|join(" ") }} --snapshot {{ after.name }}</p>
+<h1>{{ headline }}</h1>
+<p class="muted">Made on {{ p.called(after, folder) }}.</p>
+</div></section>
+<section class="panel">
+{% for line in lines %}
+<details class="check"{% if line.outcome in ("failed", "not_checked") %} open{% endif %}>
+<summary><span><strong>{{ line.check.name }}</strong><span class="sub">{{ line.where or line.results|length|count("device") }}, {{ line.check.at }}</span></span>{{ p.verdict(line.outcome) }}</summary>
+<table><tbody>
+{% for result in line.results if result.outcome == line.outcome or result.why %}
+<tr><td><a href="/device?{{ {"name": result.device}|query }}">{{ result.device }}</a></td><td>{% for why in result.why[:20] %}<div>{{ why|clean }}</div>{% else %}{{ {"passed": "holds", "skipped": "doesn't have what this is about"}.get(result.outcome, "") }}{% endfor %}{% if result.why|length > 20 %}<div class="muted">and {{ result.why|length - 20 }} more</div>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table>
+</details>
+{% endfor %}
+</section>
+{% else %}
+<section class="panel hero flat"><div><h1>No checks yet</h1>
+<p>A baseline says "the same as last time". A check says what must be true, whatever changes: every session up, a packet that must arrive, a cable that belongs in a port.</p></div></section>
+{% endif %}
+{% if ready %}
+<section><h2>Add a check</h2>
+<p class="muted">These hold on your network now, so they tell you when that ends.</p>
+<div class="cards">
+{% for idea in ready %}
+<form method="post" action="/checks" class="panel card"><h3>{{ idea.name }}</h3><pre>{{ idea.text }}</pre><input type="hidden" name="text" value="{{ idea.text }}"><button>{{ p.icon("add") }}Add</button></form>
+{% endfor %}
+</div></section>
+{% endif %}
+<section class="panel"><h2>Write your own</h2>
+<p class="muted">It is added to {{ files[0] if files else "checks.yaml" }}, where you can go on editing it. <a href="{{ docs }}checks/" rel="noreferrer" target="_blank">What a check can say</a></p>
+<form method="post" action="/checks"><label class="over">A check, as an item of the list
+<textarea name="text" rows="6" spellcheck="false" required placeholder="- name: leaf1 gets its routes from spine1
+  devices: leaf1
+  bgp:
+    10.0.12.2: {state: established}"></textarea></label><button>{{ p.icon("add") }}Add</button></form>
+</section>
+{% endblock %}

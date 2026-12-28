@@ -129,13 +129,15 @@ def _learn_device(device: Device, factory: TransportFactory, features: list[str]
 
 def learn(testbed: Testbed, factory: TransportFactory,
           features: Iterable[str] | Mapping[str, Collection[str]] = FEATURES,
-          commands: Iterable[str] = (), workers: int = 1) -> Snapshot:
+          commands: Iterable[str] = (), workers: int = 1,
+          done: Callable[[str, DeviceSnapshot], None] | None = None) -> Snapshot:
     """Read every feature from every device. A failure is recorded, never dropped.
 
     ``features`` can also say which ones to read from each device, by its name.
     ``commands`` are extra show commands to parse with Genie (needs the ``genie`` extra).
     ``workers`` is how many devices to read at once; ``factory`` is then called from
-    several threads. The snapshot is the same however many there are.
+    several threads. The snapshot is the same however many there are. ``done`` is called for
+    each device that has been read, from one of those threads.
     """
     if isinstance(features, Mapping):
         wanted = {name: list(features.get(name, ())) for name in testbed.devices}
@@ -158,7 +160,10 @@ def learn(testbed: Testbed, factory: TransportFactory,
     redact.watch(testbed)
 
     def read(name: str) -> DeviceSnapshot:
-        return _learn_device(testbed.devices[name], factory, wanted[name], commands, redact)
+        entry = _learn_device(testbed.devices[name], factory, wanted[name], commands, redact)
+        if done:
+            done(name, entry)
+        return entry
 
     workers = max(1, min(workers, len(wanted)))
     if workers == 1:
