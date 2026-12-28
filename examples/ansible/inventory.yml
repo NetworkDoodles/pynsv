@@ -1,0 +1,11 @@
+# The two devices of ../prepost. An Ansible inventory for these platforms needs nothing extra.
+all:
+  children:
+    network:
+      hosts:
+        leaf1:
+          ansible_host: 192.0.2.11
+          ansible_network_os: arista.eos.eos
+        r1:
+          ansible_host: 192.0.2.41
+          ansible_network_os: cisco.ios.ios

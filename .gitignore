@@ -13,3 +13,5 @@ lab-recordings/
 lab*.json
 site/
 /examples/prepost/pynsv.*
+examples/ansible/before.json
+examples/ansible/change.html

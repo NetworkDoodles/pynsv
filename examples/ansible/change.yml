@@ -1,0 +1,24 @@
+# A change, with a look at the network before and after it.
+#
+# Without a network, from this folder:
+#   ansible-playbook -i inventory.yml change.yml \
+#     -e before=../prepost/recordings/before -e after=../prepost/recordings/after
+- name: Change the network and see what else moved
+  hosts: network
+  gather_facts: false
+  tasks:
+    - name: Save the state before the change
+      networkdoodles.pynsv.snapshot:
+        dest: before.json
+        replay: "{{ before | default(omit) }}"
+
+    - name: Make the change
+      ansible.builtin.debug:
+        msg: Your own tasks go here
+
+    - name: Nothing else changed, and what must be true is true
+      networkdoodles.pynsv.check:
+        baseline: before.json
+        checks: [../prepost/checks.yaml]
+        reports: [change.html]
+        replay: "{{ after | default(omit) }}"

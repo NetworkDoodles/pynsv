@@ -1,0 +1,14 @@
+namespace: networkdoodles
+name: pynsv
+version: 0.5.0
+readme: README.md
+authors:
+  - David Henderson <dhenderson@networkdoodles.com>
+description: Snapshots, comparisons and checks of network state with pyNSV. Read-only.
+license:
+  - Apache-2.0
+tags: [network, networking, monitoring, cisco, arista, juniper]
+repository: https://gitlab.com/networkdoodles/pynsv
+documentation: https://pynsv.readthedocs.io/en/latest/ansible/
+homepage: https://pynsv.readthedocs.io
+issues: https://gitlab.com/networkdoodles/pynsv/-/issues

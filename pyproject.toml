@@ -60,7 +60,13 @@ pynsv = "pynsv.pytest_plugin"
 
 [dependency-groups]
 # httpx2 is what Starlette's test client sends requests with.
-dev = ["pytest>=8", "ruff", "pyright", "httpx2"]
+dev = [
+    "pytest>=8",
+    "ruff",
+    "pyright",
+    "httpx2",
+    "ansible-core>=2.18",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pynsv"]

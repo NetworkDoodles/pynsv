@@ -27,6 +27,7 @@ nav:
   - Checks in YAML: checks.md
   - Writing tests: writing-tests.md
   - In a pipeline: ci.md
+  - With Ansible: ansible.md
   - Paths: paths.md
   - Firewalls: firewalls.md
   - Models: models.md

@@ -229,6 +229,19 @@ So does a GitHub Action:
 [docs/ci.md](https://pynsv.readthedocs.io/en/latest/ci/) says what to get ready
 first, and has a job for Jenkins.
 
+## With Ansible
+
+The collection `networkdoodles.pynsv` does the same from a playbook, with the hosts of your
+inventory:
+
+```yaml
+- networkdoodles.pynsv.check:
+    baseline: before.json
+    checks: [checks.yaml]
+```
+
+[With Ansible](https://pynsv.readthedocs.io/en/latest/ansible/) shows a whole change.
+
 ## Paths
 
 From 0.5.0, pyNSV follows packets through a snapshot, by the routing table each device
