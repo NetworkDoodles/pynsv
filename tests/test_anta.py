@@ -135,6 +135,19 @@ def test_what_wasnt_read_doesnt_pass(folder, answers, said):
 
 
 @needs_anta
+def test_eos_says_in_json_that_a_protocol_is_off(folder):
+    # What cEOS 4.37 answers without BGP. ANTA knows this one, and fails the test for it.
+    text = ("anta.tests.routing.bgp: [{VerifyBGPPeerCount: {address_families: [{afi: ipv4, "
+            "safi: unicast, vrf: default, num_peers: 1}]}}]")
+    off = '{"errors": ["BGP inactive"]}'
+    plan, _ = prepared(folder, catalog(folder, text))
+    sent = plan.parts["leaf1"][0].definition.test.commands
+    (result,), _ = ask(folder, text, {
+        f"{one.command} | json revision {one.revision}": off for one in sent})
+    assert result.outcome == "failed"
+
+
+@needs_anta
 def test_nothing_but_show_is_sent(folder):
     text = ("anta.tests.connectivity: [{VerifyReachability: {hosts: [{source: Loopback0, "
             "destination: 192.0.2.1}]}}]\n"

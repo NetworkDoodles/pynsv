@@ -91,9 +91,11 @@ devices has are left out, and `pynsv check` says how many.
   checked".
 - The tests on security advisories go by the version the switch reports. Some also need its
   exact hardware, which pyNSV doesn't pass on, and are "not checked".
+- A command that this model of switch doesn't have makes some tests "not checked" here and
+  "skipped" in ANTA. Over SSH the switch doesn't say which word it didn't know, and ANTA goes
+  by that.
+- The login needs privileged mode for tests that read the running config, as it does in ANTA.
 
-!!! note
-    This has been tried on recorded and made-up output, and not on a live switch yet. ANTA's
-    tests ask for one revision of the data, which pyNSV writes as `| json revision 1`. If your
-    EOS doesn't take that, the test is "not checked" and says so. Then please
-    [open an issue](https://gitlab.com/networkdoodles/pynsv/-/issues).
+This was compared with ANTA's own eAPI login on cEOS 4.37: 171 tests, and the same result for
+all but seven. Six of those send something other than `show`, and one is for hardware that
+cEOS doesn't have. Those seven were "not checked".

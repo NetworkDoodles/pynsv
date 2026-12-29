@@ -238,7 +238,12 @@ def _device(device: Device, transport: Transport) -> Any:
                            collection_id: str | None = None) -> None:
             # In this device's own thread and loop, so waiting for the answer keeps nobody up.
             try:
-                command.output = _answer(command, transport)
+                found = _answer(command, transport)
+                # "BGP inactive" and the like. ANTA has its own list of what these mean.
+                if isinstance(found, dict) and found.keys() == {"errors"}:
+                    command.errors = [str(one) for one in found["errors"]]
+                else:
+                    command.output = found
             except (TransportError, ValueError) as exc:
                 said = " ".join(str(exc).split()).removeprefix(f"{device.name}: ")
                 command.errors = [said.removeprefix("% ")]
