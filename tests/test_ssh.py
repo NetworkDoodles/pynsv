@@ -105,12 +105,13 @@ def test_a_missing_ssh_program_is_named(monkeypatch):
         SshTransport(device()).open()
 
 
-# Asks for a password, then answers as the host it was called for.
+# Asks for a password, then answers as the host it was called for. It starts one other program
+# and no more: on a busy machine each can take a second, and a login gets ten.
 FAKE_SSH = """\
 #!/bin/sh
 for host; do :; done
 sleep 0.5
-stty -echo; printf '%s password: ' "$host"; read -r _; stty echo
+printf '%s password: ' "$host"; read -r _
 printf '\\r\\n%s#' "$host"
 while read -r line; do
   case "$line" in "show whoami") printf 'I am %s\\r\\n' "$host";; esac
