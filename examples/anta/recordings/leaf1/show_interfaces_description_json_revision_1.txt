@@ -1,0 +1,1 @@
+{"interfaceDescriptions": {"Ethernet1": {"interfaceStatus": "up", "lineProtocolStatus": "up", "description": "spine1"}, "Ethernet2": {"interfaceStatus": "up", "lineProtocolStatus": "up", "description": "spine2"}}}

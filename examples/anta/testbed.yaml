@@ -1,0 +1,4 @@
+# Two Arista switches. The names and addresses are made up, and so are the recordings.
+devices:
+  leaf1: {host: 192.0.2.11, platform: eos}
+  leaf2: {host: 192.0.2.12, platform: eos}

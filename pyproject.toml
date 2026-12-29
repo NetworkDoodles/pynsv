@@ -45,6 +45,10 @@ mcp = ["mcp>=2.3,<3"]
 # The pages of pynsv gui. With ssh, so this one extra is all it takes.
 gui = ["pynsv[ssh]", "starlette>=1.0", "uvicorn>=0.40", "jinja2>=3.1"]
 
+# Arista's own tests, run over pyNSV's login. Its device class is what pyNSV builds on, and
+# 1.x keeps that as it is.
+anta = ["pynsv[ssh]", "anta>=1.11,<2"]
+
 [project.urls]
 Documentation = "https://pynsv.readthedocs.io"
 Source = "https://gitlab.com/networkdoodles/pynsv"

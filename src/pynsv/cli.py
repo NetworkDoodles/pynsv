@@ -307,23 +307,38 @@ def _check(args: argparse.Namespace) -> int:
             raise ValueError(f"--change needs servicenow: in {args.testbed}")
     planned = checks.plan(listed, {device: entry.platform
                                    for device, entry in source.devices.items()}, name)
+    arista: list[checks.Result] = []
     if isinstance(source, Snapshot):
         now = source
     else:
+        plan = None
+        if any(check.anta for check in listed):     # it takes a while to import
+            from . import anta
+            plan = anta.prepare(listed, planned)
+            planned = {device: rest for device, mine in planned.items()
+                       if (rest := [check for check in mine if not check.anta])}
+        every, factory = source, make_factory(args.replay, args.record, args.known_hosts)
         needed = checks.needs(planned, source.devices)
         if not baseline:        # leave the devices alone that no check needs
             source = Testbed(devices={device: source.devices[device] for device in needed})
         wanted = {device: features | needed.get(device, set()) for device in source.devices}
-        now = learn(source, make_factory(args.replay, args.record, args.known_hosts),
+        now = learn(source, factory,
                     {device: [f for f in FEATURES if f in mine] for device, mine in wanted.items()},
                     sorted(commands), args.workers)
         if args.save:
             now.save(args.save)
+        if plan:
+            from . import anta
+            arista = anta.run(plan, every, factory, args.workers)
+            listed = plan.checks
+            if plan.left_out:
+                print(f"  left out: {len(plan.left_out)} test(s) of ANTA, for tags that none of "
+                      "their devices has", file=sys.stderr)
     side = Side(name, now.created, live=not args.snapshot)
     found = compare(baseline, now, baseline=True, include_volatile=args.include_volatile,
                     names=(Path(args.baseline).name, name), live=side.live) if baseline else None
-    checked = Checked(side, listed, [*checks.make(planned, now, baseline), *firewalls]) \
-        if args.checks else None
+    checked = Checked(side, listed, [*checks.make(planned, now, baseline), *arista,
+                                    *firewalls]) if args.checks else None
     code = _answer(found, args, checked)
     sent = [_send(args, plugins, per_device(found, checked))] if args.send else []
     if args.change:

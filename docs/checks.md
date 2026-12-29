@@ -64,6 +64,7 @@ uv run pynsv check --checks checks.yaml --testbed testbed.yaml --replay recordin
 | `platform` | Only the devices of this platform: `iosxe`, `nxos`, `eos` or `junos`. |
 | `interfaces`, `bgp`, `ospf`, `ospfv3`, `routes`, `lldp` | What must be true of that table. A check can have more than one. |
 | `paths` | Where a packet from that device must go. |
+| `anta` | A catalog of [Arista's own tests](anta.md), for the Arista devices among them. |
 | `firewall`, `flows` | What the saved config of a firewall must allow and block. |
 
 ## What to say about a table

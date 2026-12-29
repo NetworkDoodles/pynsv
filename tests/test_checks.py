@@ -548,7 +548,7 @@ def test_every_mistake_is_found_at_once(wrong):
             (22, "bgp says nothing that must be true. Add every, count or the name of a BGP "
                  "neighbour"),
             (23, "'nothing' looks at nothing. Add interfaces, bgp, ospf, ospfv3, routes, lldp, "
-                 "paths or flows"),
+                 "paths, flows or anta"),
             (24, "this check has no name, and a report goes by the names")]]
 
 
@@ -617,7 +617,7 @@ def test_a_file_that_is_not_right(wrong, text, line, said):
                                            "Did you mean iosxe?"),
     ("colour: red\n    bgp: {count: 1}", "a check has no 'colour'. It has name, devices, "
      "platform, interfaces, bgp, ospf, ospfv3, routes, lldp, paths, "
-     "firewall or flows"),
+     "firewall, flows or anta"),
     ("bgp:\n      count: 1\n    bgp: {count: 2}", "'bgp' is here twice, first on line 3"),
 ])
 def test_a_value_that_can_not_be(wrong, block, said):

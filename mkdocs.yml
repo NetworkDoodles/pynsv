@@ -32,6 +32,7 @@ nav:
   - From SolarWinds: solarwinds.md
   - ServiceNow: servicenow.md
   - With Ansible: ansible.md
+  - Arista's own tests: anta.md
   - Paths: paths.md
   - Firewalls: firewalls.md
   - Models: models.md

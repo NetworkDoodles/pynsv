@@ -21,6 +21,7 @@ from .values import NUMBER, TEXT, Is, OneOf, Want, choice, first_kind, one_value
 _ABOUT = {"devices": TEXT, "platform": choice(PLATFORMS)}
 _WORDS = ("where", "every", "count")
 _FIREWALL = ("firewall", "flows")
+EOS = "eos"
 
 
 class CheckError(ValueError):
@@ -54,6 +55,15 @@ class Rows:
 
 
 @dataclass(frozen=True)
+class Catalog:
+    """A file with tests of ANTA, Arista's own, and the tags the devices have for it."""
+
+    file: str                           # as it is written: relative to the file of checks
+    line: int
+    tags: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class Check:
     name: str
     file: str                           # where it is written, and on which line
@@ -63,12 +73,15 @@ class Check:
     platform: Want | None = None
     paths: Paths | None = None
     flows: Flows | None = None          # it is about a saved config, and about no device
+    anta: Catalog | None = None
 
     @property
     def at(self) -> str:
         return f"{Path(self.file).name}, line {self.line}"
 
     def is_for(self, device: str, platform: str) -> bool:
+        if self.anta and platform != EOS:
+            return False
         return ((self.devices is None or self.devices.holds(device))
                 and (self.platform is None or self.platform.holds(platform)))
 
@@ -151,7 +164,7 @@ class _File:
         about: dict[str, Want] = {}
         tables: list[Rows] = []
         paths = None
-        flows = self.flows(node, given)
+        flows, anta = self.flows(node, given), self.anta(node, given)
         before = len(self.found)
         for key, value in node.pairs:
             with self.noting():
@@ -161,8 +174,8 @@ class _File:
                     paths = self.paths(value)
                 elif key.value in _ABOUT:
                     about[key.value] = one_value(_ABOUT[key.value], key.value, value)
-                elif key.value not in ("name", *_FIREWALL):
-                    known = ("name", *_ABOUT, *TABLES, "paths", *_FIREWALL)
+                elif key.value not in ("name", "anta", *_FIREWALL):
+                    known = ("name", *_ABOUT, *TABLES, "paths", *_FIREWALL, "anta")
                     raise Mistake(key.line, f"a check has no '{key.value}'"
                                   + (suggest(key.value, known) or f". It has {either(known)}"))
         name = given.get("name")
@@ -170,13 +183,13 @@ class _File:
             raise Mistake(node.line, "this check has no name, and a report goes by the names")
         if not isinstance(name, Text) or not name.value:
             raise Mistake(name.line, "the name of a check is a line of text")
-        if not tables and not paths and not given.keys() & set(_FIREWALL) \
+        if not tables and not paths and not given.keys() & {*_FIREWALL, "anta"} \
                 and len(self.found) == before:
             raise Mistake(node.line, f"'{name.value}' looks at nothing. Add "
-                                     f"{either((*TABLES, 'paths', 'flows'))}")
+                                     f"{either((*TABLES, 'paths', 'flows', 'anta'))}")
         self.checks.append(Check(" ".join(name.value.split()), str(self.path), node.line,
                                  tuple(tables), about.get("devices"), about.get("platform"),
-                                 paths, flows))
+                                 paths, flows, anta))
 
     def flows(self, node: Keys, given: dict[str, Node]) -> Flows | None:
         if not given.keys() & set(_FIREWALL):
@@ -187,13 +200,40 @@ class _File:
                 if name in given and not given.keys() >= set(_FIREWALL):
                     raise Mistake(given[name].line, f"{name} goes with {missing}")
             for key, _ in node.pairs:
-                if key.value in (*_ABOUT, *TABLES, "paths"):
+                if key.value in (*_ABOUT, *TABLES, "paths", "anta"):
                     raise Mistake(key.line, f"a check on a firewall's config has no '{key.value}'. "
                                             "Make it a check of its own")
             config = given["firewall"]
             if not isinstance(config, Text) or not config.value:
                 raise Mistake(config.line, "firewall is the name of one file, such as edge.cfg")
             return Flows(config.value, config.line, read_flows(given["flows"]))
+        return None
+
+    def anta(self, node: Keys, given: dict[str, Node]) -> Catalog | None:
+        if "anta" not in given:
+            return None
+        with self.noting():
+            for key, _ in node.pairs:
+                if key.value in (*TABLES, "paths"):
+                    raise Mistake(key.line, f"a check with ANTA's tests has no '{key.value}'. Make "
+                                            "it a check of its own")
+            value, tags = given["anta"], ()
+            if isinstance(value, Keys):
+                parts = {key.value: part for key, part in value.pairs}
+                if unknown := parts.keys() - {"catalog", "tags"}:
+                    raise Mistake(value.line, f"anta has no '{sorted(unknown)[0]}'. It has catalog "
+                                              "or tags")
+                if "tags" in parts:
+                    listed = parts["tags"]
+                    tags = tuple(one.value for one in (
+                        listed.items if isinstance(listed, Items) else (listed,))
+                        if isinstance(one, Text) and one.value)
+                    if not tags:
+                        raise Mistake(listed.line, "tags is a list of names, such as [leaf, dc1]")
+                value = parts.get("catalog", value)
+            if not isinstance(value, Text) or not value.value:
+                raise Mistake(value.line, "anta is the name of an ANTA catalog, such as anta.yaml")
+            return Catalog(value.value, value.line, tags)
         return None
 
     def paths(self, node: Node) -> Paths:

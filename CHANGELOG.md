@@ -10,6 +10,9 @@ What changed in each release.
   checks, device tables, drawn paths and ready-made pipeline files, on your own machine.
   `pynsv gui --demo` shows it with a made-up network.
   [In a browser](https://pynsv.readthedocs.io/en/latest/gui/) has the details.
+- **Arista's own tests.** `pip install "pynsv[anta]"`, and a check with `anta: catalog.yaml` runs an
+  ANTA catalog over pyNSV's SSH login, with the results beside your other checks.
+  [Arista's own tests](https://pynsv.readthedocs.io/en/latest/anta/) has the details.
 - **Firewall rules as checks.** A check with `firewall: edge.cfg` and `flows:` says what a saved
   ASA or FTD config must allow and block. It needs no testbed, so a pipeline can judge a change of
   rules before it is made.

@@ -1,0 +1,14 @@
+# A catalog as ANTA itself takes it: https://anta.arista.com/stable/usage-inventory-catalog/
+anta.tests.system:
+  - VerifyUptime:
+      minimum: 86400
+  - VerifyNTP:
+anta.tests.interfaces:
+  - VerifyInterfacesStatus:
+      interfaces:
+        - {name: Ethernet1, status: up}
+        - {name: Ethernet2, status: up}
+anta.tests.connectivity:
+  - VerifyReachability:
+      hosts:
+        - {source: Loopback0, destination: 192.0.2.1}

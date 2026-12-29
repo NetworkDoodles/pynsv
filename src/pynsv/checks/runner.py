@@ -28,6 +28,7 @@ from .values import Want
 
 Outcome = Literal["passed", "failed", "not_checked", "skipped"]
 Verdict = Literal["passed", "failed", "incomplete"]
+_LIVE = "ANTA's tests ask the device itself, and this is a snapshot: use --testbed"
 
 
 @dataclass(frozen=True)
@@ -81,7 +82,8 @@ def plan(checks: Iterable[Check], devices: Mapping[str, str], where: str) -> dic
         if unknown:
             mistakes.append(f"{check.at}: no device in {where} is called {either(unknown)}")
         elif not mine:
-            mistakes.append(f"{check.at}: '{check.name}' is for no device in {where}")
+            mistakes.append(f"{check.at}: '{check.name}' is for no "
+                            f"{'Arista EOS ' if check.anta else ''}device in {where}")
         for name in mine:
             found.setdefault(name, []).append(check)
     if mistakes:
@@ -218,6 +220,8 @@ class _Tables:
 
 
 def _check(check: Check, tables: _Tables, network: Callable[[], Network | _Unread]) -> Result:
+    if check.anta:
+        return Result(check, tables.device, "not_checked", (_LIVE,))
     outcomes: list[Outcome] = []
     why: list[str] = []
     for part in (*check.tables, *((check.paths,) if check.paths else ())):

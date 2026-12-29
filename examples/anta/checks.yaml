@@ -1,0 +1,7 @@
+# Arista's own tests beside your own checks, in one report:
+#
+#   pynsv check --checks checks.yaml --testbed testbed.yaml --replay recordings
+checks:
+  - name: ANTA
+    devices: leaf*
+    anta: anta.yaml

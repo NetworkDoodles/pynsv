@@ -46,6 +46,7 @@ pip install pynsv              # models, snapshots, diffs, the pytest plugin, re
 pip install "pynsv[ssh]"       # adds SSH, for talking to real devices
 pip install "pynsv[genie]"     # adds Genie's parser library for other show commands
 pip install "pynsv[gui]"       # adds pages in a browser, with SSH
+pip install "pynsv[anta]"      # adds Arista's own tests, with SSH
 pip install "pynsv[mcp]"       # adds the MCP server, pynsv-mcp (from 0.2.0)
 ```
 
