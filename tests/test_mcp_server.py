@@ -118,11 +118,18 @@ async def test_the_tools_are_listed_and_described(client):
 @pytest.mark.anyio
 async def test_the_list_of_tools_stays_short(client):
     # A client pays for this text in every session, and some have a limit: NetClaw's is 5,000
-    # tokens for one server, at 3.4 characters a token.
+    # tokens for one server, at 3.4 characters a token. Older releases of the SDK give every
+    # argument a title as well, which takes 500 of them.
+    def untitled(schema):
+        if isinstance(schema, dict):
+            return {k: untitled(v) for k, v in schema.items()
+                    if k != "title" or not isinstance(v, str)}
+        return [untitled(v) for v in schema] if isinstance(schema, list) else schema
+
     size = sum(len(json.dumps({"name": t.name, "description": t.description,
-                               "inputSchema": t.input_schema}))
+                               "inputSchema": untitled(t.input_schema)}))
                for t in (await client.list_tools()).tools)
-    assert size / 3.4 < 4900
+    assert size / 3.4 < 4500
 
 
 @pytest.mark.anyio

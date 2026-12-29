@@ -87,9 +87,8 @@ Offset = Annotated[int, Field(
     description="For the next page: next_offset from the last answer.",
     json_schema_extra={"minimum": 0})]
 Volatile = Annotated[bool, Field(
-    description="Also list what a change check leaves out: an error counter that fell, and "
-                "a BGP session that is down going from one down state to another. An error "
-                "counter that went up is always listed. Leave false for a change check.")]
+    description="Also list error counters that fell, and a BGP session going from one down "
+                "state to another. Leave false for a change check.")]
 
 
 def _about(fn: Callable[..., Any]) -> str:
@@ -146,9 +145,8 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         limit: Limit = 100,
         offset: Offset = 0,
     ) -> Answer:
-        """List the network devices this server can read: name, platform, management address
-        and port, and whether a login is available for each. Start here: the other tools take
-        these device names."""
+        """List the network devices this server can read: name, platform, address, and whether
+        a login is available. Start here: the other tools take these device names."""
         return _answer(does.list_devices(platform, limit, offset))
 
     @tool("pynsv_list_features", "Describe features", _LOCAL)
@@ -160,9 +158,8 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
             description="Show the commands for this operating system only.",
             json_schema_extra=_listed(PLATFORMS))] = None,
     ) -> Answer:
-        """Describe what can be read: each feature, the fields of its records, the filters
-        pynsv_get_state takes for it, and the show commands sent on each platform (the main
-        command first). Touches no device."""
+        """Describe what can be read: each feature, its fields, the filters pynsv_get_state
+        takes for it, and the show commands sent on each platform, the main one first."""
         return _answer(does.list_features(feature, platform))
 
     @tool("pynsv_get_state", "Read network state", _READS_DEVICES)
@@ -172,53 +169,46 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         snapshot: Annotated[str | None, Field(
             description="Read from this saved snapshot instead of from the devices.")] = None,
         vrf: Annotated[str | None, Field(
-            description="Only this VRF, for example default. For bgp, ospf, ospfv3, "
-                        "routes, arp and isis.")] = None,
+            description="Only this VRF, for example default.")] = None,
         prefix: Annotated[str | None, Field(
-            description="Routes only. With a mask (10.1.0.0/16): that prefix and every route "
-                        "inside it. A bare address (10.1.2.3): the route each device would "
-                        "use to reach it.")] = None,
+            description="Routes only. 10.1.0.0/16: that prefix and every route inside it. "
+                        "10.1.2.3: the route each device would use to reach it.")] = None,
         protocol: Annotated[str | None, Field(
-            description="Routes only: how the route was learned, for example bgp, ospf, "
-                        "static or connected.")] = None,
+            description="Routes only: bgp, ospf, static, connected and so on.")] = None,
         neighbor: Annotated[str | None, Field(
-            description="Only this neighbour. For bgp, ospf and ospfv3: an address or router "
-                        "ID. For lldp: a system name, chassis ID or management "
-                        "address. For arp: an address. For isis: its name.")] = None,
+            description="Only this neighbour. bgp, ospf, ospfv3: an address or router ID. "
+                        "lldp: a system name, chassis ID or management address. arp: an "
+                        "address. isis: its name.")] = None,
         interface: Annotated[str | None, Field(
-            description="Only this interface, for example Ethernet1 or Gi0/1. For routes, "
-                        "those whose next hop leaves by it.")] = None,
+            description="Only this interface, for example Ethernet1 or Gi0/1.")] = None,
         state: Annotated[str | None, Field(
-            description="Only records in this state. interfaces: up, down or admin_down. "
-                        "bgp: established, idle, active and so on. ospf and ospfv3: full, "
-                        "2way, init and so on. spanning_tree: forwarding, "
-                        "blocking and so on. gateways: active, standby, listen or "
-                        "down. isis: up, init or down. health: ok, "
-                        "warning, critical or unknown.")] = None,
+            description="Only records in this state, for example interfaces: down, "
+                        "admin_down. bgp: established, idle. ospf: full, 2way. "
+                        "spanning_tree: blocking. gateways: active, standby. health: "
+                        "ok, warning, critical.")] = None,
         limit: Limit = DEFAULT_LIMIT,
         offset: Offset = 0,
     ) -> Answer:
-        """Read one feature from the devices and return it in the same form for every vendor.
-        Reads live with show commands, unless snapshot names a saved one.
+        """Read one feature from the devices, in the same form for every vendor. Reads live
+        with show commands, unless snapshot names a saved one.
 
-        Returns, per device, how many records there are and a breakdown (BGP sessions by
-        state, routes by protocol), then one page of records. Filter before raising limit:
-        a routing table can hold thousands of routes. A device that could not be read is
-        listed under devices with a status other than ok and has nothing in records."""
+        Returns, per device, how many records there are and a breakdown, then one page of
+        records. Filter before raising limit: a routing table can hold thousands of routes.
+        A device that could not be read has a status other than ok under devices."""
         return _answer(does.get_state(feature, devices, snapshot, vrf, prefix, protocol,
                                          neighbor, interface, state, limit, offset))
 
     @tool("pynsv_take_snapshot", "Save a snapshot", _SAVES_A_FILE)
     def take_snapshot(
         name: Annotated[str, Field(
-            description="A name for the snapshot: up to 64 letters, digits, dots, dashes and "
-                        "underscores, for example before-change-1234. Must not exist yet.")],
+            description="A new name, for example before-change-1234: up to 64 letters, "
+                        "digits, dots, dashes and underscores.")],
         devices: Devices = None,
         features: Features = None,
     ) -> Answer:
-        """Read the state of the devices and save it under a name, to compare against later.
-        Take one before a change. Devices are only sent show commands. The snapshot is the
-        one thing written, and an existing snapshot is never replaced.
+        """Read the state of the devices with show commands and save it under a name, to
+        compare against later. Take one before a change. An existing snapshot is never
+        replaced.
 
         Returns, per device, how many records were read for each feature and what could not
         be read."""
@@ -244,29 +234,28 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         feature, with the value before and after. Touches no device. An interface error
         counter that went up is listed with kind rose.
 
-        verdict is unchanged only if everything was compared and nothing differs. Anything
-        read on one side only is listed under not_compared and is never shown as a change."""
+        verdict is unchanged only if everything was compared and nothing differs. What was
+        read on one side only is under not_compared, never shown as a change."""
         return _answer(does.diff_snapshots(before, after, devices, features,
                                               include_volatile, limit, offset))
 
     @tool("pynsv_check_baseline", "Check against a baseline", _READS_DEVICES)
     def check_baseline(
         baseline: Annotated[str, Field(
-            description="The snapshot to compare against, as pynsv_list_snapshots names it.")],
+            description="The name of the snapshot to compare against.")],
         devices: Devices = None,
         features: Features = None,
         include_volatile: Volatile = False,
         limit: Limit = DEFAULT_LIMIT,
     ) -> Answer:
         """Read the devices now and compare them with a saved snapshot, in one call. This is
-        the check to run after a change. It reads the devices and features the baseline holds
-        unless narrowed, and saves nothing.
+        the check to run after a change. It reads what the baseline holds unless narrowed,
+        and saves nothing.
 
         verdict is unchanged (everything compared, nothing differs), changed (see changes),
         or incomplete (nothing differs in what was read, but something could not be read).
         complete is false when something could not be compared, whatever the verdict:
-        not_compared says what and why. A feature a device has never supported is listed
-        there too, but doesn't count.
+        not_compared says what and why.
 
         An interface error counter that went up is always in changes, with kind rose.
         ignored_fields names what differed and was left out."""
@@ -275,7 +264,7 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
     @tool("pynsv_trace_path", "Follow a path", _LOCAL)
     def trace_path(
         snapshot: Annotated[str, Field(
-            description="The saved snapshot to go by, as pynsv_list_snapshots names it.")],
+            description="The name of the saved snapshot to go by.")],
         device: Annotated[str, Field(description="The device the packet starts from.")],
         destination: Annotated[str, Field(
             description="The address it goes to, for example 10.0.20.5.")],
@@ -283,8 +272,7 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
             description="The VRF it starts in. Leave out for the default one.")] = None,
     ) -> Answer:
         """Follow a packet from a device to an address, by the routing tables in a saved
-        snapshot. Touches no device. Take the snapshot of every device first: a path ends
-        where a device wasn't read.
+        snapshot of every device: a path ends where one wasn't read.
 
         verdict says how it ends and path gives the way in one line. hops has the route each
         device uses and every equal-cost next hop. arrives is true, false, or null if it
@@ -300,8 +288,7 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         offset: Offset = 0,
     ) -> Answer:
         """Say what a change did to where packets go: every destination from every device, in
-        two saved snapshots. Touches no device. Use it when routes or next hops changed, to
-        see what that means for traffic.
+        two saved snapshots. Touches no device.
 
         changes has one entry for each thing that happened, what was lost first, with the
         devices and destinations it concerns and one path before and after. verdict is
@@ -313,14 +300,13 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         snapshot: Annotated[str | None, Field(
             description="Check this saved snapshot instead of the devices.")] = None,
         baseline: Annotated[str | None, Field(
-            description="An older snapshot. It says which addresses a device had that doesn't "
-                        "answer, so a path to it can still be followed.")] = None,
+            description="An older snapshot, for the addresses of a device that doesn't "
+                        "answer now.")] = None,
         limit: Limit = DEFAULT_LIMIT,
         offset: Offset = 0,
     ) -> Answer:
-        """Make the checks the operator wrote down: what must be true of the state, of where
-        packets go, of what a firewall allows, and Arista's own tests (ANTA). Reads the devices
-        with show commands and saves nothing.
+        """Make the checks the operator wrote down: on the state, on where packets go, on what
+        a firewall allows, and Arista's own tests (ANTA). Saves nothing.
 
         verdict is passed, failed or incomplete. results has the failed ones first, each with
         the reason. not_checked means that what a check needs wasn't read: never report it as
@@ -351,11 +337,9 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
     @tool("pynsv_firewall_rules", "Look through firewall rules", _LOCAL)
     def firewall_rules(
         config: Annotated[str | None, Field(
-            description="The saved config to look at. Leave out to list the ones there "
-                        "are.")] = None,
+            description="The saved config. Leave out to list them.")] = None,
         compare_with: Annotated[str | None, Field(
-            description="A newer config: say what the change from config to this one "
-                        "does.")] = None,
+            description="A newer config, to say what the change does.")] = None,
         limit: Limit = DEFAULT_LIMIT,
         offset: Offset = 0,
     ) -> Answer:
@@ -374,16 +358,14 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         output: Annotated[str, Field(
             description="What the device printed, as it printed it.")],
         context: Annotated[str | None, Field(
-            description="For the features that need more commands: their outputs, one after "
-                        "another. The answer names the commands, in that order, under "
-                        "expects.context_commands.")] = None,
+            description="For the features that need more commands: their outputs, in the "
+                        "order of expects.context_commands in the answer.")] = None,
         limit: Limit = DEFAULT_LIMIT,
         offset: Offset = 0,
     ) -> Answer:
         """Turn show command output that somebody pasted into the same records
-        pynsv_get_state returns. Works offline: no device and no testbed. The output must be
-        from the main command for that platform and feature, which pynsv_list_features gives
-        and the answer repeats under expects."""
+        pynsv_get_state returns. Touches no device. The output must be from the main command
+        for that platform and feature, which the answer gives under expects."""
         return _answer(does.parse_output(platform, feature, output, context, limit, offset))
 
     def add_schema(feature: str) -> None:
