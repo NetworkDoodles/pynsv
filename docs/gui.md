@@ -13,6 +13,8 @@ This includes SSH. Look around in a made-up network first, without any device:
 pynsv gui --demo
 ```
 
+![The dashboard: 4 of 7 checks failed, 48 changes on 7 devices](img/gui-dashboard.jpg)
+
 The demo has seven devices and a link that broke. Each new snapshot switches between the broken
 network and the repaired one. Everything in it is gone when you stop it.
 
@@ -37,6 +39,14 @@ If yours have other names, say so with `--testbed`, `--checks` and `--baseline`.
 Start with an empty folder if you like. Add the devices, take a snapshot while all is well, and
 make it the baseline. After a change, take another one. The dashboard then shows what is down,
 which checks fail and which packets go somewhere else.
+
+**Compare** lists the changes device by device:
+
+![48 changes, with the value before and after each](img/gui-compare.jpg)
+
+**Paths** draws the way of a packet, before and now:
+
+![A packet from edge1 used to arrive at leaf2, and now leaves through the default route](img/gui-path.jpg)
 
 ## The login
 
