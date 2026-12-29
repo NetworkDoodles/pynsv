@@ -6,6 +6,7 @@ neighbour is in. So those two collectors send a second command and join the two.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from typing import Any
 
 from ntc_templates.parse import parse_output
@@ -18,6 +19,8 @@ from ..models import (
     BgpNeighbors,
     Gateway,
     Gateways,
+    Health,
+    HealthReading,
     Interface,
     Interfaces,
     IsisNeighbor,
@@ -50,11 +53,13 @@ from ._util import (
     cidr,
     dotted_area,
     gateway_state,
+    health_state,
     isis_level,
     isis_state,
     normalize_mac,
     ospf_role,
     ospf_state,
+    readings,
     stp_role,
     stp_state,
     to_int,
@@ -620,3 +625,69 @@ def isis(output: str, vrf_table: str = "") -> IsisNeighbors:
                 level=level,  # type: ignore[arg-type]
                 state=isis_state(m[4]))  # type: ignore[arg-type]
     return IsisNeighbors(neighbors=out)
+
+
+# " Control Processor       2.50%    100%  90%  95%  H", below "RP0 (ok, active)  H" where
+# there is more than one card.
+_CARD = re.compile(r"^(\S+) \([^)]*\)\s+[HWC]\s*$")
+_RESOURCE = re.compile(r"^\s+(Control Processor|DRAM)\s+(?:\d+MB\()?(\d+(?:\.\d+)?)%"
+                       r".*\s([HWC])\s*$")
+_LETTERS = {"H": "ok", "W": "warning", "C": "critical"}
+_IOS_CPU = re.compile(r"^CPU utilization for .*five minutes: (\d+)%", re.MULTILINE)
+_IOS_MEMORY = re.compile(r"^Processor\s+[0-9A-F]+\s+(\d+)\s+(\d+)\s", re.MULTILINE)
+# " SYSTEM INLET    1    GREEN    25 Celsius   0 - 56"
+_SENSOR = re.compile(r"^ (\S.*?) {2,}(\S+) +(\S.*?) {2,}(\d+) (Celsius|rpm)\b", re.MULTILINE)
+_FAN = re.compile(r"^\s+(\d+)\s+(\d+)\s+\d+\s+(\S.*?)\s{2,}", re.MULTILINE)
+_SUPPLIES = re.compile(r"^SW  PID .*Status +Sys Pwr.*\n--.*\n((?: ?\w+ .*\n?)+)", re.MULTILINE)
+
+
+# Classic IOS doesn't know "show platform resources", and a virtual router has no sensors.
+@collector(P, "health", "show platform resources", fallback="show processes cpu",
+           context=("show memory statistics", "show env all"))
+def health(output: str, more: str = "") -> Health:
+    found = [*_ios_cards(output)]
+    if not found:
+        cpu, memory = _IOS_CPU.search(output), _IOS_MEMORY.search(more)
+        if not cpu:
+            raise ParseError("no CPU in 'show platform resources' or 'show processes cpu'")
+        found.append(HealthReading(kind="cpu", name="CPU", percent=int(cpu[1])))
+        if memory:
+            found.append(HealthReading(kind="memory", name="Processor",
+                                       percent=round(100 * int(memory[2]) / int(memory[1]))))
+    return readings([*found, *_ios_hardware(more)])
+
+
+def _ios_cards(output: str) -> Iterator[HealthReading]:
+    card = ""
+    for line in output.splitlines():
+        if m := _CARD.match(line):
+            card = f"{m[1]} "
+        elif m := _RESOURCE.match(line):
+            yield HealthReading(
+                kind="cpu" if m[1] == "Control Processor" else "memory", name=card + m[1],
+                state=_LETTERS[m[3]], percent=round(float(m[2])))  # type: ignore[arg-type]
+
+
+def _ios_hardware(said: str) -> Iterator[HealthReading]:
+    for name, where, state, number, unit in _SENSOR.findall(said):
+        hot = unit == "Celsius"
+        yield HealthReading(kind="temperature" if hot else "fan", name=f"{name} {where}",
+                            state=health_state(state),  # type: ignore[arg-type]
+                            celsius=int(number) if hot else None)
+    for switch, fan, state in _FAN.findall(said.partition("Airflow direction")[2]):
+        yield HealthReading(kind="fan", name=f"FAN {switch}/{fan}",
+                            state=health_state(state))  # type: ignore[arg-type]
+    if m := re.search(r"^FAN is (.+?)\s*$", said, re.MULTILINE):      # Catalyst 2960X
+        yield HealthReading(kind="fan", name="FAN",
+                            state=health_state(m[1]))  # type: ignore[arg-type]
+    if m := re.search(r"^System Temperature Value: (\d+).*\nSystem Temperature State: (\S+)",
+                      said, re.MULTILINE):
+        yield HealthReading(kind="temperature", name="SYSTEM", celsius=int(m[1]),
+                            state=health_state(m[2]))  # type: ignore[arg-type]
+    for table in _SUPPLIES.findall(said):
+        for line in table.splitlines():
+            # A supply that is built in has no status, only "Good" under Sys Pwr.
+            status = line[36:53].strip() or line[53:62].strip()
+            if status.lower() != "not present":
+                yield HealthReading(kind="power", name=line[:4].strip(),
+                                    state=health_state(status))  # type: ignore[arg-type]

@@ -42,6 +42,7 @@ from ..inventory import Device, InventoryError, Testbed, load_testbed
 from ..models import FEATURES, MODELS
 from ..models.bgp import BgpState
 from ..models.gateways import GatewayState
+from ..models.health import HealthState
 from ..models.ospf import OspfState
 from ..models.routes import RouteProtocol
 from ..models.switching import StpState
@@ -159,6 +160,9 @@ _FACTS: dict[str, _Facts] = {
     "vxlan": _Facts(
         "VXLAN segments: VNI, the VLAN or VRF each is for, and the switches it floods to.",
         "VNI", ("vrf",)),
+    "health": _Facts(
+        "CPU, memory, temperature, fans and power supplies: what the device says of each, and "
+        "how much is in use.", "kind|name", ("state",), ("state", "kind")),
 }
 _STATES: dict[str, tuple[str, ...]] = {
     "interfaces": ("up", "down", "admin_down"),
@@ -168,6 +172,7 @@ _STATES: dict[str, tuple[str, ...]] = {
     "spanning_tree": get_args(StpState),
     "gateways": get_args(GatewayState),
     "isis": ("up", "init", "down"),
+    "health": get_args(HealthState),
 }
 _PROTOCOLS: tuple[str, ...] = get_args(RouteProtocol)
 

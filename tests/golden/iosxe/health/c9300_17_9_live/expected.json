@@ -1,0 +1,88 @@
+{
+  "readings": {
+    "cpu|Control Processor": {
+      "kind": "cpu",
+      "name": "Control Processor",
+      "state": "ok",
+      "percent": 2,
+      "celsius": null
+    },
+    "memory|DRAM": {
+      "kind": "memory",
+      "name": "DRAM",
+      "state": "ok",
+      "percent": 47,
+      "celsius": null
+    },
+    "fan|PS1 FAN 1": {
+      "kind": "fan",
+      "name": "PS1 FAN 1",
+      "state": "critical",
+      "percent": null,
+      "celsius": null
+    },
+    "fan|PS2 FAN 1": {
+      "kind": "fan",
+      "name": "PS2 FAN 1",
+      "state": "ok",
+      "percent": null,
+      "celsius": null
+    },
+    "temperature|SYSTEM INLET 1": {
+      "kind": "temperature",
+      "name": "SYSTEM INLET 1",
+      "state": "ok",
+      "percent": null,
+      "celsius": 25
+    },
+    "temperature|SYSTEM OUTLET 1": {
+      "kind": "temperature",
+      "name": "SYSTEM OUTLET 1",
+      "state": "ok",
+      "percent": null,
+      "celsius": 37
+    },
+    "temperature|SYSTEM HOTSPOT 1": {
+      "kind": "temperature",
+      "name": "SYSTEM HOTSPOT 1",
+      "state": "ok",
+      "percent": null,
+      "celsius": 63
+    },
+    "fan|FAN 1/1": {
+      "kind": "fan",
+      "name": "FAN 1/1",
+      "state": "ok",
+      "percent": null,
+      "celsius": null
+    },
+    "fan|FAN 1/2": {
+      "kind": "fan",
+      "name": "FAN 1/2",
+      "state": "ok",
+      "percent": null,
+      "celsius": null
+    },
+    "fan|FAN 1/3": {
+      "kind": "fan",
+      "name": "FAN 1/3",
+      "state": "ok",
+      "percent": null,
+      "celsius": null
+    },
+    "power|1A": {
+      "kind": "power",
+      "name": "1A",
+      "state": "critical",
+      "percent": null,
+      "celsius": null
+    },
+    "power|1B": {
+      "kind": "power",
+      "name": "1B",
+      "state": "ok",
+      "percent": null,
+      "celsius": null
+    }
+  }
+}

@@ -16,6 +16,8 @@ from ..models import (
     BgpNeighbors,
     Gateway,
     Gateways,
+    Health,
+    HealthReading,
     Interface,
     Interfaces,
     IsisNeighbor,
@@ -47,6 +49,7 @@ from ._util import (
     dotted_area,
     elected_role,
     gateway_state,
+    health_state,
     isis_level,
     isis_state,
     load_json,
@@ -54,6 +57,7 @@ from ._util import (
     normalize_mac,
     ospf_role,
     ospf_state,
+    readings,
     stp_role,
     stp_state,
     to_int,
@@ -386,3 +390,15 @@ def isis(output: str) -> IsisNeighbors:
                     level=level,  # type: ignore[arg-type]
                     state=isis_state(row["adj-state-out"]))  # type: ignore[arg-type]
     return IsisNeighbors(neighbors=out)
+
+
+@collector(P, "health", "show system resources | json")
+def health(output: str) -> Health:
+    said = load_json(output, "show system resources")
+    return readings([
+        HealthReading(kind="cpu", name="CPU",
+                      percent=round(100 - float(said["cpu_state_idle"]))),
+        HealthReading(kind="memory", name="Memory",
+                      percent=round(100 * int(said["memory_usage_used"])
+                                    / int(said["memory_usage_total"])),
+                      state=health_state(said["current_memory_status"]))])  # type: ignore[arg-type]

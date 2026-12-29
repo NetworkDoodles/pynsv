@@ -10,6 +10,7 @@ from pynsv import checks, collectors
 from pynsv.checks import load
 from pynsv.cli import main
 from pynsv.collectors import ParseError
+from pynsv.collectors._util import health_state
 from pynsv.inventory import Device, Testbed
 from pynsv.models import FEATURES, MODELS, MORE_FEATURES
 from pynsv.snapshot import DeviceSnapshot, Snapshot, diff, learn
@@ -65,6 +66,54 @@ def test_checks_on_a_vxlan_switch(tmp_path, block, why):
     path.write_text(f"checks:\n  - name: it\n    {block}\n")
     (result,) = checks.run(load(path), snapshot(leaf1=held("eos", "live_ceos", "vxlan")))
     assert [line.partition("  ")[2] or line for line in result.why] == why
+
+
+@pytest.mark.parametrize("block, why", [
+    ("health: {every: {state: ok}}",
+     ["fan PS1 FAN 1: state is critical, not ok", "power 1A: state is critical, not ok"]),
+    ("health: {where: {kind: cpu}, every: {percent: {at_most: 80}}}", []),
+    ("health: {where: {kind: temperature}, every: {celsius: {at_most: 60}}}",
+     ["temperature SYSTEM HOTSPOT 1: celsius is 63, not at most 60"]),
+    ("health: {where: {kind: fan}, FAN 1/2: {state: ok}, FAN 1/9: absent}", []),
+    ("health: {1A: absent}", ["power 1A is there, and must not be"]),
+])
+def test_checks_on_a_switch_with_a_dead_power_supply(tmp_path, block, why):
+    path = tmp_path / "checks.yaml"
+    path.write_text(f"checks:\n  - name: it\n    {block}\n")
+    (result,) = checks.run(load(path), snapshot(sw1=held("iosxe", "c9300_17_9_live", "health")))
+    assert [line.partition("health reading ")[2] for line in result.why] == why
+
+
+@pytest.mark.parametrize("platform, case, wanted, outcome", [
+    ("iosxe", "c2960x_15_2_live", "state: ok", "passed"),      # its CPU has no state
+    ("iosxe", "c2960x_15_2_live", "celsius: {at_most: 40}", "passed"),
+    ("iosxe", "c2960x_15_2_live", "percent: {at_most: 30}", "failed"),
+    ("eos", "ceos_4_37_clab_live", "state: ok", "not_checked"),     # nothing there has one
+])
+def test_a_reading_without_a_state_is_not_a_bad_one(tmp_path, platform, case, wanted, outcome):
+    path = tmp_path / "checks.yaml"
+    path.write_text(f"checks:\n  - name: it\n    health: {{every: {{{wanted}}}}}\n")
+    (result,) = checks.run(load(path), snapshot(sw1=held(platform, case, "health")))
+    assert result.outcome == outcome, result.why
+
+
+def test_a_diff_of_health_lists_states_and_not_numbers():
+    before, after = (snapshot(sw1=held("iosxe", "c9300_17_9_live", "health")) for _ in "ab")
+    now = after.devices["sw1"].features["health"]["readings"]
+    now["cpu|Control Processor"]["percent"] = 71
+    now["temperature|SYSTEM INLET 1"]["celsius"] = 29
+    assert not diff(before, after)
+    now["power|1B"]["state"] = "critical"
+    (change,) = diff(before, after)
+    assert (change.path[-2:], change.before, change.after) == (
+        ("power|1B", "state"), "ok", "critical")
+
+
+@pytest.mark.parametrize("word, state", [
+    ("OK", "ok"), ("Not OK", "critical"), ("No Input Power", "critical"), ("FAULTY", "critical"),
+    ("Severe Alert", "warning"), ("YELLOW", "warning"), ("Normal", "ok"), ("Disabled", "unknown")])
+def test_what_a_device_says_of_a_part(word, state):
+    assert health_state(word) == state
 
 
 @pytest.mark.parametrize("block, outcome", [

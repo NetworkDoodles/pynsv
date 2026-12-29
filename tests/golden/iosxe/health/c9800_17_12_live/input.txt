@@ -1,0 +1,6 @@
+**State Acronym: H - Healthy, W - Warning, C - Critical
+Resource                 Usage                 Max             Warning         Critical        State
+----------------------------------------------------------------------------------------------------
+RP0 (ok, active)                                                                               H
+ Control Processor       14.01%                100%            80%             90%             H
+  DRAM                   4683MB(29%)           15944MB         88%             93%             H

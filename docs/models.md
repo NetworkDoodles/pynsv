@@ -146,6 +146,7 @@ another command. A platform that doesn't have one says "not supported":
 | `vlans`, `spanning_tree` | yes | no | yes | yes | not yet |
 | `port_channels`, `arp`, `gateways`, `isis` | yes | yes | yes | yes | not yet |
 | `vxlan` | not yet | no | not yet | yes | not yet |
+| `health` | yes | yes | yes | yes | not yet |
 
 ### vlans
 
@@ -218,6 +219,23 @@ Keyed by the VNI.
 | `remote_vteps` | The switches it floods to, from the config or learned by EVPN |
 
 A switch that drops out of the fabric leaves `remote_vteps` on the others, so a diff names it.
+
+### health
+
+CPU, memory, temperature, fans and power supplies, keyed `kind|name`.
+
+| Field | Meaning |
+|---|---|
+| `kind` | `cpu`, `memory`, `temperature`, `fan` or `power` |
+| `name` | What the device calls it, such as `1A` for a power supply |
+| `state` | `ok`, `warning`, `critical`, or `unknown` for a word pyNSV doesn't know. `None` where the device gives a number only |
+| `percent` | How much of a CPU or of memory is in use |
+| `celsius` | The temperature |
+
+A diff lists a state that changed, and leaves the numbers out unless asked for. A power supply
+without input power is `critical`, and an empty slot has no row. In a check, `every: {state: ok}`
+passes over the readings that have no state.
+[Known limits](platforms.md#known-limits) says which platforms give which kinds.
 
 ## Known limits
 

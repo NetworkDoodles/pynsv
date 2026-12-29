@@ -219,6 +219,7 @@ TABLES: dict[str, Table] = {
     "isis": Table("IS-IS neighbour", (("neighbor", TEXT),),
                   "{0.neighbor} on {0.interface} (level {0.level})", "{state: up}"),
     "vxlan": Table("VNI", (("vni", NUMBER),), "{0.vni}", "{remote_vteps: [10.0.0.1]}"),
+    "health": Table("health reading", (("name", TEXT),), "{0.kind} {0.name}", "{state: ok}"),
 }
 
 

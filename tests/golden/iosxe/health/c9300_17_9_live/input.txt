@@ -1,0 +1,20 @@
+**State Acronym: H - Healthy, W - Warning, C - Critical
+Resource                 Usage                 Max             Warning         Critical        State
+----------------------------------------------------------------------------------------------------
+ Control Processor       2.50%                 100%            90%             95%             H
+  DRAM                   3623MB(47%)           7566MB          85%             90%             H
+  TMPFS                  269MB(3%)             7566MB          40%             50%             H
+
+Application Resources:
+=======================
+CPU:
+  Quota: 25(Percentage)
+  Available: 0(Percentage)
+VCPU:
+  Count: 2
+Memory:
+  Quota: 2048(MB)
+  Available: 0(MB)
+Storage space:
+  Total: 112487(MB)
+  Available: 94863(MB)

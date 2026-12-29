@@ -16,6 +16,8 @@ from ..models import (
     BgpNeighbors,
     Gateway,
     Gateways,
+    Health,
+    HealthReading,
     Interface,
     Interfaces,
     IsisNeighbor,
@@ -48,6 +50,7 @@ from ._util import (
     isis_state,
     normalize_mac,
     ospf_state,
+    readings,
     to_int,
 )
 
@@ -381,3 +384,23 @@ def isis(output: str) -> IsisNeighbors:
             level=level,  # type: ignore[arg-type]
             state=isis_state(state))  # type: ignore[arg-type]
     return IsisNeighbors(neighbors=out)
+
+
+# "---- node0_RP0_CPU0 ----" for the CPU, and "node:      node0_RP0_CPU0" for the memory
+_NODE = re.compile(r"^(?:-+ |node: +)node(\w+)", re.MULTILINE)
+
+
+@collector(P, "health", "show processes cpu", context="show memory summary")
+def health(output: str, memory: str = "") -> Health:
+    found = []
+    for head, text in _blocks(_checked("show processes cpu", output), _NODE):
+        if percent := _find(r"^CPU utilization for .*five minutes: (\d+)%", text):
+            found.append(HealthReading(kind="cpu", name=head[1].replace("_", "/"),
+                                       percent=int(percent)))
+    if not found:
+        raise ParseError("'show processes cpu' has no CPU in it")
+    for head, text in _blocks(memory, _NODE):
+        if m := re.search(r"Physical Memory: (\d+)M total \((\d+)M available\)", text):
+            found.append(HealthReading(kind="memory", name=head[1].replace("_", "/"),
+                                       percent=round(100 - 100 * int(m[2]) / int(m[1]))))
+    return readings(found)

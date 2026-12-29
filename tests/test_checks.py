@@ -552,7 +552,7 @@ def test_every_mistake_is_found_at_once(wrong):
             (22, "bgp says nothing that must be true. Add every, count or the name of a BGP "
                  "neighbour"),
             (23, "'nothing' looks at nothing. Add interfaces, bgp, ospf, ospfv3, routes, lldp, "
-                 "vlans, port_channels, spanning_tree, arp, gateways, isis, vxlan, "
+                 "vlans, port_channels, spanning_tree, arp, gateways, isis, vxlan, health, "
                  "paths, flows or anta"),
             (24, "this check has no name, and a report goes by the names")]]
 
@@ -622,7 +622,7 @@ def test_a_file_that_is_not_right(wrong, text, line, said):
                                            "not 'ios'. Did you mean iosxe?"),
     ("colour: red\n    bgp: {count: 1}", "a check has no 'colour'. It has name, devices, "
      "platform, interfaces, bgp, ospf, ospfv3, routes, lldp, "
-     "vlans, port_channels, spanning_tree, arp, gateways, isis, vxlan, paths, "
+     "vlans, port_channels, spanning_tree, arp, gateways, isis, vxlan, health, paths, "
      "firewall, flows or anta"),
     ("bgp:\n      count: 1\n    bgp: {count: 2}", "'bgp' is here twice, first on line 3"),
 ])

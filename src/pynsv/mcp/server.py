@@ -32,8 +32,8 @@ Cisco IOS-XR, Arista EOS, Juniper Junos) and returns it in one form whatever the
 sends show commands and cannot change a device.
 
 It reads interfaces, bgp, ospf, ospfv3, routes and lldp. When asked for by name it also \
-reads vlans, port_channels, spanning_tree, arp, gateways (HSRP and VRRP), isis \
-and vxlan, where the platform has them: pynsv_list_features says which do.
+reads vlans, port_channels, spanning_tree, arp, gateways (HSRP and VRRP), isis, \
+vxlan and health, where the platform has them: pynsv_list_features says which do.
 
 - To look at the network now: pynsv_list_devices, then pynsv_get_state.
 - To check a change: pynsv_take_snapshot before it, pynsv_check_baseline after it.
@@ -190,7 +190,8 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
                         "bgp: established, idle, active and so on. ospf and ospfv3: full, "
                         "2way, init and so on. spanning_tree: forwarding, "
                         "blocking and so on. gateways: active, standby, listen or "
-                        "down. isis: up, init or down.")] = None,
+                        "down. isis: up, init or down. health: ok, "
+                        "warning, critical or unknown.")] = None,
         limit: Limit = DEFAULT_LIMIT,
         offset: Offset = 0,
     ) -> Answer:

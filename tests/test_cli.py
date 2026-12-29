@@ -17,7 +17,7 @@ GOLDEN = "tests/golden"
 def test_collectors_lists_every_pair(capsys):
     assert main(["collectors"]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert len([line for line in lines if not line.startswith(" ")]) == 5 * 6 + 3 * 6 + 4 + 1
+    assert len([line for line in lines if not line.startswith(" ")]) == 5 * 6 + 3 * 6 + 4 + 1 + 4
     extra = [line.strip() for line in lines if line.startswith(" ")]
     assert "with: show vrf" in extra
     assert "with: show ipv6 route vrf all | json" in extra

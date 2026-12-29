@@ -12,6 +12,8 @@ from ..models import (
     BgpNeighbors,
     Gateway,
     Gateways,
+    Health,
+    HealthReading,
     Interface,
     Interfaces,
     IsisNeighbor,
@@ -51,6 +53,7 @@ from ._util import (
     normalize_mac,
     ospf_role,
     ospf_state,
+    readings,
     stp_role,
     stp_state,
     to_int,
@@ -348,3 +351,13 @@ def vxlan(output: str, flooding: str = "") -> Vxlan:
         for number, row in interface.get("vniBindingsToVrf", {}).items():
             out[number] = Vni(vni=int(number), vrf=row["vrfName"])
     return Vxlan(vnis=out)
+
+
+@collector(P, "health", "show processes top once | json", context="show version | json")
+def health(output: str, version: str = "") -> Health:
+    cpu = load_json(output, "show processes top once")["cpuInfo"]["%Cpu(s)"]
+    found = [HealthReading(kind="cpu", name="CPU", percent=round(100 - cpu["idle"]))]
+    for said in load_json_documents(version, "show version"):
+        found.append(HealthReading(kind="memory", name="Memory",
+                                   percent=round(100 - 100 * said["memFree"] / said["memTotal"])))
+    return readings(found)

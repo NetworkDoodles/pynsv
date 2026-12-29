@@ -1,0 +1,18 @@
+{
+  "readings": {
+    "cpu|0/RP0/CPU0": {
+      "kind": "cpu",
+      "name": "0/RP0/CPU0",
+      "state": null,
+      "percent": 2,
+      "celsius": null
+    },
+    "memory|0/RP0/CPU0": {
+      "kind": "memory",
+      "name": "0/RP0/CPU0",
+      "state": null,
+      "percent": 53,
+      "celsius": null
+    }
+  }
+}

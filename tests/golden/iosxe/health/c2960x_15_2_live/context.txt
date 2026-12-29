@@ -1,0 +1,17 @@
+                Head    Total(b)     Used(b)     Free(b)   Lowest(b)  Largest(b)
+Processor    83EE77C   366108596    75950212   290158384   249167176   230900040
+      I/O   1D000000    33554432    12553360    21001072    20688092    21000480
+Driver te    4100000     1048576          44     1048532     1048532     1048532
+FAN is OK
+SYSTEM TEMPERATURE is OK
+System Temperature Value: 32 Degree Celsius
+System Temperature State: GREEN
+Yellow Threshold : 58 Degree Celsius
+Red Threshold    : 68 Degree Celsius
+SW  PID                 Serial#     Status           Sys Pwr  PoE Pwr  Watts
+--  ------------------  ----------  ---------------  -------  -------  -----
+ 1  Built-in                                         Good
+
+SW  Status          RPS Name          RPS Serial#  RPS Port#
+--  -------------   ----------------  -----------  ---------
+1   <>              <>

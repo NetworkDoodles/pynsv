@@ -1,0 +1,39 @@
+{
+  "readings": {
+    "cpu|CPU": {
+      "kind": "cpu",
+      "name": "CPU",
+      "state": null,
+      "percent": 38,
+      "celsius": null
+    },
+    "memory|Processor": {
+      "kind": "memory",
+      "name": "Processor",
+      "state": null,
+      "percent": 21,
+      "celsius": null
+    },
+    "fan|FAN": {
+      "kind": "fan",
+      "name": "FAN",
+      "state": "ok",
+      "percent": null,
+      "celsius": null
+    },
+    "temperature|SYSTEM": {
+      "kind": "temperature",
+      "name": "SYSTEM",
+      "state": "ok",
+      "percent": null,
+      "celsius": 32
+    },
+    "power|1": {
+      "kind": "power",
+      "name": "1",
+      "state": "ok",
+      "percent": null,
+      "celsius": null
+    }
+  }
+}

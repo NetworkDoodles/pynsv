@@ -4,8 +4,10 @@ from __future__ import annotations
 import ipaddress
 import json
 import re
+from collections.abc import Iterable
 from typing import Any
 
+from ..models import Health, HealthReading
 from . import ParseError
 
 # Abbreviations each platform uses in some outputs -> the name it uses in its config.
@@ -251,3 +253,22 @@ def isis_state(text: Any) -> str:
     return _one_of({"up": "up", "init": "init", "initializing": "init", "down": "down",
                     "lost": "down"},
                    "IS-IS state", text)
+
+
+# What devices call the state of a fan, a sensor, a power supply or the memory.
+_HEALTH = (
+    ("critical", ("not ok", "critical", "fault", "fail", "bad", "red", "no input", "shutdown")),
+    ("warning", ("warning", "minor", "major", "severe", "yellow")),
+    ("ok", ("ok", "good", "green", "normal", "healthy")),
+)
+
+
+def health_state(word: str) -> str:
+    """'No Input Power' is critical, 'GREEN' is ok, and a word nobody knows is unknown."""
+    said = word.lower()
+    return next((state for state, words in _HEALTH
+                 if any(re.search(rf"\b{one}", said) for one in words)), "unknown")
+
+
+def readings(found: Iterable[HealthReading]) -> Health:
+    return Health(readings={f"{one.kind}|{one.name}": one for one in found})

@@ -39,6 +39,9 @@ class FeatureModel(Record):
     ``later`` names fields that not every platform gives, or that came after the
     model's version did. None there means that nobody looked, so a diff compares such
     a field only where both snapshots have it.
+
+    ``partial`` names fields that some rows don't have by nature: a fan has no
+    temperature. A check of every row passes over the rows without one.
     """
 
     feature: ClassVar[str]
@@ -47,3 +50,4 @@ class FeatureModel(Record):
     rising: ClassVar[frozenset[str]] = frozenset()
     alike: ClassVar[dict[str, frozenset[str]]] = {}
     later: ClassVar[frozenset[str]] = frozenset()
+    partial: ClassVar[frozenset[str]] = frozenset()

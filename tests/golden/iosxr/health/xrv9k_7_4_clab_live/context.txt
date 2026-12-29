@@ -1,0 +1,10 @@
+Tue Dec 29 18:59:37.827 UTC
+
+node:      node0_RP0_CPU0
+------------------------------------------------------------------
+
+ Physical Memory: 5120M total (2412M available)
+ Application Memory : 5120M (2412M available)
+ Image: 4M (bootram: 0M)
+ Reserved: 0M, IOMem: 0M, flashfsys: 0M
+ Total shared window: 482M

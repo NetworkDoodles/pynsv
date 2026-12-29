@@ -1,0 +1,21 @@
+{
+    "mfgName": "Arista",
+    "modelName": "cEOSLab",
+    "hardwareRevision": "",
+    "serialNumber": "00000000000000000000000000000000",
+    "systemMacAddress": "00:1c:73:bf:77:15",
+    "hwMacAddress": "00:00:00:00:00:00",
+    "configMacAddress": "00:00:00:00:00:00",
+    "version": "4.37.0F-51574443.4370F.1 (engineering build)",
+    "architecture": "i686",
+    "internalVersion": "4.37.0F-51574443.4370F.1",
+    "internalBuildId": "00000000-0000-0000-0000-000000000000",
+    "imageFormatVersion": "1.0",
+    "imageOptimization": "None",
+    "kernelVersion": "6.8.0-151-generic",
+    "bootupTimestamp": 1798555265.3557484,
+    "uptime": 15510.211146831512,
+    "memTotal": 24608544,
+    "memFree": 6666764,
+    "isIntlVersion": false
+}

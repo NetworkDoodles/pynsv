@@ -63,7 +63,7 @@ uv run pynsv check --checks checks.yaml --testbed testbed.yaml --replay recordin
 | `devices` | The devices it is for: a name, a pattern such as `leaf*`, or a list of either. `{not: leaf*}` is every device but those. Without `devices`, it is for all of them. |
 | `platform` | Only the devices of this platform: `iosxe`, `iosxr`, `nxos`, `eos` or `junos`. |
 | `interfaces`, `bgp`, `ospf`, `ospfv3`, `routes`, `lldp` | What must be true of that table. A check can have more than one. |
-| `vlans`, `port_channels`, `spanning_tree`, `arp`, `gateways`, `isis`, `vxlan` | The same, for a table that is read only when a check is about it. [More tables](models.md#more-tables) says which platforms have them. |
+| `vlans`, `port_channels`, `spanning_tree`, `arp`, `gateways`, `isis`, `vxlan`, `health` | The same, for a table that is read only when a check is about it. [More tables](models.md#more-tables) says which platforms have them. |
 | `paths` | Where a packet from that device must go. |
 | `anta` | A catalog of [Arista's own tests](anta.md), for the Arista devices among them. |
 | `firewall`, `flows` | What the saved config of a firewall must allow and block. |
@@ -114,6 +114,7 @@ checks:
 | `gateways` | The virtual address, or the interface. |
 | `isis` | The neighbour's name. |
 | `vxlan` | The VNI. |
+| `health` | What the device calls the part, such as `1A` for a power supply. |
 
 A name can be a pattern too: `"Vlan*"`. It is then about every row that fits, and
 there has to be one.

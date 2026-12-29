@@ -7,7 +7,7 @@ What each platform has been run against, and what it can't tell you. Run
 
 | Platform | Devices and images | Notes |
 |---|---|---|
-| `iosxe` | Catalyst 9300 (17.9), Catalyst 9800 controller, 2960X (IOS 15.2), IOSv 15.9, IOL 17.18 | Classic IOS works under the same platform name |
+| `iosxe` | Catalyst 9300 (17.9), Catalyst 9800 controller (17.12), 2960X (IOS 15.2), IOSv 15.9, IOL 17.18 | Classic IOS works under the same platform name |
 | `iosxr` | XRv 9000 7.4 | No hardware router has been tested |
 | `nxos` | Nexus 9000v 9.3 | |
 | `eos` | cEOS 4.37 | |
@@ -28,7 +28,18 @@ Nexus 9000v 9.3, with neighbours up and after a link went down. MST on IOS-XE an
 IPv6 groups of HSRP and VRRP, and IS-IS in a VRF have not been tested.
 IOS-XR's were captured on XRv 9000 7.4, and VXLAN on cEOS 4.37 with an EVPN fabric of two switches.
 
+Health was captured on a Catalyst 9300 (17.9), a Catalyst 9800-CL (17.12), a 2960X (IOS 15.2),
+XRv 9000, cEOS and Nexus 9000v.
+
 ## Known limits
+
+**Health**
+
+- Fans, temperature and power supplies are read on IOS-XE and classic IOS only. NX-OS, EOS and
+  IOS-XR were captured on virtual devices, which have none, so those three give CPU and memory.
+- Stacks and modular chassis have not been tested.
+- The CPU is the five-minute average on classic IOS and IOS-XR, and the use at that moment on
+  IOS-XE, NX-OS and EOS.
 
 **IOS-XE**
 

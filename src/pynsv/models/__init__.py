@@ -5,6 +5,7 @@ from .arp import Arp, ArpEntry
 from .base import FeatureModel, Record
 from .bgp import BgpAddressFamily, BgpNeighbor, BgpNeighbors
 from .gateways import Gateway, Gateways
+from .health import Health, HealthReading
 from .interfaces import Interface, Interfaces
 from .isis import IsisNeighbor, IsisNeighbors
 from .lldp import LldpNeighbor, LldpNeighbors
@@ -14,7 +15,7 @@ from .switching import PortChannel, PortChannels, SpanningTree, StpPort, Vlan, V
 from .vxlan import Vni, Vxlan
 
 _USUAL = (Interfaces, BgpNeighbors, OspfNeighbors, Ospfv3Neighbors, Routes, LldpNeighbors)
-_MORE = (Vlans, PortChannels, SpanningTree, Arp, Gateways, IsisNeighbors, Vxlan)
+_MORE = (Vlans, PortChannels, SpanningTree, Arp, Gateways, IsisNeighbors, Vxlan, Health)
 MODELS: dict[str, type[FeatureModel]] = {m.feature: m for m in (*_USUAL, *_MORE)}
 # What is read unless something else is asked for: these say something about any device.
 FEATURES: tuple[str, ...] = tuple(m.feature for m in _USUAL)
@@ -24,7 +25,8 @@ MORE_FEATURES: tuple[str, ...] = tuple(m.feature for m in _MORE)
 __all__ = [
     "FEATURES", "MODELS", "MORE_FEATURES", "FeatureModel", "Record",
     "Arp", "ArpEntry", "BgpAddressFamily", "BgpNeighbor", "BgpNeighbors", "Gateway", "Gateways",
-    "Interface", "Interfaces", "IsisNeighbor", "IsisNeighbors", "LldpNeighbor", "LldpNeighbors",
+    "Health", "HealthReading", "Interface", "Interfaces", "IsisNeighbor", "IsisNeighbors",
+    "LldpNeighbor", "LldpNeighbors",
     "NextHop", "OspfNeighbor", "OspfNeighbors", "Ospfv3Neighbor", "Ospfv3Neighbors",
     "PortChannel", "PortChannels", "Route", "Routes", "SpanningTree", "StpPort", "Vlan", "Vlans",
     "Vni", "Vxlan",

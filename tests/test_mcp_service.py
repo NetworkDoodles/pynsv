@@ -240,7 +240,7 @@ def test_list_features_describes_them_all_for_every_platform(after):
     assert list(answer["features"]) == [
         "interfaces", "bgp", "ospf", "ospfv3", "routes", "lldp",
         "vlans", "port_channels", "spanning_tree", "arp",
-        "gateways", "isis", "vxlan"]
+        "gateways", "isis", "vxlan", "health"]
     assert answer["features"]["vlans"]["not_supported_on"] == ["junos", "iosxr"]
     routes = answer["features"]["routes"]
     assert routes["key"] == "vrf|prefix" and routes["not_supported_on"] == []

@@ -1,0 +1,18 @@
+{
+  "readings": {
+    "cpu|RP0 Control Processor": {
+      "kind": "cpu",
+      "name": "RP0 Control Processor",
+      "state": "ok",
+      "percent": 14,
+      "celsius": null
+    },
+    "memory|RP0 DRAM": {
+      "kind": "memory",
+      "name": "RP0 DRAM",
+      "state": "ok",
+      "percent": 29,
+      "celsius": null
+    }
+  }
+}

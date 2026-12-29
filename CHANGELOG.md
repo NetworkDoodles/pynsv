@@ -9,6 +9,9 @@ What changed in each release.
 - **Cisco IOS-XR.** `platform: iosxr` reads interfaces, BGP, OSPF, OSPFv3, routes and LLDP, and
   bundles, ARP, HSRP and VRRP groups and IS-IS neighbours when asked. Built from XRv 9000 output.
   [Platforms](https://pynsv.readthedocs.io/en/latest/platforms/) has the limits.
+- **Health:** CPU, memory, temperature, fans and power supplies, on IOS-XE, and CPU and memory on
+  NX-OS, EOS and IOS-XR. `health: {every: {state: ok}}` in a check finds a dead power supply.
+  [Health](https://pynsv.readthedocs.io/en/latest/models/#health) lists the fields.
 - **VXLAN,** on EOS: each VNI with its VLAN or VRF and the switches it floods to.
   `pynsv learn --also vxlan` reads it.
 - **Six more tables:** VLANs, port-channels, spanning tree, ARP, HSRP and VRRP groups, and IS-IS

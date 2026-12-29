@@ -1,0 +1,6 @@
+Tracekey : 1#00000000000000000000000000000000
+
+                Head    Total(b)     Used(b)     Free(b)   Lowest(b)  Largest(b)
+Processor  79DEA28DC048   12551775884   378480560   12173295324   12167431012   11698765580
+reserve P  79DEA28DC0A0      102404          92      102312      102312      102312
+ lsmpi_io  79DEA0B4A1A8     3149400     3148576         824         824         412

@@ -278,7 +278,7 @@ def judge(rows: Rows, table: list[Any]) -> tuple[Outcome, list[str]]:
 
     # A loopback has no error counters, so it can't have errors. But if nothing has any,
     # nobody has looked.
-    optional = MODELS[rows.feature].rising
+    optional = MODELS[rows.feature].rising | MODELS[rows.feature].partial
     unseen = {name for name, _ in rows.every} if chosen else set()
     for row in chosen:
         for name, want in rows.every:
