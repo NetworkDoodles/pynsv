@@ -5,6 +5,7 @@ from __future__ import annotations
 import ipaddress
 import os
 import re
+import secrets
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -22,7 +23,7 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from .. import __version__, report
+from .. import __version__, report, servicenow
 from .._words import count
 from ..checks import CheckError
 from ..collectors import PLATFORMS
@@ -34,12 +35,14 @@ from ..paths import words as path_words
 from ..paths.network import show
 from ..report import _checks as check_words
 from ..snapshot import Snapshot
+from ..sources import Source, SourceError
 from . import connect, draw, edit, ideas, words
 from .folder import Folder, Problem, Saved
 from .jobs import Job, Jobs, Read
 from .security import Guard, Keys
 
 MAX_BODY = 100_000      # bytes in a form
+OFFERS = 8              # reports that were shown and can still be sent
 MAX_ROWS = 1000         # in one table. A browser has to be able to open it
 HEAVY = 10_000_000      # bytes of snapshots, from where the dashboard doesn't follow every path
 DOCS = "https://pynsv.readthedocs.io/en/latest/"
@@ -67,6 +70,18 @@ def _together(found: Comparison) -> list[Same]:
         one.said.rank, order.get(one.said.change.feature, 9), -len(one.devices)))
 
 
+@dataclass(frozen=True)
+class _Offer:
+    """What somebody has seen, and can now put on a change. Only that is sent."""
+
+    number: str
+    source: Source
+    said: str
+    name: str
+    html: str
+    back: Mapping[str, str]
+
+
 class Gui:
     """``read`` is what takes a snapshot: of the devices, of recordings, or of a made-up
     network."""
@@ -77,6 +92,7 @@ class Gui:
         self.jobs, self.keys = Jobs(folder, read), Keys()
         self.notice: tuple[str, str] | None = None      # its look and its words, shown once
         self._typed: set[str] = set()                   # the variables a login was typed for
+        self._offers: dict[str, _Offer] = {}
         self.pages = jinja2.Environment(
             loader=jinja2.PackageLoader("pynsv.gui"), autoescape=True,
             undefined=jinja2.StrictUndefined, trim_blocks=True, lstrip_blocks=True)
@@ -92,6 +108,7 @@ class Gui:
             Route("/", self.dashboard, methods=get),
             Route("/compare", self.compare, methods=get),
             Route("/report", self.report, methods=get),
+            Route("/change", self.change, methods=get),
             Route("/checks", self.checks, methods=get),
             Route("/devices", self.devices, methods=get),
             Route("/device", self.device, methods=get),
@@ -109,6 +126,7 @@ class Gui:
             Route("/devices", self._does(self.add_device, "/devices"), methods=post),
             Route("/checks", self._does(self.add_check, "/checks"), methods=post),
             Route("/integration", self._does(self.add_file, "/integrations"), methods=post),
+            Route("/change", self._does(self.put_on_change, "/compare"), methods=post),
             Mount("/static", StaticFiles(packages=[("pynsv.gui", "static")])),
         ]
         inner = Starlette(routes=routes, exception_handlers={
@@ -228,6 +246,7 @@ class Gui:
             devices.setdefault(one.change.device, []).append(one)
         return self.page(
             "compare", "compare", "Compare", before=before, after=after, found=found,
+            change=self._servicenow() is not None,
             asked=asked, shown=len(shown), left=max(0, len(shown) - MAX_ROWS),
             devices=dict(sorted(devices.items())), every=self.folder.snapshots(),
             headline=report.headline(found), ignored=report.ignored(found),
@@ -247,6 +266,54 @@ class Gui:
         name = re.sub(r"[^\w.-]", "-", after.path.stem)
         return Response(text, media_type=media, headers={
             "Content-Disposition": f'attachment; filename="pynsv-{name}.{ending}"'})
+
+    def _servicenow(self) -> Source | None:
+        """Where the changes are, if the testbed says so. The made-up network stays out of it."""
+        try:
+            return None if self.demo else self.folder.sources().get("servicenow")
+        except InventoryError:
+            return None
+
+    def change(self, request: Request) -> Response:
+        """What would be put on a change. Nothing is sent, or asked of ServiceNow, yet."""
+        before, after = self._pick(request)
+        source = self._servicenow()
+        if after is None or before is None:
+            raise Problem("There is nothing to put on a change yet")
+        if source is None:
+            raise Problem("The testbed doesn't name a ServiceNow. The page Integrations says how")
+        number, _ = servicenow.ticket(request.query_params.get("number", ""))
+        found = self.folder.compare(before, after)
+        checked, mistakes = self._checked(after, before)
+        missing = ""
+        try:
+            servicenow.login(source)
+        except SourceError as exc:
+            missing = str(exc)
+        back = {"before": before.name, "after": after.name}
+        offer = _Offer(number, source, report.text(found, checked), servicenow.file_name(number),
+                       report.html(found, checked), back)
+        key = secrets.token_urlsafe(16)
+        self._offers[key] = offer
+        for old in list(self._offers)[:-OFFERS]:
+            self._offers.pop(old, None)
+        return self.page("change", "compare", f"Put it on {number}", offer=offer, key=key,
+                         note=servicenow.note(offer.said, offer.name), before=before, after=after,
+                         mistakes=mistakes, missing=missing)
+
+    def put_on_change(self, form: Mapping[str, str]) -> str:
+        offer = self._offers.pop(form.get("key", ""), None)
+        if offer is None:
+            raise Problem("This was sent already, or it is no longer known here. Look at the "
+                          "change before you send it again")
+        base = self.folder.testbed.parent if self.folder.testbed else self.folder.root
+        try:
+            servicenow.report(offer.source, base, offer.number, offer.said, offer.name, offer.html)
+        except SourceError as exc:
+            self.notice = "red", str(exc)
+            return f"/change?{urlencode({**offer.back, 'number': offer.number})}"
+        self.notice = "green", f"The work note and the report are on {offer.number}"
+        return f"/compare?{urlencode(offer.back)}"
 
     def checks(self, request: Request) -> Response:
         before, after = self._pick(request)
@@ -408,9 +475,8 @@ class Gui:
                          testbed=self._testbed(), missing=self._missing())
 
     def integrations(self, request: Request) -> Response:
-        every = connect.links(self.folder)
-        return self.page("integrations", "integrations", "Integrations", links=every,
-                         there={link.key for link in every if connect.there(self.folder, link)})
+        return self.page("integrations", "integrations", "Integrations",
+                         links=connect.links(self.folder), there=connect.there(self.folder))
 
     def integration(self, request: Request) -> Response:
         link = next((one for one in connect.links(self.folder)

@@ -11,18 +11,19 @@ import time
 from pathlib import Path
 
 import pytest
+import yaml
 
 pytest.importorskip("starlette")
 pytest.importorskip("jinja2")
 
 from starlette.testclient import TestClient  # noqa: E402
 
-from pynsv import checks, cli  # noqa: E402
+from pynsv import checks, cli, sources  # noqa: E402
 from pynsv.compare import compare  # noqa: E402
 from pynsv.gui import connect, demo, ideas, reader  # noqa: E402
 from pynsv.gui.app import Gui  # noqa: E402
-from pynsv.gui.folder import Folder  # noqa: E402
-from pynsv.inventory import load_testbed  # noqa: E402
+from pynsv.gui.folder import Folder, Problem  # noqa: E402
+from pynsv.inventory import load_testbed, named_sources  # noqa: E402
 from pynsv.snapshot import Snapshot  # noqa: E402
 
 HOST = "http://127.0.0.1:8765"
@@ -262,6 +263,26 @@ def test_integrations_are_added_once(network):
         (network.root / link.file).write_text("mine")
         network.post("/integration", key=link.key)
         assert (network.root / link.file).read_text() == "mine"
+
+
+def test_the_lines_for_a_testbed_work(tmp_path):
+    kinds = []
+    for link in connect.links(Folder(tmp_path)):
+        if link.source:
+            path = tmp_path / "some.yaml"
+            path.write_text(link.text)
+            assert list(named_sources(path)) == [link.source]
+            kinds.append(link.source)
+            with pytest.raises(Problem):
+                connect.add(Folder(tmp_path), link.key)
+    assert set(kinds) == set(sources.KINDS)
+
+
+def test_the_playbook_is_one(network):
+    [link] = [link for link in connect.links(network.gui.folder) if link.key == "ansible"]
+    [play] = yaml.safe_load(link.text)
+    assert play["tasks"][0]["networkdoodles.pynsv.check"] == {
+        "baseline": "baseline.json", "checks": ["checks.yaml"], "reports": ["report.html"]}
 
 
 def test_the_login_stays_in_memory(tmp_path, monkeypatch):

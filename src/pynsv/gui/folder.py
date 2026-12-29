@@ -16,9 +16,10 @@ from pathlib import Path
 from .. import checks
 from ..checks import Check, Checked
 from ..compare import Comparison, Side, compare
-from ..inventory import Testbed, load_testbed
+from ..inventory import Testbed, load_testbed, named_sources
 from ..paths import Known, changes
 from ..snapshot import Snapshot
+from ..sources import Source
 
 TESTBEDS = ("testbed.yaml", "testbed.yml", "testbed.csv")
 CHECKS = ("checks.yaml", "checks.yml", "checks")
@@ -117,6 +118,10 @@ class Folder:
     def devices(self) -> Testbed:
         """The devices of the testbed. None of them if there is no testbed."""
         return load_testbed(self.testbed) if self.testbed else Testbed()
+
+    def sources(self) -> dict[str, Source]:
+        """The NetBox, ServiceNow and so on that the testbed names, without asking them."""
+        return named_sources(self.testbed) if self.testbed else {}
 
     def called(self, path: Path) -> str:
         """A file the way one would type it here."""

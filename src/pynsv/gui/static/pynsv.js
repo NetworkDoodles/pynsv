@@ -20,6 +20,15 @@ for (const button of document.querySelectorAll("button[data-copy]")) {
   });
 }
 
+// What goes to another system takes a moment, and must not go there twice.
+for (const form of document.querySelectorAll("form[data-once]")) {
+  form.addEventListener("submit", () => {
+    const button = form.querySelector("button");
+    button.disabled = true;
+    button.textContent = form.dataset.once;
+  });
+}
+
 // How far a snapshot is.
 const LOOKS = {
   waiting: ["cyan", "Waiting"], reading: ["cyan", "Reading"], read: ["green", "Read"],

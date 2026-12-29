@@ -76,6 +76,26 @@ def _from_sources(named: dict[str, Source], path: Path) -> tuple[dict[str, dict[
     return found, {name: why for name, why in skipped.items() if name not in found}
 
 
+def _raw(path: Path) -> dict[str, Any]:
+    raw = yaml.safe_load(path.read_text()) or {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def _named(raw: dict[str, Any]) -> dict[str, Source]:
+    return {product: kind.model_validate(raw[product])
+            for product, kind in sources.KINDS.items() if product in raw}
+
+
+def named_sources(path: Path) -> dict[str, Source]:
+    """The NetBox, ServiceNow and so on that a testbed names. None of them is asked anything."""
+    if path.suffix.lower() == ".csv":
+        return {}
+    try:
+        return _named(_raw(path))
+    except (OSError, ValueError, TypeError, yaml.YAMLError) as exc:
+        raise InventoryError(f"{path}: {exc}") from exc
+
+
 def load_testbed(path: str | Path) -> Testbed:
     """Load a testbed: YAML (``devices: {name: {host, platform}}``) or CSV (name,host,platform).
     In YAML, the devices can also come from ``netbox:``, ``nautobot:``, ``solarwinds:`` or
@@ -92,10 +112,8 @@ def load_testbed(path: str | Path) -> Testbed:
                 r.get("name", r.get("host", "")): Device.model_validate(
                     {"name": r.get("host", ""), **r})
                 for r in rows})
-        raw = yaml.safe_load(path.read_text()) or {}
-        raw = raw if isinstance(raw, dict) else {}
-        named = {product: kind.model_validate(raw[product])
-                 for product, kind in sources.KINDS.items() if product in raw}
+        raw = _raw(path)
+        named = _named(raw)
         found, skipped = _from_sources(named, path)
         for name, body in (raw.get("devices") or {}).items():
             # What is written here goes before what a source says.

@@ -1,4 +1,5 @@
-"""What it takes to run the same check elsewhere, filled in with the files of this folder."""
+"""What it takes to run the same check elsewhere, or to work with what holds the devices and the
+changes, filled in with the files of this folder."""
 from __future__ import annotations
 
 import json
@@ -7,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import __version__
+from ..inventory import InventoryError
 from .folder import SNAPSHOTS, Folder, Problem
 
 RELEASE = re.sub(r"\.?dev\d*$", "", __version__)
@@ -25,6 +27,7 @@ class Link:
     after: tuple[str, ...]      # what is left to do by hand
     page: str                   # of the documentation
     whole: bool = True          # the text is all of the file, so it can be written here
+    source: str = ""            # the text is these lines of the testbed
 
 
 def links(folder: Folder) -> list[Link]:
@@ -126,6 +129,73 @@ cd {_quoted(str(folder.root))} || exit 2
               "Put the login in place of the dots, or leave the two lines out and set the "
               "variables where the client starts."),
              "mcp/", whole=False),
+        Link("ansible", "Ansible", "An",
+             "A playbook that makes the same check, with the hosts and logins of your Ansible "
+             "inventory.", "network-check.yml", f"""\
+- name: Network check
+  hosts: network                  # your network devices
+  gather_facts: false
+  tasks:
+    - name: Nothing changed, and what must be true is true
+      networkdoodles.pynsv.check:
+        baseline: {json.dumps(base)}
+{f"        checks: [{json.dumps(checks)}]{chr(10)}" if checks else ""}\
+        reports: [report.html]
+""",
+             ("Install the collection: ansible-galaxy collection install "
+              "\"git+https://gitlab.com/networkdoodles/pynsv.git#/ansible_collections/"
+              f"networkdoodles/pynsv,v{RELEASE}\"",
+              "Set hosts to your network devices. They need the same names in the Ansible "
+              "inventory as in the baseline.",
+              "To look before and after a change, put the change in this playbook too."),
+             "ansible/"),
+        *_sources(testbed),
+    ]
+
+
+def _sources(testbed: str) -> list[Link]:
+    def link(key: str, name: str, mark: str, about: str, lines: str, *after: str,
+             page: str) -> Link:
+        return Link(key, name, mark, about, testbed if not testbed.endswith(".csv")
+                    else "testbed.yaml", f"{key}:\n{lines}",
+                    (f"Put these lines in the testbed, with the address of your {name}.", *after),
+                    page, whole=False, source=key)
+
+    start = "before you start pynsv gui"
+    sent = ("To see results there too, install the plugin and add --send to pynsv check. The token "
+            "then has to be allowed to add pyNSV results.")
+    return [
+        link("servicenow", "ServiceNow", "SN",
+             "Puts what came out on a change: a work note, and the whole report attached. Can take "
+             "the devices from the CMDB too.",
+             "  url: https://example.service-now.com\n"
+             "  # table: cmdb_ci_netgear      # to take the devices from there\n",
+             "Set SERVICENOW_USERNAME and SERVICENOW_PASSWORD, or SERVICENOW_TOKEN to an API key, "
+             f"{start}.",
+             "Open Compare and choose Put it on a change. In a terminal, add --change CHG0030001 "
+             "to pynsv check.", page="servicenow/"),
+        link("solarwinds", "SolarWinds", "SW",
+             "Takes the devices from the nodes in SolarWinds. pyNSV only reads from it.",
+             "  url: https://orion.example.com\n"
+             "  filters: {Vendor: [Cisco, Arista]}\n",
+             f"Set SOLARWINDS_USERNAME and SOLARWINDS_PASSWORD {start}. An account that can only "
+             "view nodes is enough.",
+             "Look at the page Devices. It says which ones are left out, and why.",
+             page="solarwinds/"),
+        link("netbox", "NetBox", "NB",
+             "Takes the devices from NetBox. With the plugin, the page of a device there shows "
+             "what pyNSV found.",
+             "  url: https://netbox.example.com\n"
+             "  filters: {site: ams}\n",
+             f"Set NETBOX_TOKEN {start}. A token that can only read is enough.", sent,
+             page="netbox/"),
+        link("nautobot", "Nautobot", "NA",
+             "Takes the devices from Nautobot. With the plugin, the page of a device there shows "
+             "what pyNSV found.",
+             "  url: https://nautobot.example.com\n"
+             "  filters: {location: ams}\n",
+             f"Set NAUTOBOT_TOKEN {start}. A token that can only read is enough.", sent,
+             page="netbox/"),
     ]
 
 
@@ -149,5 +219,11 @@ def add(folder: Folder, key: str) -> str:
     return link.file
 
 
-def there(folder: Folder, link: Link) -> bool:
-    return (Path(folder.root) / link.file).exists()
+def there(folder: Folder) -> set[str]:
+    """The ones that are in use here already."""
+    try:
+        named = folder.sources().keys()
+    except InventoryError:      # the page about the devices says what is wrong with the file
+        named = set()
+    return {link.key for link in links(folder) if (
+        link.source in named if link.source else (Path(folder.root) / link.file).exists())}

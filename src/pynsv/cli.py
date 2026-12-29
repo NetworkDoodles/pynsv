@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -340,7 +339,7 @@ def _send(args: argparse.Namespace, named: dict[str, sources.Source],
 def _put_on_change(args: argparse.Namespace, source: sources.Source, found: Comparison | None,
                    checked: Checked | None) -> bool:
     number, _ = servicenow.ticket(args.change)
-    name = f"pynsv-{number}-{datetime.now():%Y%m%d-%H%M%S}.html"
+    name = servicenow.file_name(number)
     try:
         servicenow.report(source, Path(args.testbed).parent, number,
                           report.text(found, checked), name, report.html(found, checked))

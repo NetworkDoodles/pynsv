@@ -323,10 +323,10 @@ def test_changes_only_needs_no_login_until_then(server, testbed, monkeypatch):
 
 
 def test_a_note_stays_text_and_short():
-    note = servicenow._note("[code]<b>x</b>[/CODE] [codec]", "a.html")
+    note = servicenow.note("[code]<b>x</b>[/CODE] [codec]", "a.html")
     assert "[code]" not in note.lower() and "[/code]" not in note.lower()
     assert "[codec]" in note
-    assert len(servicenow._note("line\n" * 5000, "a.html")) < 4000
+    assert len(servicenow.note("line\n" * 5000, "a.html")) < 4000
 
 
 def test_one_very_long_name_does_not_push_the_list_off_the_screen(server, testbed, capsys):

@@ -62,7 +62,7 @@ Only your own machine, and only with the key in the address that `pynsv gui` pri
 new each time. Without it, other programs and other websites in your browser get nothing.
 
 `--host 0.0.0.0` lets other machines connect. Everybody with the address and the key can then see
-your network and take snapshots with your login. The connection isn't encrypted, so do this only
+your network, take snapshots with your login, and put results on a change if ServiceNow is set up. The connection isn't encrypted, so do this only
 behind something that adds HTTPS, or on a network you trust.
 
 ## Options
@@ -77,7 +77,19 @@ behind something that adds HTTPS, or on a network you trust.
 | `--known-hosts FILE` | Keeps the devices' SSH keys in this file. |
 | `--workers N` | Reads this many devices at once. The default is 10. |
 
+## On a ServiceNow change
+
+If the testbed [names your ServiceNow](servicenow.md), **Compare** has a field for the number of a
+change. **Put it on a change** first shows the work note and the address it goes to. Nothing is sent
+until you confirm it on that page.
+
+The login comes from the same environment variables as for `pynsv check --change`. Set them before
+you start `pynsv gui`. No page asks for it. The demo has no such field, because its network is made
+up.
+
 ## In a pipeline and elsewhere
 
 The page **Integrations** has the files for GitLab CI, GitHub Actions, Jenkins, cron and an MCP
-client, filled in with the names in your folder. [In a pipeline](ci.md) explains them.
+client and a playbook for [Ansible](ansible.md), filled in with the names in your folder. [In a
+pipeline](ci.md) explains the first four. For [ServiceNow](servicenow.md),
+[SolarWinds](solarwinds.md), [NetBox and Nautobot](netbox.md) it has the lines for the testbed.

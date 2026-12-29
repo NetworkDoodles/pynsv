@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block main %}
+{% set back = {"before": before.name, "after": after.name} %}
+<section class="panel hero flat"><div>
+<h1>Put it on {{ offer.number }}</h1>
+<p>This is what goes to <code>{{ offer.source.url }}</code>: a work note and an attached report. pyNSV changes nothing else on the change. It compares {{ p.called(before, folder) }} with {{ p.called(after, folder) }}.</p>
+{% if mistakes %}<p class="notice amber">Your checks aren't in it, because there is a mistake in them. The page <a href="/checks">Checks</a> says where.</p>{% endif %}
+{% if missing %}
+<p class="notice amber">{{ offer.source.url }} needs a login: {{ missing }}. Then start pynsv gui again.</p>
+<div class="row"><a class="button" href="/compare?{{ back|query }}">Back</a></div>
+{% else %}
+<div class="row"><form method="post" action="/change" class="inline" data-once="Sending"><input type="hidden" name="key" value="{{ key }}"><button class="primary">Put it on {{ offer.number }}</button></form>
+<a class="button" href="/compare?{{ back|query }}">Don't send it</a></div>
+{% endif %}
+</div></section>
+<section class="panel"><h2>The work note</h2><pre class="long">{{ note|clean }}</pre></section>
+<section class="panel"><h2>The report</h2><p><code>{{ offer.name }}</code>, the same page as under <a href="/report?{{ dict(back, format="html")|query }}" download>Report</a>. It holds every change and every check.</p></section>
+{% endblock %}

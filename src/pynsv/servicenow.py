@@ -10,6 +10,7 @@ import os
 import re
 import urllib.request
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
@@ -193,7 +194,7 @@ def report(source: Source, base: Path, number: str, said: str, name: str, page: 
     try:
         get(opened, urllib.request.Request(
             f"{source.url}/api/now/table/{table}/{ids[0]}?sysparm_fields=sys_id", method="PATCH",
-            data=json.dumps({"work_notes": _note(said, "" if attached else name)}).encode(),
+            data=json.dumps({"work_notes": note(said, "" if attached else name)}).encode(),
             headers=headers | {"Content-Type": "application/json"}), source)
     except NotThere:
         raise SourceError(f"this login may not write to {number}") from None
@@ -201,7 +202,13 @@ def report(source: Source, base: Path, number: str, said: str, name: str, page: 
         raise SourceError(f"{number} has the work note, but not the report: {attached}")
 
 
-def _note(said: str, name: str) -> str:
+def file_name(number: str) -> str:
+    """What the attached report is called."""
+    return f"pynsv-{number}-{datetime.now():%Y%m%d-%H%M%S}.html"
+
+
+def note(said: str, name: str) -> str:
+    """The work note, as it will be on the change. ``name`` is the attached report."""
     end = f"\n\nThe whole report is attached: {name}" if name else ""
     # Between [code] and [/code], ServiceNow shows HTML. What a device sent must stay text.
     said = re.sub(r"\[(?=/?code\])", "[ ", said.strip(), flags=re.IGNORECASE)

@@ -27,6 +27,8 @@ The change gets a work note with the outcome, and the whole report as an attache
 a change task (`CTASK...`) works too. pyNSV changes nothing else: it doesn't approve, close or move a
 change.
 
+The GUI [does the same](gui.md#on-a-servicenow-change) from a comparison, and shows the note first.
+
 The devices can come from [NetBox, Nautobot](netbox.md) or [SolarWinds](solarwinds.md) as well.
 
 If the results don't arrive, the answer is still printed, and the exit code is 2, or 1 if a check

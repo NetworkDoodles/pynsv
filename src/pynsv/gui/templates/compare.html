@@ -26,7 +26,17 @@
 {% if not folder.is_baseline(after) and not demo %}
 <form method="post" action="/baseline" class="inline"><input type="hidden" name="name" value="{{ after.name }}"><button class="small">This is right: make it the baseline</button></form>
 {% endif %}
-</div></div>
+</div>
+{% if change %}
+<form class="filters" method="get" action="/change">
+<input type="hidden" name="before" value="{{ before.name }}"><input type="hidden" name="after" value="{{ after.name }}">
+<label>ServiceNow change <input name="number" placeholder="CHG0030001" pattern="\s*([Cc][Hh][Gg]|[Cc][Tt][Aa][Ss][Kk])[0-9]+\s*" title="The number of a change, such as CHG0030001, or of a change task, such as CTASK0010001" autocomplete="off" spellcheck="false" required></label>
+<button>Put it on a change</button><span class="muted">You see it first</span>
+</form>
+{% elif not demo %}
+<p class="muted">To put this on a ServiceNow change, <a href="/integrations#servicenow">name your ServiceNow</a> in the testbed.</p>
+{% endif %}
+</div>
 </section>
 {% if shown != found.changes|length %}<p class="muted">{{ shown|count("change") }} of {{ found.changes|length }} shown. <a href="/compare?{{ both|query }}">Show all</a></p>{% endif %}
 {% for device, some in devices.items() %}

@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block main %}
-<section class="panel hero flat"><div><h1>Run the same check elsewhere</h1>
-<p>Each of these is filled in with the files of this folder. Add it here with one click, or copy it to where you need it.</p></div></section>
+<section class="panel hero flat"><div><h1>Connect pyNSV to what you already run</h1>
+<p>Run the same check elsewhere, filled in with the files of this folder. Or work with the system that holds your devices and your changes: those are a few lines in the testbed.</p></div></section>
 {% for link in links %}
 <section class="panel link" id="{{ link.key }}">
-<h2><span class="chip mark">{{ link.mark }}</span>{{ link.name }}{% if link.key in there %} {{ p.pill("green", "In the folder") }}{% endif %}</h2>
+<h2><span class="chip mark">{{ link.mark }}</span>{{ link.name }}{% if link.key in there %} {{ p.pill("green", "In the testbed" if link.source else "In the folder") }}{% endif %}</h2>
 <p>{{ link.about }}</p>
 <div class="split even"><div>
-<div class="codehead"><code>{{ link.file }}</code><span class="row"><button class="small" type="button" data-copy="text-{{ link.key }}" hidden>{{ p.icon("copy") }}Copy</button><a class="button small" href="/integration?{{ {"key": link.key}|query }}" download>{{ p.icon("download") }}Download</a></span></div>
+<div class="codehead"><code>{{ link.file }}</code><span class="row"><button class="small" type="button" data-copy="text-{{ link.key }}" hidden>{{ p.icon("copy") }}Copy</button>{% if not link.source %}<a class="button small" href="/integration?{{ {"key": link.key}|query }}" download>{{ p.icon("download") }}Download</a>{% endif %}</span></div>
 <pre id="text-{{ link.key }}">{{ link.text }}</pre></div>
 <div>{% if link.whole and link.key not in there %}<form method="post" action="/integration" class="inline"><input type="hidden" name="key" value="{{ link.key }}"><button class="primary">{{ p.icon("add") }}Add it to this folder</button></form>{% endif %}
 <h3>Then</h3><ol>{% for one in link.after %}<li>{{ one }}</li>{% endfor %}</ol>

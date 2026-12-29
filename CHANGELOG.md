@@ -12,6 +12,7 @@ What changed in each release.
   [In a browser](https://pynsv.readthedocs.io/en/latest/gui/) has the details.
 - **Results on a ServiceNow change.** `pynsv check --change CHG0030001` adds a work note with the
   outcome and attaches the report. It logs in with a user name, an API key or an OAuth client.
+  In `pynsv gui`, a comparison has a button for it, which shows the note before it is sent.
   [ServiceNow](https://pynsv.readthedocs.io/en/latest/servicenow/)
   has the details.
 - **Devices from SolarWinds or ServiceNow.** `solarwinds:` or `servicenow:` in a testbed takes them
