@@ -2,7 +2,13 @@
 
 What changed in each release.
 
-## Unreleased
+## 0.5.0 - 2026-12-29
+
+Upgrade if you use 0.4.0 or the MCP server: two of the fixes below are for results that could be
+wrong.
+
+SolarWinds, and logging in to ServiceNow with an OAuth client, were tested against stand-ins only.
+If you use either, please [say how it went](https://gitlab.com/networkdoodles/pynsv/-/issues).
 
 ### Added
 
