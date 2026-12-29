@@ -23,7 +23,7 @@ Client, StdioServerParameters = mcp.Client, mcp.StdioServerParameters
 
 TOOLS = ["pynsv_list_devices", "pynsv_list_features", "pynsv_get_state", "pynsv_take_snapshot",
          "pynsv_list_snapshots", "pynsv_diff_snapshots", "pynsv_check_baseline",
-         "pynsv_parse_output"]
+         "pynsv_trace_path", "pynsv_compare_paths", "pynsv_parse_output"]
 USERNAME, PASSWORD = "canary-user-7f3a", "canary-pass-9c1e"
 GOLDEN = Path("tests/golden")
 

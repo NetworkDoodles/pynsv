@@ -43,6 +43,11 @@ from ..models import FEATURES, MODELS
 from ..models.bgp import BgpState
 from ..models.ospf import OspfState
 from ..models.routes import RouteProtocol
+from ..paths import Known, Network, told, trace, words
+from ..paths import compare as compare_paths
+from ..paths.as_data import end_data, trace_data
+from ..paths.changes import Compared, Group, unsure
+from ..paths.network import show
 from ..pyats_testbed import load_pyats_testbed, looks_like_pyats
 from ..redact import Redactor
 from ..replay import ReplayTransport
@@ -64,6 +69,7 @@ MAX_LIMIT = 200
 MAX_CHARS = 20_000      # the rows of one answer, as JSON: a few thousand tokens
 MAX_DETAIL = 400        # characters of a device's or a library's error text passed on
 MAX_PASTE = 1_000_000   # characters of pasted output parse_output will take
+MAX_NAMED = 10          # destinations or devices named for one change of paths
 MAX_LISTED = 100        # devices, snapshots or uncompared items named in one answer
 
 _SNAPSHOT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
@@ -560,6 +566,26 @@ def _commands(devices: Iterable[str], *snapshots: Snapshot) -> set[str]:
             for command in snapshot.devices[name].commands}
 
 
+def _path_change(found: Compared, group: Group) -> dict[str, Any]:
+    """What became of some paths, with one of them as it was and as it is."""
+    was, now = told.example(found, group)
+    starts = list(dict.fromkeys(words.called(node) for nodes in group.paths.values()
+                                for node in nodes))
+    row: dict[str, Any] = {
+        "kind": group.said.kind, "meaning": told.TITLES[group.said.kind],
+        "paths": told.size(group), "from": starts[:MAX_NAMED],
+        "destinations": [show(prefix) for prefix in list(group.paths)[:MAX_NAMED]]}
+    if happened := told.happened(group):
+        row["what"] = happened
+    for name, number in (("from_count", len(starts)), ("destinations_count", len(group.paths))):
+        if number > MAX_NAMED:
+            row[name] = number
+    return row | {"example": {
+        "from": words.called(now.start), "destination": show(now.address),
+        "before": told.line(was, "did not have"),
+        "after": told.line(now, "no longer has")}}
+
+
 class Service:
     def __init__(self, settings: Settings, factory: TransportFactory | None = None,
                  redactor: Redactor | None = None) -> None:
@@ -968,6 +994,79 @@ class Service:
                               "the current state with pynsv_take_snapshot and compare it to the "
                               "baseline with pynsv_diff_snapshots.")
         return answer
+
+    # Where packets go, by the routing tables of a snapshot
+
+    def _known(self, snapshot: str) -> tuple[str, Snapshot, Known]:
+        name, saved = self.store.load(snapshot)
+        try:
+            return name, saved, Known(saved, name)
+        except ValueError as exc:
+            raise Refusal("no_routes", self._said(str(exc)),
+                          "following a path takes the routes of the devices: take a snapshot "
+                          "with every feature") from None
+
+    @_answers
+    def trace_path(self, snapshot: str, device: str, destination: str,
+                   vrf: str | None = None) -> dict[str, Any]:
+        name, saved, known = self._known(snapshot)
+        self._chosen(known.devices, device, f"snapshot '{name}'")
+        try:
+            address = told.destination(destination.strip())
+        except ValueError as exc:
+            raise Refusal("invalid_destination", str(exc),
+                          "give one IPv4 or IPv6 address") from None
+        try:
+            start = told.start(known, _text(device) or "", _text(vrf) or "default")
+        except ValueError as exc:
+            raise Refusal("no_routing_table", self._said(str(exc))) from None
+        found = trace(Network(known), start, address)
+        data = trace_data(found)
+        hops, _ = _page(data.pop("hops"), MAX_LIMIT, 0)
+        answer = {"status": "partial" if data["arrives"] is None else "ok",
+                  "snapshot": name, "created": saved.created, **data,
+                  "verdict": told.verdict(found.fate.ends),
+                  "path": told.line(found, "no longer has"), "hops": hops}
+        if len(hops) < len(found.hops):
+            answer["hops_not_listed"] = len(found.hops) - len(hops)
+        return answer | self._not_read(known.unread)
+
+    @_answers
+    def compare_paths(self, before: str, after: str, limit: int = DEFAULT_LIMIT,
+                      offset: int = 0) -> dict[str, Any]:
+        before_name, old, was = self._known(before)
+        after_name, new, now = self._known(after)
+        found = compare_paths(was, now)
+        kinds = told.ordered(found)
+        limit, offset = _window(limit, offset)
+        page, paging = _page([_path_change(found, group) for groups in kinds.values()
+                              for group in groups], limit, offset)
+        sizes = {kind: sum(map(told.size, groups)) for kind, groups in kinds.items()}
+        complete = not found.missing and "unknown" not in kinds
+        doubts = unsure([found.before, found.after])
+        answer: dict[str, Any] = {
+            "status": "ok",
+            "verdict": "changed" if kinds.keys() - {"unknown"} else
+                       "unchanged" if complete else "incomplete",
+            "complete": complete,
+            "before": {"snapshot": before_name, "created": old.created},
+            "after": {"snapshot": after_name, "created": new.created},
+            "destinations": len(found.destinations),
+            "summary": {"paths": sum(sizes.values()), "by_kind": sizes},
+            "changes": page, **paging}
+        if doubts:
+            answer["next_hop_not_known"] = [end_data(end) for end in doubts[:MAX_LISTED]]
+        return answer | self._not_read(found.missing, "not_compared")
+
+    def _not_read(self, missing: dict[str, str], name: str = "routes_not_read") -> dict[str, Any]:
+        """The devices a path can't be followed through, if there are any."""
+        if not missing:
+            return {}
+        found: dict[str, Any] = {name: {device: self._said(why) for device, why
+                                        in sorted(missing.items())[:MAX_LISTED]}}
+        if len(missing) > MAX_LISTED:
+            found[f"{name}_count"] = len(missing)
+        return found
 
     @_answers
     def parse_output(self, platform: str, feature: str, output: str,

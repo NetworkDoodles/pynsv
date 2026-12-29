@@ -10,16 +10,18 @@ from collections.abc import Callable, Iterable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass, field
 from functools import cache
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import ValidationError
 
 from .._words import either
 from ..compare import Side, status
+from ..firewall import Firewall
 from ..models import MODELS
 from ..paths import Known, Network
 from ..snapshot import DeviceSnapshot, Snapshot
-from . import paths
+from . import flows, paths
 from .reader import Check, CheckError, Named, Rows
 from .tables import TABLES, called, listed, rows_of
 from .values import Want
@@ -72,6 +74,8 @@ def plan(checks: Iterable[Check], devices: Mapping[str, str], where: str) -> dic
     found: dict[str, list[Check]] = {}
     mistakes = []
     for check in checks:
+        if check.flows:         # it is about a file
+            continue
         mine = [name for name, platform in devices.items() if check.is_for(name, platform)]
         unknown = [str(want) for want in check.asked_for if not any(map(want.holds, devices))]
         if unknown:
@@ -120,9 +124,55 @@ def make(planned: Mapping[str, Iterable[Check]], snapshot: Snapshot,
 
 
 def run(checks: Iterable[Check], snapshot: Snapshot, where: str = "the snapshot") -> list[Result]:
-    """Make every check on every device of a snapshot it is for."""
+    """Make every check on every device of a snapshot it is for, and those on saved configs."""
+    checks = list(checks)
     devices = {name: entry.platform for name, entry in snapshot.devices.items()}
-    return make(plan(checks, devices, where), snapshot)
+    return [*make(plan(checks, devices, where), snapshot), *on_configs(checks)]
+
+
+def configs(checks: Iterable[Check]) -> list[Path]:
+    """The saved configs that some of the checks are about."""
+    return list(dict.fromkeys(check.flows.path(check.file) for check in checks if check.flows))
+
+
+def on_configs(checks: Iterable[Check]) -> list[Result]:
+    """Make the checks that are about a saved config. The firewall's name stands for a device.
+
+    Raises ``CheckError`` for a config that can't be read, and for a connection that names what
+    isn't in it: a check that can't ever be made is a mistake.
+    """
+    read: dict[Path, Firewall | ValueError] = {}
+    results: list[Result] = []
+    mistakes: list[str] = []
+    for check in checks:
+        if not check.flows:
+            continue
+        file, path = Path(check.file).name, check.flows.path(check.file)
+        if path not in read:
+            try:
+                read[path] = flows.read_firewall(path)
+            except ValueError as exc:
+                read[path] = exc
+        firewall = read[path]
+        if isinstance(firewall, ValueError):
+            mistakes.append(f"{file}, line {check.flows.line}: {firewall}")
+            continue
+        wrong: list[str] = []
+        doubts: list[str] = []
+        for asked in check.flows.asked:
+            try:
+                bad, doubt = flows.judge(asked, firewall)
+            except ValueError as exc:
+                mistakes.append(f"{file}, line {asked.line}: {exc}")
+                continue
+            wrong += [bad] if bad else []
+            doubts += [doubt] if doubt else []
+        results.append(Result(check, firewall.name or path.name,
+                              "failed" if wrong else "not_checked" if doubts else "passed",
+                              (*wrong, *doubts)))
+    if mistakes:
+        raise CheckError(mistakes)
+    return results
 
 
 class _Unread(Exception):

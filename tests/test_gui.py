@@ -355,3 +355,17 @@ def test_the_other_commands_need_none_of_it():
         "print([m for m in ('starlette', 'uvicorn', 'jinja2') if m in sys.modules])")],
         capture_output=True, text=True, check=True)
     assert done.stdout.strip() == "[]"
+
+
+def test_a_check_on_a_firewall_has_no_device_page(network):
+    shutil.copy("examples/firewall/edge.cfg", network.root / "edge.cfg")
+    with (network.root / "checks.yaml").open("a") as file:
+        file.write("\n  - name: Guests stay out\n    firewall: edge.cfg\n"
+                   "    flows: {allowed: 10.0.10.20 to 10.0.0.20 tcp/445}\n")
+    page = network.get("/checks")
+    assert "Guests stay out" in page
+    assert "blocked, not allowed" in page
+    assert 'href="/device?name=edge"' not in page
+    assert "Guests stay out" in network.get("/")
+    (network.root / "edge.cfg").unlink()
+    assert "edge.cfg can&#39;t be read" in network.get("/checks")

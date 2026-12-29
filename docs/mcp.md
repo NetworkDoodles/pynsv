@@ -104,6 +104,8 @@ The two with the kind `rose` are error counters that went up.
 | `pynsv_list_snapshots` | The saved snapshots, newest first. |
 | `pynsv_diff_snapshots` | What differs between two saved snapshots. |
 | `pynsv_check_baseline` | Read the devices now and compare them with a saved snapshot, in one call. |
+| `pynsv_trace_path` | The way a packet goes from a device to an address, by a saved snapshot. |
+| `pynsv_compare_paths` | What a change did to every path, by two saved snapshots. |
 | `pynsv_parse_output` | Turn pasted `show` output into the model. No device, no testbed. |
 
 Only `pynsv_take_snapshot` writes anything, and what it writes is one new file
@@ -161,6 +163,22 @@ list those as well.
 
 To keep the state after the change as well, take a second snapshot and use
 `pynsv_diff_snapshots`.
+
+## Where packets go
+
+A list of changed routes doesn't say what became of the traffic. These two do, by the
+routing tables in saved snapshots, so take the snapshots of every device:
+
+- `pynsv_trace_path` follows a packet from a device to one address. `path` is the way in one
+  line, `hops` has the route each device uses, and `arrives` is `true`, `false`, or `null`
+  if it can't be told.
+- `pynsv_compare_paths` follows every destination from every device in both. `changes` has
+  what no longer arrives first, with the devices and destinations it concerns and an
+  example before and after.
+
+A device whose routes weren't read is listed, and a path that needs it isn't called fine.
+Neither tool looks at access lists or firewall rules. [Paths](paths.md) says how the way
+is worked out.
 
 ## What an answer looks like
 

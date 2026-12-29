@@ -13,12 +13,14 @@ from pathlib import Path
 from .._words import either, suggest
 from ..collectors import PLATFORMS
 from ._yaml import Items, Keys, Mistake, Node, Text, parse
+from .flows import Flows, read_flows
 from .paths import Goal, Paths, read_goal, read_start
 from .tables import FIELDS, TABLES, Expect, read_fields, read_row
 from .values import NUMBER, TEXT, Is, OneOf, Want, choice, first_kind, one_value
 
 _ABOUT = {"devices": TEXT, "platform": choice(PLATFORMS)}
 _WORDS = ("where", "every", "count")
+_FIREWALL = ("firewall", "flows")
 
 
 class CheckError(ValueError):
@@ -60,6 +62,7 @@ class Check:
     devices: Want | None = None         # the ones it is for. None: all of them
     platform: Want | None = None
     paths: Paths | None = None
+    flows: Flows | None = None          # it is about a saved config, and about no device
 
     @property
     def at(self) -> str:
@@ -148,6 +151,7 @@ class _File:
         about: dict[str, Want] = {}
         tables: list[Rows] = []
         paths = None
+        flows = self.flows(node, given)
         before = len(self.found)
         for key, value in node.pairs:
             with self.noting():
@@ -157,8 +161,8 @@ class _File:
                     paths = self.paths(value)
                 elif key.value in _ABOUT:
                     about[key.value] = one_value(_ABOUT[key.value], key.value, value)
-                elif key.value != "name":
-                    known = ("name", *_ABOUT, *TABLES, "paths")
+                elif key.value not in ("name", *_FIREWALL):
+                    known = ("name", *_ABOUT, *TABLES, "paths", *_FIREWALL)
                     raise Mistake(key.line, f"a check has no '{key.value}'"
                                   + (suggest(key.value, known) or f". It has {either(known)}"))
         name = given.get("name")
@@ -166,12 +170,31 @@ class _File:
             raise Mistake(node.line, "this check has no name, and a report goes by the names")
         if not isinstance(name, Text) or not name.value:
             raise Mistake(name.line, "the name of a check is a line of text")
-        if not tables and not paths and len(self.found) == before:
+        if not tables and not paths and not given.keys() & set(_FIREWALL) \
+                and len(self.found) == before:
             raise Mistake(node.line, f"'{name.value}' looks at nothing. Add "
-                                     f"{either((*TABLES, 'paths'))}")
+                                     f"{either((*TABLES, 'paths', 'flows'))}")
         self.checks.append(Check(" ".join(name.value.split()), str(self.path), node.line,
                                  tuple(tables), about.get("devices"), about.get("platform"),
-                                 paths))
+                                 paths, flows))
+
+    def flows(self, node: Keys, given: dict[str, Node]) -> Flows | None:
+        if not given.keys() & set(_FIREWALL):
+            return None
+        with self.noting():
+            for name, missing in (("flows", "firewall, the file with the config they are for"),
+                                  ("firewall", "flows, the connections to look at")):
+                if name in given and not given.keys() >= set(_FIREWALL):
+                    raise Mistake(given[name].line, f"{name} goes with {missing}")
+            for key, _ in node.pairs:
+                if key.value in (*_ABOUT, *TABLES, "paths"):
+                    raise Mistake(key.line, f"a check on a firewall's config has no '{key.value}'. "
+                                            "Make it a check of its own")
+            config = given["firewall"]
+            if not isinstance(config, Text) or not config.value:
+                raise Mistake(config.line, "firewall is the name of one file, such as edge.cfg")
+            return Flows(config.value, config.line, read_flows(given["flows"]))
+        return None
 
     def paths(self, node: Node) -> Paths:
         if not isinstance(node, Keys) or {key.value for key, _ in node.pairs} <= {"where"}:

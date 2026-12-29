@@ -37,9 +37,10 @@ def _report_file(value: str) -> str:
     return value
 
 
-def _reading(p: argparse.ArgumentParser, known_hosts: str, instead: str = "") -> None:
+def _reading(p: argparse.ArgumentParser, known_hosts: str, instead: str = "",
+             needed: bool = True) -> None:
     """The options of every command that reads devices, or a snapshot instead."""
-    source = p.add_mutually_exclusive_group(required=True)
+    source = p.add_mutually_exclusive_group(required=needed)
     source.add_argument("--testbed", metavar="FILE", help="the devices (YAML or CSV)")
     if instead:
         source.add_argument("--snapshot", metavar="FILE", help=instead)
@@ -92,7 +93,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--checks", action="extend", nargs="+", default=[], metavar="FILE",
                    help="what must be true, in YAML: files, or a folder of them")
     _reading(p, known_hosts="log in only to a device whose SSH key is in this file",
-             instead="look at a snapshot, and at no device")
+             instead="look at a snapshot, and at no device", needed=False)
     p.add_argument("--save", metavar="FILE", help="keep what was read, as a snapshot")
     p.add_argument("--send", action="store_true",
                    help="show the results on the device pages of the NetBox or Nautobot in the "
@@ -280,6 +281,16 @@ def _check(args: argparse.Namespace) -> int:
         raise ValueError(f"--{live[0].replace('_', '-')} is for reading devices, and --snapshot "
                          "reads none")
     listed = checks.load(*args.checks)
+    firewalls = checks.on_configs(listed)       # before any device is asked: it can find mistakes
+    if not args.testbed and not args.snapshot:
+        if args.baseline or not all(check.flows for check in listed):
+            raise ValueError("pynsv check needs something to look at: --testbed or --snapshot. "
+                             "Only checks on a firewall's saved config go without")
+        if live := [name for name in ("replay", "record", "known_hosts", "save", "send", "change")
+                    if getattr(args, name)]:
+            raise ValueError(f"--{live[0].replace('_', '-')} needs --testbed")
+        side = Side(", ".join(path.name for path in checks.configs(listed)))
+        return _answer(None, args, Checked(side, listed, firewalls))
     baseline = Snapshot.load(args.baseline) if args.baseline else None
     features, commands = held(baseline) if baseline else (set(), set())
     if baseline and (not baseline.devices or not features | commands):
@@ -311,7 +322,8 @@ def _check(args: argparse.Namespace) -> int:
     side = Side(name, now.created, live=not args.snapshot)
     found = compare(baseline, now, baseline=True, include_volatile=args.include_volatile,
                     names=(Path(args.baseline).name, name), live=side.live) if baseline else None
-    checked = Checked(side, listed, checks.make(planned, now, baseline)) if args.checks else None
+    checked = Checked(side, listed, [*checks.make(planned, now, baseline), *firewalls]) \
+        if args.checks else None
     code = _answer(found, args, checked)
     sent = [_send(args, plugins, per_device(found, checked))] if args.send else []
     if args.change:

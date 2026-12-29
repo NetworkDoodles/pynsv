@@ -269,9 +269,8 @@ def test_check_needs_something_to_go_by(example, monkeypatch, capsys):
     where = ["--testbed", str(example / "testbed.yaml")]
     assert main(["check", *where]) == 2
     assert "--baseline, --checks or both" in capsys.readouterr().err
-    with pytest.raises(SystemExit):
-        main(["check", "--checks", str(example / "checks.yaml")])
-    assert "one of the arguments --testbed --snapshot is required" in capsys.readouterr().err
+    assert main(["check", "--checks", str(example / "checks.yaml")]) == 2
+    assert "something to look at: --testbed or --snapshot" in capsys.readouterr().err
 
 
 def test_a_mistake_in_the_checks_is_found_before_a_device_is_read(

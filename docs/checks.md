@@ -64,6 +64,7 @@ uv run pynsv check --checks checks.yaml --testbed testbed.yaml --replay recordin
 | `platform` | Only the devices of this platform: `iosxe`, `nxos`, `eos` or `junos`. |
 | `interfaces`, `bgp`, `ospf`, `ospfv3`, `routes`, `lldp` | What must be true of that table. A check can have more than one. |
 | `paths` | Where a packet from that device must go. |
+| `firewall`, `flows` | What the saved config of a firewall must allow and block. |
 
 ## What to say about a table
 
@@ -196,6 +197,44 @@ failed  Traffic between the leaves stays off the edge router (1 of 2 devices)
 
 The page about [paths](paths.md) says how it finds the way, and what it doesn't look at.
 Access lists are one of those.
+
+## What a firewall lets through
+
+```yaml
+checks:
+  - name: The edge lets the website in, and little else
+    firewall: edge.cfg
+    flows:
+      allowed:
+        - 203.0.113.50 to 198.51.100.10 tcp/443
+      blocked:
+        - 203.0.113.50 to 198.51.100.10 tcp/22
+        - {from: 10.0.10.20, to: 10.0.0.20, service: tcp/445, interface: guest}
+```
+
+`firewall` is the saved config of a Cisco ASA or FTD, and its place is given from the
+file of checks. Each connection is one line, or has the keys `from`, `to`, `service`,
+`interface` (the one it arrives on) and `source_port`. The page about
+[firewalls](firewalls.md) says what to save and how the answer is worked out.
+
+This reads a file and no device, so it needs no testbed:
+
+```bash
+pynsv check --checks firewall.yaml
+```
+
+```text
+failed  Backups stay closed
+    edge  10.0.5.10 to 10.0.0.30 tcp/445: allowed, not blocked: DMZ_IN line 3: permit tcp any object BACKUP
+```
+
+With the configs in Git, that tells you what a change of rules does before it gets to
+the firewall. In a file with other checks as well, `--testbed` or `--snapshot` is for
+those.
+
+A connection the config can't settle is "not checked", with the reason. On an FTD that is
+every connection that gets to a `permit`, because Snort decides there. A check on a config
+has no `devices` and no tables: make those checks of their own.
 
 ## What a value can be
 

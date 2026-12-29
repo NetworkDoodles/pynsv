@@ -16,7 +16,7 @@
 <summary><span><strong>{{ line.check.name }}</strong><span class="sub">{{ line.where or line.results|length|count("device") }}, {{ line.check.at }}</span></span>{{ p.verdict(line.outcome) }}</summary>
 <table><tbody>
 {% for result in line.results if result.outcome == line.outcome or result.why %}
-<tr><td><a href="/device?{{ {"name": result.device}|query }}">{{ result.device }}</a></td><td>{% for why in result.why[:20] %}<div>{{ why|clean }}</div>{% else %}{{ {"passed": "holds", "skipped": "doesn't have what this is about"}.get(result.outcome, "") }}{% endfor %}{% if result.why|length > 20 %}<div class="muted">and {{ result.why|length - 20 }} more</div>{% endif %}</td></tr>
+<tr><td>{% if result.check.flows %}{{ result.device }}{% else %}<a href="/device?{{ {"name": result.device}|query }}">{{ result.device }}</a>{% endif %}</td><td>{% for why in result.why[:20] %}<div>{{ why|clean }}</div>{% else %}{{ {"passed": "holds", "skipped": "doesn't have what this is about"}.get(result.outcome, "") }}{% endfor %}{% if result.why|length > 20 %}<div class="muted">and {{ result.why|length - 20 }} more</div>{% endif %}</td></tr>
 {% endfor %}
 </tbody></table>
 </details>

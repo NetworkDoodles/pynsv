@@ -36,6 +36,8 @@ It reads six features: interfaces, bgp, ospf, ospfv3, routes, lldp.
 - To look at the network now: pynsv_list_devices, then pynsv_get_state.
 - To check a change: pynsv_take_snapshot before it, pynsv_check_baseline after it.
 - To compare two saved snapshots: pynsv_diff_snapshots.
+- To see which way packets go: pynsv_trace_path. To see what a change did to that: \
+pynsv_compare_paths. Both go by saved snapshots.
 - To read output somebody pasted: pynsv_parse_output.
 
 Every result has a "status": ok, partial, failed or refused. "refused" means the \
@@ -260,6 +262,42 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         An interface error counter that went up is always in changes, with kind rose.
         ignored_fields names what differed and was left out."""
         return _answer(service.check_baseline(baseline, devices, features, include_volatile, limit))
+
+    @tool("pynsv_trace_path", "Follow a path", _LOCAL)
+    def trace_path(
+        snapshot: Annotated[str, Field(
+            description="The saved snapshot to go by, as pynsv_list_snapshots names it.")],
+        device: Annotated[str, Field(description="The device the packet starts from.")],
+        destination: Annotated[str, Field(
+            description="The address it goes to, for example 10.0.20.5.")],
+        vrf: Annotated[str | None, Field(
+            description="The VRF it starts in. Leave out for the default one.")] = None,
+    ) -> Answer:
+        """Follow a packet from a device to an address, by the routing tables in a saved
+        snapshot. Touches no device. Take the snapshot of every device first: a path ends
+        where a device wasn't read.
+
+        verdict says how it ends and path gives the way in one line. hops has the route each
+        device uses and every equal-cost next hop. arrives is true, false, or null if it
+        can't be told. Access lists and firewall rules are not looked at, so a packet can be
+        dropped on a path that arrives."""
+        return _answer(service.trace_path(snapshot, device, destination, vrf))
+
+    @tool("pynsv_compare_paths", "Compare the paths", _LOCAL)
+    def compare_paths(
+        before: Annotated[str, Field(description="The earlier snapshot's name.")],
+        after: Annotated[str, Field(description="The later snapshot's name.")],
+        limit: Limit = DEFAULT_LIMIT,
+        offset: Offset = 0,
+    ) -> Answer:
+        """Say what a change did to where packets go: every destination from every device, in
+        two saved snapshots. Touches no device. Use it when routes or next hops changed, to
+        see what that means for traffic.
+
+        changes has one entry for each thing that happened, what was lost first, with the
+        devices and destinations it concerns and one path before and after. verdict is
+        unchanged only if every path could be compared and is the same."""
+        return _answer(service.compare_paths(before, after, limit, offset))
 
     @tool("pynsv_parse_output", "Parse pasted output", _LOCAL)
     def parse_output(

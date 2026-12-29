@@ -10,6 +10,13 @@ What changed in each release.
   checks, device tables, drawn paths and ready-made pipeline files, on your own machine.
   `pynsv gui --demo` shows it with a made-up network.
   [In a browser](https://pynsv.readthedocs.io/en/latest/gui/) has the details.
+- **Firewall rules as checks.** A check with `firewall: edge.cfg` and `flows:` says what a saved
+  ASA or FTD config must allow and block. It needs no testbed, so a pipeline can judge a change of
+  rules before it is made.
+  [What a firewall lets through](https://pynsv.readthedocs.io/en/latest/checks/#what-a-firewall-lets-through)
+  has the details.
+- **Paths for MCP clients.** `pynsv_trace_path` follows a packet through a saved snapshot, and
+  `pynsv_compare_paths` says what a change did to every path.
 - **Results on a ServiceNow change.** `pynsv check --change CHG0030001` adds a work note with the
   outcome and attaches the report. It logs in with a user name, an API key or an OAuth client.
   In `pynsv gui`, a comparison has a button for it, which shows the note before it is sent.

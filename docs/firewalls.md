@@ -100,6 +100,22 @@ It compares the access rules. If something else differs too, such as NAT or the
 routes, it says so at the end. `pynsv flow` with the new config shows what that does
 to a connection.
 
+## As a check
+
+A file of checks can say what a config must allow and block, without Python and next to the
+checks on the rest of the network:
+
+```yaml
+checks:
+  - name: Backups stay closed
+    firewall: edge.cfg
+    flows:
+      blocked: 10.0.5.10 to 10.0.0.30 tcp/445
+```
+
+`pynsv check --checks firewall.yaml` makes it, and writes the same reports as any other
+check. [Checks in YAML](checks.md#what-a-firewall-lets-through) has the details.
+
 ## In a test
 
 ```python

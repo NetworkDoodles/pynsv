@@ -87,12 +87,14 @@ def _paths(before: _Key, after: _Key) -> changes.Compared:
 
 
 @lru_cache(maxsize=8)
-def _checked(files: tuple[_Key, ...], now: _Key, before: _Key | None, name: str) -> Checked:
+def _checked(files: tuple[_Key, ...], configs: tuple[_Key, ...], now: _Key,
+             before: _Key | None, name: str) -> Checked:
     snapshot, listed = _load(now), checks.load(*(key[0] for key in files))
     planned = checks.plan(listed, {device: entry.platform
                                    for device, entry in snapshot.devices.items()}, name)
     return Checked(Side(name, snapshot.created), listed,
-                   checks.make(planned, snapshot, _load(before) if before else None))
+                   [*checks.make(planned, snapshot, _load(before) if before else None),
+                    *checks.on_configs(listed)])
 
 
 class Folder:
@@ -206,12 +208,13 @@ class Folder:
 
     def check(self, now: Saved, before: Saved | None = None) -> Checked | None:
         """Hold a snapshot against the checks. None if there are none."""
-        files = tuple(_key(Path(file)) for file in dict.fromkeys(
-            check.file for check in self.listed()))
+        listed = self.listed()
+        files = tuple(_key(Path(file)) for file in dict.fromkeys(check.file for check in listed))
+        configs = tuple(_key(path) for path in checks.configs(listed) if path.is_file())
         if not files:
             return None
         self.load(now)
-        return _checked(files, now.key, before.key if before else None, now.name)
+        return _checked(files, configs, now.key, before.key if before else None, now.name)
 
     # Writing to it
 

@@ -4,14 +4,14 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
 from .._words import count
 from ..snapshot import Snapshot
 from . import told, words
-from .changes import HERE, Compared, Destinations, Group, compare, faults, unsure
-from .network import End, Known, Network, Node, Prefix, show
-from .trace import Ending, Trace, trace
+from .as_data import end_data, group_data, paths_data, trace_data
+from .changes import Compared, Destinations, Group, compare, faults, unsure
+from .network import Known, Network, Node, Prefix, show
+from .trace import Ending, trace
 
 _GROUPS = 12    # how many different things to tell about one kind of change
 
@@ -31,7 +31,7 @@ def follow(path: str, device: str, destination: str, vrf: str, as_json: bool) ->
     found = trace(Network(known), node, address)
     ends = found.fate.ends
     if as_json:
-        print(json.dumps(_as_json(found), indent=2))
+        print(json.dumps(trace_data(found), indent=2))
     else:
         ways = f", {told.ways(found.fate.ways)}" if found.fate.ways > 1 else ""
         print(f"{show(address)} from {words.called(node)} {told.verdict(ends)}{ways}\n")
@@ -55,9 +55,9 @@ def list_faults(path: str, as_json: bool) -> int:
     if as_json:
         print(json.dumps({
             "snapshot": known.name, "destinations": len(every), "not_read": known.unread,
-            "faults": [{**_end_json(end), "paths": _paths_json(paths)}
+            "faults": [{**end_data(end), "paths": paths_data(paths)}
                        for end, paths in found.items()],
-            "unsure": [_end_json(end) for end in doubts]}, indent=2))
+            "unsure": [end_data(end) for end in doubts]}, indent=2))
         return answer
     print(f"{known.name}: {count(len(every), 'destination')} from "
           f"{count(len({device for device, _ in known.tables}), 'device')}, "
@@ -90,8 +90,8 @@ def list_changes(old: str, new: str, as_json: bool) -> int:
         print(json.dumps({
             "before": before.name, "after": after.name, "destinations": len(found.destinations),
             "not_compared": found.missing,
-            "changes": [_group_json(found, group) for some in kinds.values() for group in some],
-            "unsure": [_end_json(end) for end in doubts]}, indent=2))
+            "changes": [group_data(found, group) for some in kinds.values() for group in some],
+            "unsure": [end_data(end) for end in doubts]}, indent=2))
         return answer
     number = sum(map(told.size, changed))
     print(f"{before.name} to {after.name}: "
@@ -139,60 +139,3 @@ def _doubts(ends: list[Ending], missing: dict[str, str], title: str) -> None:
     if missing:
         print(f"\n{title}")
         print("\n".join(f"  {device}: {why}" for device, why in sorted(missing.items())))
-
-
-# As JSON
-
-
-# What the devices are that an end names besides its own.
-_AMONG: dict[End, str] = {"loop": "devices", "unsure": "could_be", "down": "belongs_to",
-                          "gone": "belonged_to"}
-
-
-def _node_json(node: Node) -> dict[str, str]:
-    return {"device": node[0], "vrf": node[1]}
-
-
-def _end_json(end: Ending) -> dict[str, Any]:
-    found: dict[str, Any] = {"end": end.kind}
-    if end.node != HERE:
-        found |= _node_json(end.node)
-    if end.interface:
-        found["interface"] = end.interface
-    if end.address:
-        found["address"] = show(end.address)
-    if end.among:
-        found[_AMONG[end.kind]] = list(end.among)
-    return found
-
-
-def _as_json(found: Trace) -> dict[str, Any]:
-    ends = found.fate.ends
-    return {
-        "from": _node_json(found.start),
-        "destination": show(found.address),
-        "arrives": told.arrives(ends),
-        "ways": found.fate.ways,
-        "ends": [_end_json(end) for end in sorted(ends, key=lambda end: (end.node, str(end)))],
-        "hops": [{
-            **_node_json(hop.node),
-            "prefix": show(hop.prefix) if hop.prefix else None,
-            "protocol": hop.route.protocol if hop.route else None,
-            "next": [{**(_node_json(leg.to) if leg.to else {"end": leg.end}),
-                      "interface": leg.interface or None,
-                      "address": show(leg.address) if leg.address else None}
-                     for leg in hop.legs]} for hop in found.hops]}
-
-
-def _paths_json(paths: dict[Prefix, list[Node]]) -> list[dict[str, Any]]:
-    return [{"destination": show(prefix), "from": [_node_json(node) for node in nodes]}
-            for prefix, nodes in paths.items()]
-
-
-def _group_json(found: Compared, group: Group) -> dict[str, Any]:
-    said, (before, now) = group.said, told.example(found, group)
-    return {"kind": said.kind, "partly": said.partly,
-            "ways": {"before": said.ways[0], "now": said.ways[1]} if said.ways else None,
-            "ends": [_end_json(end) for end in sorted(said.ends, key=str)],
-            "paths": _paths_json(group.paths),
-            "example": {"before": _as_json(before), "now": _as_json(now)}}
