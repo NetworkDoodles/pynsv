@@ -1,0 +1,6 @@
+Tag CORE:
+System Id       Type Interface     IP Address      State Holdtime Circuit Id
+ceos1           L1   Et0/1         10.1.12.1       UP    7        ceos1.0A
+ceos1           L2   Et0/1         10.1.12.1       UP    6        ceos1.0A
+nx1             L1   Et0/3         10.1.13.3       UP    28       r1.02
+nx1             L2   Et0/3         10.1.13.3       UP    28       r1.02

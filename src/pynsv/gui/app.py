@@ -60,14 +60,15 @@ class Same:
 def _together(found: Comparison) -> list[Same]:
     """What is down first, and one line for what happened to several devices alike."""
     order = {name: number for number, name in enumerate(
-        ("interfaces", "bgp", "ospf", "ospfv3", "lldp", "routes"))}
+        ("interfaces", "port_channels", "bgp", "ospf", "ospfv3", "isis", "gateways",
+         "spanning_tree", "vlans", "lldp", "routes", "arp"))}
     same: dict[tuple[str, ...], Same] = {}
     for change in found.changes:
         said = words.said(change)
         key = (change.feature, said.what, said.fields, said.before, said.after, said.result)
         same.setdefault(key, Same(said)).devices.append(change.device)
     return sorted(same.values(), key=lambda one: (
-        one.said.rank, order.get(one.said.change.feature, 9), -len(one.devices)))
+        one.said.rank, order.get(one.said.change.feature, len(order)), -len(one.devices)))
 
 
 @dataclass(frozen=True)

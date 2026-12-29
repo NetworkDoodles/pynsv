@@ -1,0 +1,16 @@
+{
+  "ports": {
+    "MST0|Ethernet1": {
+      "instance": "MST0",
+      "interface": "Ethernet1",
+      "role": "designated",
+      "state": "forwarding"
+    },
+    "MST0|Port-Channel3": {
+      "instance": "MST0",
+      "interface": "Port-Channel3",
+      "role": "designated",
+      "state": "forwarding"
+    }
+  }
+}

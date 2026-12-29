@@ -1,0 +1,26 @@
+{
+  "port_channels": {
+    "port-channel5": {
+      "name": "port-channel5",
+      "protocol": null,
+      "bundled": [],
+      "unbundled": []
+    },
+    "port-channel6": {
+      "name": "port-channel6",
+      "protocol": "lacp",
+      "bundled": [],
+      "unbundled": [
+        "Ethernet1/5"
+      ]
+    },
+    "port-channel7": {
+      "name": "port-channel7",
+      "protocol": "static",
+      "bundled": [],
+      "unbundled": [
+        "Ethernet1/6"
+      ]
+    }
+  }
+}

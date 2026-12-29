@@ -235,9 +235,13 @@ def test_list_devices_says_which_login_variables_are_missing(example, snapshots,
     assert PASSWORD not in json.dumps(answer)
 
 
-def test_list_features_describes_all_six_for_every_platform(after):
+def test_list_features_describes_them_all_for_every_platform(after):
     answer = after.list_features()
-    assert list(answer["features"]) == ["interfaces", "bgp", "ospf", "ospfv3", "routes", "lldp"]
+    assert list(answer["features"]) == [
+        "interfaces", "bgp", "ospf", "ospfv3", "routes", "lldp",
+        "vlans", "port_channels", "spanning_tree", "arp",
+        "gateways", "isis"]
+    assert answer["features"]["vlans"]["not_supported_on"] == ["junos"]
     routes = answer["features"]["routes"]
     assert routes["key"] == "vrf|prefix" and routes["not_supported_on"] == []
     assert routes["commands"]["eos"][0] == "show ip route vrf all | json"
@@ -251,7 +255,7 @@ def test_list_features_describes_all_six_for_every_platform(after):
     assert list(one["features"]["bgp"]["commands"]) == ["junos"]
     assert one["features"]["bgp"]["fields"]["address_families"] == (
         "{ipv4 | ipv6: {prefixes_received: integer | null}}")
-    refused(after.list_features(feature="vlans"), "unknown_feature")
+    refused(after.list_features(feature="eigrp"), "unknown_feature")
 
 
 def test_get_state_counts_per_device_and_returns_the_records(after):
@@ -348,7 +352,7 @@ def test_take_snapshot_can_be_narrowed(after, snapshots):
 
 def test_nothing_is_saved_when_the_request_is_wrong(after, snapshots):
     refused(after.take_snapshot("x", devices=["leaf1", "spine9"]), "unknown_device")
-    refused(after.take_snapshot("x", features=["bgp", "vlans"]), "unknown_feature")
+    refused(after.take_snapshot("x", features=["bgp", "eigrp"]), "unknown_feature")
     refused(after.take_snapshot("../x"), "invalid_snapshot_name")
     assert sorted(p.name for p in snapshots.iterdir()) == ["baseline.json"]
 
@@ -503,7 +507,7 @@ def test_parse_output_refuses_what_it_cannot_take(after, monkeypatch):
     assert "show interfaces" in refused(after.parse_output("iosxe", "interfaces", "  "),
                                         "empty_output")["hint"]
     refused(after.parse_output("ios", "interfaces", "x"), "unknown_platform")
-    refused(after.parse_output("eos", "vlans", "x"), "unknown_feature")
+    refused(after.parse_output("eos", "eigrp", "x"), "unknown_feature")
     monkeypatch.setattr(service, "MAX_PASTE", 10)
     refused(after.parse_output("eos", "bgp", "x" * 11), "output_too_large")
 

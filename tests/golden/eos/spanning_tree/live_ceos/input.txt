@@ -1,0 +1,58 @@
+{
+    "spanningTreeInstances": {
+        "VL77": {
+            "protocol": "rapidPvst",
+            "bridge": {
+                "priority": 32768,
+                "systemIdExtension": 77,
+                "macAddress": "00:1c:73:01:9b:d9",
+                "helloTime": 2.0,
+                "maxAge": 20,
+                "forwardDelay": 15
+            },
+            "interfaces": {}
+        },
+        "VL1": {
+            "protocol": "rapidPvst",
+            "bridge": {
+                "priority": 32768,
+                "systemIdExtension": 1,
+                "macAddress": "00:1c:73:01:9b:d9",
+                "helloTime": 2.0,
+                "maxAge": 20,
+                "forwardDelay": 15
+            },
+            "interfaces": {}
+        },
+        "VL10": {
+            "protocol": "rapidPvst",
+            "bridge": {
+                "priority": 32768,
+                "systemIdExtension": 10,
+                "macAddress": "00:1c:73:01:9b:d9",
+                "helloTime": 2.0,
+                "maxAge": 20,
+                "forwardDelay": 15
+            },
+            "interfaces": {
+                "Port-Channel3": {
+                    "role": "designated",
+                    "state": "forwarding",
+                    "cost": 19999,
+                    "priority": 128,
+                    "portNumber": 100,
+                    "linkType": "p2p",
+                    "boundaryType": "none",
+                    "isEdgePort": false,
+                    "edgePortType": "auto",
+                    "inconsistentFeatures": {
+                        "bridgeAssurance": false,
+                        "loopGuard": false,
+                        "rootGuard": false,
+                        "mstPvstBorder": false
+                    }
+                }
+            }
+        }
+    }
+}

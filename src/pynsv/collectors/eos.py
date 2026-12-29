@@ -1,14 +1,21 @@
 """Arista EOS collectors. Everything is read from the device's own JSON output."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ..models import (
+    Arp,
+    ArpEntry,
     BgpAddressFamily,
     BgpNeighbor,
     BgpNeighbors,
+    Gateway,
+    Gateways,
     Interface,
     Interfaces,
+    IsisNeighbor,
+    IsisNeighbors,
     LldpNeighbor,
     LldpNeighbors,
     NextHop,
@@ -16,8 +23,14 @@ from ..models import (
     OspfNeighbors,
     Ospfv3Neighbor,
     Ospfv3Neighbors,
+    PortChannel,
+    PortChannels,
     Route,
     Routes,
+    SpanningTree,
+    StpPort,
+    Vlan,
+    Vlans,
 )
 from ..models.bgp import BgpFamily
 from . import collector
@@ -28,11 +41,16 @@ from ._util import (
     cidr,
     dotted_area,
     elected_role,
+    gateway_state,
+    isis_level,
+    isis_state,
     load_json,
     load_json_documents,
     normalize_mac,
     ospf_role,
     ospf_state,
+    stp_role,
+    stp_state,
     to_int,
 )
 
@@ -232,3 +250,83 @@ def lldp(output: str) -> LldpNeighbors:
                 management_address=blank_to_none(mgmt),
             )
     return LldpNeighbors(neighbors=out)
+
+
+@collector(P, "vlans", "show vlan | json")
+def vlans(output: str) -> Vlans:
+    return Vlans(vlans={number: Vlan(
+        vlan_id=int(number), name=blank_to_none(row.get("name")),
+        active=row.get("status") == "active")
+        for number, row in load_json(output, "show vlan").get("vlans", {}).items()})
+
+
+@collector(P, "port_channels", "show port-channel detailed | json")
+def port_channels(output: str) -> PortChannels:
+    out = {}
+    data = load_json(output, "show port-channel detailed")
+    for name, row in data.get("portChannels", {}).items():
+        bundled = row.get("activePorts", {})
+        others = {**row.get("rxPorts", {}), **row.get("inactivePorts", {})}
+        protocols = {port["protocol"] for port in [*bundled.values(), *others.values()]
+                     if port.get("protocol")}
+        out[name] = PortChannel(
+            name=name, protocol=protocols.pop() if len(protocols) == 1 else None,
+            bundled=sorted(bundled), unbundled=sorted(others))
+    return PortChannels(port_channels=out)
+
+
+@collector(P, "spanning_tree", "show spanning-tree | json")
+def spanning_tree(output: str) -> SpanningTree:
+    out = {}
+    data = load_json(output, "show spanning-tree")
+    for name, instance in data.get("spanningTreeInstances", {}).items():
+        name = re.sub(r"^VL(?=\d)", "VLAN", name)
+        for interface, row in instance.get("interfaces", {}).items():
+            out[f"{name}|{interface}"] = StpPort(
+                instance=name, interface=interface,
+                role=stp_role(row["role"]),  # type: ignore[arg-type]
+                state=stp_state(row["state"]))  # type: ignore[arg-type]
+    return SpanningTree(ports=out)
+
+
+@collector(P, "arp", "show ip arp vrf all | json")
+def arp(output: str) -> Arp:
+    out = {}
+    for vrf, table in load_json(output, "show ip arp vrf all").get("vrfs", {}).items():
+        for row in table.get("ipV4Neighbors", []):
+            # An SVI's entry names the port as well: "Vlan10, Ethernet1"
+            interface = row["interface"].partition(",")[0].strip()
+            if mac := normalize_mac(row.get("hwAddress")):
+                out[f"{vrf}|{row['address']}|{interface}"] = ArpEntry(
+                    vrf=vrf, address=row["address"], interface=interface, mac_address=mac)
+    return Arp(entries=out)
+
+
+@collector(P, "gateways", "show vrrp all | json")
+def gateways(output: str) -> Gateways:
+    out = {}
+    for row in load_json(output, "show vrrp all").get("virtualRouters", []):
+        address = blank_to_none(row.get("virtualIp"))
+        family = "ipv6" if ":" in (address or "") else "ipv4"
+        out[f"{row['interface']}|vrrp|{row['groupId']}|{family}"] = Gateway(
+            interface=row["interface"], protocol="vrrp", group=row["groupId"],
+            address_family=family, virtual_address=address,
+            state=gateway_state(row["state"]),  # type: ignore[arg-type]
+            priority=to_int(row.get("priority")))
+    return Gateways(gateways=out)
+
+
+@collector(P, "isis", "show isis neighbors | json")
+def isis(output: str) -> IsisNeighbors:
+    out = {}
+    for vrf, table in load_json(output, "show isis neighbors").get("vrfs", {}).items():
+        for instance in table.get("isisInstances", {}).values():
+            for system, found in instance.get("neighbors", {}).items():
+                for row in found.get("adjacencies", []):
+                    neighbor = blank_to_none(row.get("hostname")) or system
+                    interface, level = row["interfaceName"], isis_level(row["level"])
+                    out[f"{vrf}|{neighbor}|{interface}|{level}"] = IsisNeighbor(
+                        vrf=vrf, neighbor=neighbor, interface=interface,
+                        level=level,  # type: ignore[arg-type]
+                        state=isis_state(row["state"]))  # type: ignore[arg-type]
+    return IsisNeighbors(neighbors=out)

@@ -6,6 +6,10 @@ What changed in each release.
 
 ### Added
 
+- **Six more tables:** VLANs, port-channels, spanning tree, ARP, HSRP and VRRP groups, and IS-IS
+  neighbours, on IOS-XE, NX-OS and EOS. `pynsv learn --also vlans,arp` reads them, and so does a
+  check that is about one. [More tables](https://pynsv.readthedocs.io/en/latest/models/#more-tables)
+  lists the fields.
 - **Pages in a browser.** `pip install "pynsv[gui]"` adds `pynsv gui`: a dashboard, comparisons,
   checks, device tables, drawn paths and ready-made pipeline files, on your own machine.
   `pynsv gui --demo` shows it with a made-up network.
@@ -65,6 +69,8 @@ What changed in each release.
 
 ### Fixed
 
+- **No neighbours on a Nexus is an empty table.** With OSPF or LLDP on and nobody there, NX-OS
+  sends no JSON, and pyNSV said it could not read the feature.
 - **Two devices that are read at the same moment no longer get mixed up.** The
   MCP server (since 0.2.0) and the `pynsv` command (since 0.4.0) log in to several
   devices at once. Two logins that started at the same instant could end up in one

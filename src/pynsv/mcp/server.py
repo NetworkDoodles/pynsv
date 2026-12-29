@@ -20,7 +20,7 @@ from pydantic import Field
 
 from .. import __version__
 from ..collectors import PLATFORMS
-from ..models import FEATURES, MODELS
+from ..models import MODELS, MORE_FEATURES
 from ..redact import RedactingFormatter, Redactor
 from ..transport import TransportFactory
 from .config import Settings
@@ -31,7 +31,9 @@ pyNSV reads the operational state of network devices (Cisco IOS-XE, Cisco NX-OS,
 Arista EOS, Juniper Junos) and returns it in one form whatever the vendor. It only \
 sends show commands and cannot change a device.
 
-It reads six features: interfaces, bgp, ospf, ospfv3, routes, lldp.
+It reads interfaces, bgp, ospf, ospfv3, routes and lldp. When asked for by name it also \
+reads vlans, port_channels, spanning_tree, arp, gateways (HSRP and VRRP) and isis, on \
+every platform but Junos.
 
 - To look at the network now: pynsv_list_devices, then pynsv_get_state.
 - To check a change: pynsv_take_snapshot before it, pynsv_check_baseline after it.
@@ -69,9 +71,10 @@ Answer = Annotated[CallToolResult, dict[str, Any]]
 Devices = Annotated[list[str] | str | None, Field(
     description="Device names, as pynsv_list_devices gives them. Leave out for every device.")]
 Feature = Annotated[str, Field(
-    description="What to read.", json_schema_extra=_listed(FEATURES))]
+    description="What to read.", json_schema_extra=_listed(tuple(MODELS)))]
 Features = Annotated[list[str] | str | None, Field(
-    description="Any of: " + ", ".join(FEATURES) + ". Leave out for all of them.")]
+    description="Any of: " + ", ".join(MODELS) + ". Leave out for all but the last "
+                f"{len(MORE_FEATURES)}.")]
 Platform = Annotated[str, Field(
     description="The device's operating system.", json_schema_extra=_listed(PLATFORMS))]
 Limit = Annotated[int, Field(
@@ -149,7 +152,7 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
     def list_features(
         feature: Annotated[str | None, Field(
             description="Describe only this feature.",
-            json_schema_extra=_listed(FEATURES))] = None,
+            json_schema_extra=_listed(tuple(MODELS)))] = None,
         platform: Annotated[str | None, Field(
             description="Show the commands for this operating system only.",
             json_schema_extra=_listed(PLATFORMS))] = None,
@@ -166,8 +169,8 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         snapshot: Annotated[str | None, Field(
             description="Read from this saved snapshot instead of from the devices.")] = None,
         vrf: Annotated[str | None, Field(
-            description="Only this VRF, for example default. For bgp, ospf, ospfv3 and "
-                        "routes.")] = None,
+            description="Only this VRF, for example default. For bgp, ospf, ospfv3, "
+                        "routes, arp and isis.")] = None,
         prefix: Annotated[str | None, Field(
             description="Routes only. With a mask (10.1.0.0/16): that prefix and every route "
                         "inside it. A bare address (10.1.2.3): the route each device would "
@@ -178,14 +181,16 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         neighbor: Annotated[str | None, Field(
             description="Only this neighbour. For bgp, ospf and ospfv3: an address or router "
                         "ID. For lldp: a system name, chassis ID or management "
-                        "address.")] = None,
+                        "address. For arp: an address. For isis: its name.")] = None,
         interface: Annotated[str | None, Field(
             description="Only this interface, for example Ethernet1 or Gi0/1. For routes, "
                         "those whose next hop leaves by it.")] = None,
         state: Annotated[str | None, Field(
             description="Only records in this state. interfaces: up, down or admin_down. "
                         "bgp: established, idle, active and so on. ospf and ospfv3: full, "
-                        "2way, init and so on.")] = None,
+                        "2way, init and so on. spanning_tree: forwarding, "
+                        "blocking and so on. gateways: active, standby, listen or "
+                        "down. isis: up, init or down.")] = None,
         limit: Limit = DEFAULT_LIMIT,
         offset: Offset = 0,
     ) -> Answer:
@@ -326,6 +331,6 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         def schema() -> str:
             return json.dumps(MODELS[feature].model_json_schema(), indent=2)
 
-    for feature in FEATURES:
+    for feature in MODELS:
         add_schema(feature)
     return mcp

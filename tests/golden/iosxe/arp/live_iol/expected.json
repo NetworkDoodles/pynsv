@@ -1,0 +1,22 @@
+{
+  "entries": {
+    "default|10.1.12.1|Ethernet0/1": {
+      "vrf": "default",
+      "address": "10.1.12.1",
+      "interface": "Ethernet0/1",
+      "mac_address": "aa:c1:ab:2c:f0:d1"
+    },
+    "default|10.1.13.3|Ethernet0/3": {
+      "vrf": "default",
+      "address": "10.1.13.3",
+      "interface": "Ethernet0/3",
+      "mac_address": "0c:1d:38:00:1b:08"
+    },
+    "clab-mgmt|192.0.2.101|Ethernet0/0": {
+      "vrf": "clab-mgmt",
+      "address": "192.0.2.101",
+      "interface": "Ethernet0/0",
+      "mac_address": "e6:4c:26:74:d1:9e"
+    }
+  }
+}

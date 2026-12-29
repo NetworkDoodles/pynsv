@@ -192,3 +192,49 @@ def dotted_area(value: Any) -> str | None:
 def attached_default(protocol: str, value: int | None) -> int | None:
     """Preference or metric for a route: 0 for the device's own subnets when it prints none."""
     return 0 if value is None and protocol in ("connected", "local") else value
+
+
+def _one_of(known: dict[str, str], what: str, text: Any) -> str:
+    word = re.sub(r"[^a-z]", "", str(text).lower())
+    if word in known:
+        return known[word]
+    raise ParseError(f"unknown {what} '{text}'")
+
+
+def stp_role(text: Any) -> str:
+    return _one_of({
+        "root": "root", "desg": "designated", "designated": "designated", "altn": "alternate",
+        "alternate": "alternate", "back": "backup", "backup": "backup", "mstr": "master",
+        "master": "master", "disabled": "disabled", "dis": "disabled"}, "spanning tree role", text)
+
+
+def stp_state(text: Any) -> str:
+    return _one_of({
+        "fwd": "forwarding", "forwarding": "forwarding", "blk": "blocking",
+        "blocking": "blocking", "discarding": "blocking", "lrn": "learning",
+        "learning": "learning", "lis": "listening", "listening": "listening",
+        "dis": "disabled", "disabled": "disabled", "bkn": "broken", "broken": "broken"},
+        "spanning tree state", text)
+
+
+def gateway_state(text: Any) -> str:
+    """HSRP's and VRRP's states in one set of words."""
+    return _one_of({
+        "active": "active", "master": "active", "standby": "standby", "backup": "standby",
+        "listen": "listen", "speak": "listen", "learn": "down", "init": "down",
+        "initial": "down", "initialize": "down", "stopped": "down", "disabled": "down"},
+        "gateway state", str(text).partition("(")[0])
+
+
+def isis_level(text: Any) -> str:
+    """L1, level-1 and 1; L1L2, level-1-2 and 1-2."""
+    digits = re.sub(r"[^12]", "", str(text))
+    if digits in ("1", "2", "12"):
+        return "-".join(digits)
+    raise ParseError(f"unknown IS-IS level '{text}'")
+
+
+def isis_state(text: Any) -> str:
+    return _one_of({"up": "up", "init": "init", "initializing": "init", "down": "down",
+                    "lost": "down"},
+                   "IS-IS state", text)

@@ -1,0 +1,18 @@
+{
+  "neighbors": {
+    "default|r1|Vlan30|1": {
+      "vrf": "default",
+      "neighbor": "r1",
+      "interface": "Vlan30",
+      "level": "1",
+      "state": "up"
+    },
+    "default|r1|Vlan30|2": {
+      "vrf": "default",
+      "neighbor": "r1",
+      "interface": "Vlan30",
+      "level": "2",
+      "state": "up"
+    }
+  }
+}

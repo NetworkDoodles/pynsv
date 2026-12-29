@@ -1,0 +1,22 @@
+{
+  "gateways": {
+    "Vlan10|vrrp|10|ipv4": {
+      "interface": "Vlan10",
+      "protocol": "vrrp",
+      "group": 10,
+      "address_family": "ipv4",
+      "virtual_address": "10.20.10.254",
+      "state": "standby",
+      "priority": 50
+    },
+    "Vlan20|vrrp|20|ipv4": {
+      "interface": "Vlan20",
+      "protocol": "vrrp",
+      "group": 20,
+      "address_family": "ipv4",
+      "virtual_address": "10.20.20.254",
+      "state": "down",
+      "priority": 90
+    }
+  }
+}

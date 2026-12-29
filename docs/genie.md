@@ -1,6 +1,6 @@
 # Genie parsers
 
-pyNSV has its own collectors for six features. For everything else, Cisco's
+pyNSV has its own collectors for twelve tables. For everything else, Cisco's
 Genie parser library has parsers for several thousand show commands, and pyNSV
 can run them.
 

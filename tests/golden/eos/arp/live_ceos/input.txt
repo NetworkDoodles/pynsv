@@ -1,0 +1,31 @@
+{
+    "vrfs": {
+        "BLUE": {
+            "ipV4Neighbors": [],
+            "totalEntries": 0,
+            "staticEntries": 0,
+            "dynamicEntries": 0,
+            "notLearnedEntries": 0
+        },
+        "default": {
+            "ipV4Neighbors": [
+                {
+                    "address": "10.1.12.2",
+                    "age": 473,
+                    "hwAddress": "aabb.cc00.0310",
+                    "interface": "Ethernet1"
+                },
+                {
+                    "address": "192.0.2.101",
+                    "age": 0,
+                    "hwAddress": "e64c.2674.d19e",
+                    "interface": "Management0"
+                }
+            ],
+            "totalEntries": 2,
+            "staticEntries": 0,
+            "dynamicEntries": 2,
+            "notLearnedEntries": 0
+        }
+    }
+}

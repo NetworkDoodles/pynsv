@@ -1,0 +1,44 @@
+{
+    "vlans": {
+        "1": {
+            "vlanId": 1,
+            "name": "default",
+            "dynamic": false,
+            "status": "active",
+            "interfaces": {}
+        },
+        "10": {
+            "vlanId": 10,
+            "name": "USERS",
+            "dynamic": false,
+            "status": "active",
+            "interfaces": {
+                "Port-Channel3": {
+                    "privatePromoted": false,
+                    "blocked": false,
+                    "egressOnly": false
+                },
+                "Cpu": {
+                    "privatePromoted": false,
+                    "blocked": false,
+                    "egressOnly": false
+                }
+            }
+        },
+        "20": {
+            "vlanId": 20,
+            "name": "VOICE",
+            "dynamic": false,
+            "status": "suspended",
+            "interfaces": {}
+        },
+        "77": {
+            "vlanId": 77,
+            "name": "LAB",
+            "dynamic": false,
+            "status": "active",
+            "interfaces": {}
+        }
+    },
+    "sourceDetail": ""
+}

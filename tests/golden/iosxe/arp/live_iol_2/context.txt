@@ -1,0 +1,8 @@
+  Name                             Default RD            Protocols   Interfaces
+  BLUE                             <not set>             ipv4        Vl77
+  clab-mgmt                        <not set>             ipv4,ipv6   Et0/0
+Protocol  Address          Age (min)  Hardware Addr   Type   Interface
+Internet  10.20.77.2              -   aabb.cc80.0400  ARPA   Vlan77
+Protocol  Address          Age (min)  Hardware Addr   Type   Interface
+Internet  192.0.2.101             0   e64c.2674.d19e  ARPA   Ethernet0/0
+Internet  192.0.2.105             -   aabb.cc00.0400  ARPA   Ethernet0/0

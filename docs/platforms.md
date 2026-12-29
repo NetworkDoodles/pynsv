@@ -22,6 +22,10 @@ captured on the same five. A session with an address family configured on one
 end only was captured on IOSv, IOL, cEOS and Nexus 9000v, and so were sessions
 that carry only EVPN or VPNv4 routes.
 
+[The other six tables](models.md#more-tables) were captured on IOL 17.18, cEOS 4.37 and
+Nexus 9000v 9.3, with neighbours up and after a link went down. MST on IOS-XE and NX-OS,
+IPv6 groups of HSRP and VRRP, and IS-IS in a VRF have not been tested.
+
 ## Known limits
 
 **IOS-XE**

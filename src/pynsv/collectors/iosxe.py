@@ -11,11 +11,17 @@ from typing import Any
 from ntc_templates.parse import parse_output
 
 from ..models import (
+    Arp,
+    ArpEntry,
     BgpAddressFamily,
     BgpNeighbor,
     BgpNeighbors,
+    Gateway,
+    Gateways,
     Interface,
     Interfaces,
+    IsisNeighbor,
+    IsisNeighbors,
     LldpNeighbor,
     LldpNeighbors,
     NextHop,
@@ -23,8 +29,14 @@ from ..models import (
     OspfNeighbors,
     Ospfv3Neighbor,
     Ospfv3Neighbors,
+    PortChannel,
+    PortChannels,
     Route,
     Routes,
+    SpanningTree,
+    StpPort,
+    Vlan,
+    Vlans,
 )
 from ..models.bgp import BgpFamily
 from . import Each, ParseError, collector
@@ -37,9 +49,14 @@ from ._util import (
     canonical_ip,
     cidr,
     dotted_area,
+    gateway_state,
+    isis_level,
+    isis_state,
     normalize_mac,
     ospf_role,
     ospf_state,
+    stp_role,
+    stp_state,
     to_int,
 )
 
@@ -455,3 +472,151 @@ def lldp(output: str) -> LldpNeighbors:
             management_address=blank_to_none(row.get("mgmt_address")),
         )
     return LldpNeighbors(neighbors=out)
+
+
+_VLAN = re.compile(r"^(\d+)\s+(\S.*?)\s+(active|suspended|act/\S+|sus/\S+)(?:\s|$)")
+
+
+@collector(P, "vlans", "show vlan brief")
+def vlans(output: str) -> Vlans:
+    if _nothing_to_read("show vlan brief", output):
+        return Vlans()
+    out = {}
+    for line in output.splitlines():
+        # act/unsup: 1002 to 1005, for media nobody has, on every switch
+        if (m := _VLAN.match(line)) and not m[3].endswith("/unsup"):
+            out[m[1]] = Vlan(vlan_id=int(m[1]), name=m[2], active=m[3] == "active")
+    if not out:
+        raise ParseError("'show vlan brief' has no VLAN in it")
+    return Vlans(vlans=out)
+
+
+_GROUP = re.compile(r"^\d+\s+(Po\S+?)\(\w+\)\s+(\S+)(.*)")
+_MEMBER = re.compile(r"([A-Za-z]+[\d/.]+)\((\w+)\)")
+
+
+@collector(P, "port_channels", "show etherchannel summary")
+def port_channels(output: str) -> PortChannels:
+    found: dict[str, tuple[str, dict[str, str]]] = {}
+    ports: dict[str, str] | None = None
+    if not _nothing_to_read("show etherchannel summary", output):
+        for line in output.splitlines():
+            if m := _GROUP.match(line):
+                ports = {}
+                found[canonical_interface(m[1], P)] = (m[2].lower(), ports)
+                line = m[3]
+            elif not line.startswith(" "):      # a long list of ports goes on, indented
+                ports = None
+            if ports is not None:
+                ports.update((canonical_interface(name, P), flag)
+                             for name, flag in _MEMBER.findall(line))
+    out = {}
+    for name, (protocol, members) in found.items():
+        if protocol == "-":
+            protocol = "static" if members else ""
+        out[name] = PortChannel(
+            name=name, protocol=protocol or None,  # type: ignore[arg-type]
+            bundled=sorted(port for port, flag in members.items() if flag == "P"),
+            unbundled=sorted(port for port, flag in members.items() if flag != "P"))
+    return PortChannels(port_channels=out)
+
+
+_STP_INSTANCE = re.compile(r"^(VLAN|MST)(\d+)\s*$")
+_STP_PORT = re.compile(r"^([A-Za-z]+[\d/.]+)\s+([A-Z][a-z]{3})\s+([A-Z]{3})\b")
+
+
+@collector(P, "spanning_tree", "show spanning-tree")
+def spanning_tree(output: str) -> SpanningTree:
+    out = {}
+    instance = None
+    for line in output.splitlines():
+        if m := _STP_INSTANCE.match(line):
+            instance = f"{m[1]}{int(m[2])}"
+        elif instance and (m := _STP_PORT.match(line)):
+            interface = canonical_interface(m[1], P)
+            out[f"{instance}|{interface}"] = StpPort(
+                instance=instance, interface=interface,
+                role=stp_role(m[2]),  # type: ignore[arg-type]
+                state=stp_state(m[3]))  # type: ignore[arg-type]
+    if instance is None and "no spanning tree instance" not in output.lower():
+        _nothing_to_read("show spanning-tree", output)
+        if output.strip():
+            raise ParseError("'show spanning-tree' has no instance in it")
+    return SpanningTree(ports=out)
+
+
+_ARP = re.compile(r"^Internet\s+(\S+)\s+(\S+)\s+([0-9a-f.]{14})\s+\S+\s+(\S+)", re.MULTILINE)
+_VRF = re.compile(r"^ {2}(\S+)\s+(?:<not set>|\S+:\S+)", re.MULTILINE)
+
+
+def _vrf_names(output: str) -> list[str]:
+    return _VRF.findall(output)
+
+
+# "show ip arp" is the default VRF only, and there is no "vrf *". No table says which VRF it
+# is of, so that comes from the interface.
+@collector(P, "arp", "show ip arp", context="show vrf",
+           each=Each("show vrf", "show ip arp vrf {name}", _vrf_names))
+def arp(output: str, context: str = "") -> Arp:
+    vrf_table, heading, others = context.partition("Protocol  Address")
+    vrfs = _vrf_interfaces(vrf_table)
+    out = {}
+    for address, age, mac, interface in _ARP.findall(f"{output}\n{heading}{others}"):
+        if age == "-":              # its own address
+            continue
+        interface = canonical_interface(interface, P)
+        vrf = vrfs.get(interface, "default")
+        out[f"{vrf}|{address}|{interface}"] = ArpEntry(
+            vrf=vrf, address=address, interface=interface,
+            mac_address=normalize_mac(mac) or mac)
+    return Arp(entries=out)
+
+
+_GATEWAY = re.compile(r"^(\S+) - Group (\d+)(.*)")
+
+
+# The two tables look alike, and one with a master in it is VRRP's.
+@collector(P, "gateways", "show standby", fallback="show vrrp", context="show vrrp")
+def gateways(output: str, vrrp: str = "") -> Gateways:
+    out = {}
+    for block in re.split(r"\n(?=\S+ - Group \d)", f"\n{output}\n{vrrp}"):
+        head = _GATEWAY.match(block)
+        if not head:
+            continue
+        said = {name: m[1] for name, pattern in (
+            ("state", r"^\s+State is (\S+)"),
+            ("address", r"^\s+(?:Link-Local )?Virtual (?:IP|IPv6) address is (\S+)"),
+            ("priority", r"^\s+Priority (?:is )?(\d+)"),
+        ) if (m := re.search(pattern, block, re.MULTILINE))}
+        if "state" not in said:
+            raise ParseError(f"no state for group {head[2]} on {head[1]}")
+        protocol = "vrrp" if re.search(r"^\s+Master ", block, re.MULTILINE) else "hsrp"
+        address = said.get("address")
+        address = canonical_ip(address) if address and address[0].isalnum() \
+            and address != "unknown" else None
+        family = "ipv6" if "IPv6" in head[3] or ":" in (address or "") else "ipv4"
+        interface = canonical_interface(head[1], P)
+        out[f"{interface}|{protocol}|{head[2]}|{family}"] = Gateway(
+            interface=interface, protocol=protocol, group=int(head[2]), address_family=family,
+            virtual_address=address,
+            state=gateway_state(said["state"]),  # type: ignore[arg-type]
+            priority=to_int(said.get("priority")))
+    return Gateways(gateways=out)
+
+
+_ISIS = re.compile(r"^(\S+)\s+(L1L2|L1|L2)\s+(\S+)\s+(?:[\d.]+\s+)?(UP|INIT|DOWN)\b")
+
+
+@collector(P, "isis", "show isis neighbors", context="show vrf")
+def isis(output: str, vrf_table: str = "") -> IsisNeighbors:
+    out = {}
+    vrfs = _vrf_interfaces(vrf_table)
+    for line in output.splitlines():
+        if m := _ISIS.match(line):
+            interface, level = canonical_interface(m[3], P), isis_level(m[2])
+            vrf = vrfs.get(interface, "default")
+            out[f"{vrf}|{m[1]}|{interface}|{level}"] = IsisNeighbor(
+                vrf=vrf, neighbor=m[1], interface=interface,
+                level=level,  # type: ignore[arg-type]
+                state=isis_state(m[4]))  # type: ignore[arg-type]
+    return IsisNeighbors(neighbors=out)

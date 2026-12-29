@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from pynsv import collectors
-from pynsv.models import FEATURES
+from pynsv.models import FEATURES, MORE_FEATURES
 
 GOLDEN = Path(__file__).parent / "golden"
 CASES = sorted(p.parent for p in GOLDEN.glob("*/*/*/input.txt"))
@@ -41,5 +41,17 @@ def test_golden(case: Path) -> None:
 @pytest.mark.parametrize("feature", FEATURES)
 def test_every_pair_has_a_collector_and_two_cases(platform: str, feature: str) -> None:
     collectors.get(platform, feature)
+    _two_cases(platform, feature)
+
+
+@pytest.mark.parametrize("feature", MORE_FEATURES)
+def test_the_other_features_have_two_cases_where_they_are_read(feature: str) -> None:
+    platforms = [one.platform for one in collectors.available() if one.feature == feature]
+    assert platforms == ["eos", "iosxe", "nxos"]        # no Junos output to build from yet
+    for platform in platforms:
+        _two_cases(platform, feature)
+
+
+def _two_cases(platform: str, feature: str) -> None:
     cases = [c for c in CASES if c.parts[-3:-1] == (platform, feature)]
     assert len(cases) >= 2, f"{platform}/{feature} has {len(cases)} golden case(s); needs two"

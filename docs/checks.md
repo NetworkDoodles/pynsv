@@ -63,6 +63,7 @@ uv run pynsv check --checks checks.yaml --testbed testbed.yaml --replay recordin
 | `devices` | The devices it is for: a name, a pattern such as `leaf*`, or a list of either. `{not: leaf*}` is every device but those. Without `devices`, it is for all of them. |
 | `platform` | Only the devices of this platform: `iosxe`, `nxos`, `eos` or `junos`. |
 | `interfaces`, `bgp`, `ospf`, `ospfv3`, `routes`, `lldp` | What must be true of that table. A check can have more than one. |
+| `vlans`, `port_channels`, `spanning_tree`, `arp`, `gateways`, `isis` | The same, for a table that is read only when a check is about it. Not on Junos yet. |
 | `paths` | Where a packet from that device must go. |
 | `anta` | A catalog of [Arista's own tests](anta.md), for the Arista devices among them. |
 | `firewall`, `flows` | What the saved config of a firewall must allow and block. |
@@ -106,6 +107,12 @@ checks:
 | `ospf`, `ospfv3` | The neighbour's router ID, or the interface it is on. |
 | `routes` | The prefix. |
 | `lldp` | The local interface. |
+| `vlans` | The number. |
+| `port_channels` | The interface. |
+| `spanning_tree` | The interface. For one VLAN, add `where: {instance: VLAN10}`. |
+| `arp` | The address. |
+| `gateways` | The virtual address, or the interface. |
+| `isis` | The neighbour's name. |
 
 A name can be a pattern too: `"Vlan*"`. It is then about every row that fits, and
 there has to be one.
@@ -249,7 +256,8 @@ has no `devices` and no tables: make those checks of their own.
 | `{at_least: 2}`, `{at_most: 4}` | A number in that range. They can go together. |
 
 A route has several `next_hops`, an interface can have several addresses in `ipv4`
-and `ipv6`, and a BGP session has its `address_families`. For those:
+and `ipv6`, a port-channel has its `bundled` and `unbundled`
+ports, and a BGP session has its `address_families`. For those:
 
 | You write | It means |
 |---|---|
@@ -315,6 +323,15 @@ GitLab component and the GitHub Action take the file as `checks`.
 
 ```yaml
 checks:
+  - name: Every port-channel has all of its ports
+    port_channels:
+      every: {unbundled: 0}
+
+  - name: The first core switch is the gateway for the users
+    devices: core1
+    gateways:
+      10.20.10.254: {state: active}
+
   - name: No port has errors
     interfaces:
       every: {in_errors: 0, out_errors: 0}

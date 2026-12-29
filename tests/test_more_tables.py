@@ -1,0 +1,133 @@
+"""VLANs, port-channels, spanning tree, ARP, gateways and IS-IS, beyond the golden cases."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from pynsv import checks, collectors
+from pynsv.checks import load
+from pynsv.cli import main
+from pynsv.collectors import ParseError
+from pynsv.inventory import Device, Testbed
+from pynsv.models import FEATURES, MODELS, MORE_FEATURES
+from pynsv.snapshot import DeviceSnapshot, Snapshot, diff, learn
+
+GOLDEN = Path(__file__).parent / "golden"
+
+
+def held(platform: str, case: str, *features: str) -> DeviceSnapshot:
+    return DeviceSnapshot(platform=platform, features={
+        feature: json.loads((GOLDEN / platform / feature / case / "expected.json").read_text())
+        for feature in features})
+
+
+def snapshot(**devices: DeviceSnapshot) -> Snapshot:
+    return Snapshot(created="2026-01-01T00:00:00+00:00", devices=devices,
+                    models={name: model.schema_version for name, model in MODELS.items()})
+
+
+@pytest.mark.parametrize("block, outcome", [
+    ("vlans: {10: {name: USERS, active: true}, 77: {active: false}, 1000: absent}", "passed"),
+    ("vlans: {every: {active: true}}", "failed"),
+    ("port_channels: {Po3: {protocol: lacp, bundled: [Et0/2], unbundled: 0}}", "passed"),
+    ("port_channels: {every: {protocol: lacp}}", "failed"),
+    ("spanning_tree: {where: {role: root}, count: 1, every: {interface: Po3}}", "passed"),
+    ("spanning_tree: {where: {instance: VLAN20}, Po3: {state: blocking}}", "failed"),
+    ("gateways: {10.20.10.253: {protocol: hsrp, state: active, priority: 200}}", "passed"),
+    ("gateways: {where: {protocol: vrrp}, every: {state: standby}}", "failed"),
+])
+def test_checks_on_a_switch(tmp_path, block, outcome):
+    path = tmp_path / "checks.yaml"
+    path.write_text(f"checks:\n  - name: it\n    {block}\n")
+    found = held("iosxe", "live_iol", "vlans", "port_channels", "spanning_tree")
+    found.features["gateways"] = {"gateways": {
+        f"Vlan10|{protocol}|{group}|ipv4": {
+            "interface": "Vlan10", "protocol": protocol, "group": group,
+            "address_family": "ipv4", "virtual_address": address, "state": "active",
+            "priority": priority}
+        for protocol, group, address, priority in (
+            ("hsrp", 1, "10.20.10.253", 200), ("vrrp", 10, "10.20.10.254", 90))}}
+    (result,) = checks.run(load(path), snapshot(sw1=found))
+    assert result.outcome == outcome, result.why
+
+
+@pytest.mark.parametrize("block, outcome", [
+    ("isis: {ceos1: {state: up}, nx1: {interface: Et0/3}}", "passed"),
+    ("isis: {count: 2}", "failed"),
+    ("arp: {10.1.13.3: {interface: Et0/3, mac_address: 0c1d.3800.1b08}}", "passed"),
+    ("arp: {10.1.13.9: present}", "failed"),
+])
+def test_checks_on_a_router(tmp_path, block, outcome):
+    path = tmp_path / "checks.yaml"
+    path.write_text(f"checks:\n  - name: it\n    {block}\n")
+    (result,) = checks.run(load(path), snapshot(r1=held("iosxe", "live_iol", "isis", "arp")))
+    assert result.outcome == outcome, result.why
+
+
+def test_a_port_that_leaves_its_bundle():
+    before, after = (snapshot(sw1=held("iosxe", case, "port_channels"))
+                     for case in ("live_iol", "live_iol_down"))
+    assert [str(change) for change in diff(before, after)] == [
+        "sw1  port_channels  ~ port_channels / Port-channel3 / bundled: ['Ethernet0/2'] -> []",
+        "sw1  port_channels  ~ port_channels / Port-channel3 / unbundled: [] -> ['Ethernet0/2']"]
+
+
+def test_a_long_list_of_ports_goes_on_the_next_line():
+    output = """\
+Number of channel-groups in use: 2
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+-----------------------------------------------
+1      Po1(SU)         LACP      Gi1/0/1(P)      Gi1/0/2(P)      Gi1/0/3(P)
+                                 Gi1/0/4(D)
+2      Po2(SD)          PAgP     Gi1/0/5(s)
+"""
+    found = collectors.get("iosxe", "port_channels").read(output, "").model_dump()["port_channels"]
+    assert len(found["Port-channel1"]["bundled"]) == 3
+    assert found["Port-channel1"]["unbundled"] == ["GigabitEthernet1/0/4"]
+    assert found["Port-channel2"]["protocol"] == "pagp"
+
+
+@pytest.mark.parametrize("feature", ["vlans", "spanning_tree"])
+def test_output_of_something_else_is_not_an_empty_table(feature):
+    with pytest.raises(ParseError):
+        collectors.get("iosxe", feature).read("Codes: C - connected\n", "")
+
+
+def test_an_arp_entry_whose_vrf_is_unknown_is_not_put_in_the_default_one():
+    case = GOLDEN / "nxos" / "arp" / "live_n9kv"
+    with pytest.raises(ParseError, match="which VRF"):
+        collectors.get("nxos", "arp").read((case / "input.txt").read_text(), "")
+
+
+def test_they_are_not_read_unless_asked_for():
+    assert not set(FEATURES) & set(MORE_FEATURES)
+    assert set(FEATURES) | set(MORE_FEATURES) == set(MODELS)
+
+
+def test_a_platform_that_has_no_collector_yet():
+    class Silent:
+        def open(self) -> None: ...
+        def close(self) -> None: ...
+        def send(self, command: str) -> str:
+            raise AssertionError(command)
+
+    testbed = Testbed(devices={"mx1": Device(name="mx1", platform="junos", host="192.0.2.1")})
+    found = learn(testbed, lambda device: Silent(), ["vlans"]).devices["mx1"]
+    assert found.unsupported == {"vlans": "pyNSV doesn't read 'vlans' on platform 'junos'"}
+    assert not found.errors
+
+
+def test_learn_reads_them_with_also(tmp_path, capsys):
+    folder = tmp_path / "rec" / "sw1"
+    folder.mkdir(parents=True)
+    case = GOLDEN / "eos" / "vlans" / "live_ceos"
+    (folder / "show_vlan_json.txt").write_text((case / "input.txt").read_text())
+    (tmp_path / "testbed.yaml").write_text(
+        "devices:\n  sw1: {host: 192.0.2.1, platform: eos}\n")
+    out = tmp_path / "now.json"
+    assert main(["learn", "--testbed", str(tmp_path / "testbed.yaml"), "--replay",
+                 str(tmp_path / "rec"), "--features", "", "--also", "vlans",
+                 "-o", str(out)]) == 0
+    assert set(Snapshot.load(out).devices["sw1"].features) == {"vlans"}

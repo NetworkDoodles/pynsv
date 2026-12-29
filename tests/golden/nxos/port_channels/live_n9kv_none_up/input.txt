@@ -1,0 +1,1 @@
+{"TABLE_channel": {"ROW_channel": {"group": "5", "port-channel": "port-channel5", "layer": "S", "status": "D", "type": "Eth", "prtcl": "LACP", "TABLE_member": {"ROW_member": [{"port": "Ethernet1/5", "port-status": "D"}, {"port": "Ethernet1/6", "port-status": "D"}]}}}}

@@ -1,0 +1,15 @@
+Ethernet0/3 - Group 30 (version 2)
+  State is Standby
+    4 state changes, last state change 00:03:26
+  Virtual IP address is 10.1.13.253
+  Active virtual MAC address is 0000.0c9f.f01e (MAC Not In Use)
+    Local virtual MAC address is 0000.0c9f.f01e (v2 default)
+  Hello time 3 sec, hold time 10 sec
+    Next hello sent in 0.112 secs
+  Preemption enabled
+  Active router is 10.1.13.3, priority 200 (expires in 8.880 sec)
+    MAC address is 0c1d.3800.1b08
+  Standby router is local
+  Priority 50 (configured 50)
+  Group name is "hsrp-Et0/3-30" (default)
+  FLAGS: 0/1

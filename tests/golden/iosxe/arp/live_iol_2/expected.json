@@ -1,0 +1,10 @@
+{
+  "entries": {
+    "clab-mgmt|192.0.2.101|Ethernet0/0": {
+      "vrf": "clab-mgmt",
+      "address": "192.0.2.101",
+      "interface": "Ethernet0/0",
+      "mac_address": "e6:4c:26:74:d1:9e"
+    }
+  }
+}

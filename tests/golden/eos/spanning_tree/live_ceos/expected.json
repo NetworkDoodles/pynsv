@@ -1,0 +1,10 @@
+{
+  "ports": {
+    "VLAN10|Port-Channel3": {
+      "instance": "VLAN10",
+      "interface": "Port-Channel3",
+      "role": "designated",
+      "state": "forwarding"
+    }
+  }
+}

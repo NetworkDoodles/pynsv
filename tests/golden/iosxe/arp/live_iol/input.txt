@@ -1,0 +1,5 @@
+Protocol  Address          Age (min)  Hardware Addr   Type   Interface
+Internet  10.1.12.1               3   aac1.ab2c.f0d1  ARPA   Ethernet0/1
+Internet  10.1.12.2               -   aabb.cc00.0310  ARPA   Ethernet0/1
+Internet  10.1.13.2               -   aabb.cc00.0330  ARPA   Ethernet0/3
+Internet  10.1.13.3               3   0c1d.3800.1b08  ARPA   Ethernet0/3

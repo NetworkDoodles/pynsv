@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 from .. import genie
 from ..compare import held
 from ..inventory import Device, Testbed
-from ..models import FEATURES
+from ..models import FEATURES, MODELS
 from ..pytest_plugin import make_factory
 from ..snapshot import Snapshot, learn
 from ..transport import Transport
@@ -99,17 +99,20 @@ def run(args: argparse.Namespace, workers: int) -> int:
 
 
 def reader(folder: Folder, replay: str | None, known_hosts: str | None, workers: int) -> Read:
-    """Reads the devices: every table, and what else the baseline holds."""
+    """Reads the devices: the usual tables, and what else the baseline holds."""
     def read(testbed: Testbed, job: Job) -> Snapshot:
         base = next((one for one in folder.snapshots() if folder.is_baseline(one)), None)
-        commands = held(folder.load(base))[1] if base and genie.available() else ()
+        kept, commands = held(folder.load(base)) if base else (set(), set())
+        if not genie.available():
+            commands = set()
         factory = make_factory(replay, None, known_hosts, add_keys=True)
 
         def noted(device: Device) -> Transport:
             job.reading(device.name)
             return factory(device)
 
-        return learn(testbed, noted, FEATURES, sorted(commands), workers, job.done)
+        return learn(testbed, noted, [f for f in MODELS if f in FEATURES or f in kept],
+                     sorted(commands), workers, job.done)
     return read
 
 

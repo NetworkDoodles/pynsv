@@ -1,0 +1,51 @@
+{
+    "spanningTreeInstances": {
+        "MST0": {
+            "protocol": "mstp",
+            "bridge": {
+                "priority": 32768,
+                "systemIdExtension": 0,
+                "macAddress": "00:1c:73:86:8c:9b",
+                "helloTime": 2.0,
+                "maxAge": 20,
+                "forwardDelay": 15
+            },
+            "interfaces": {
+                "Ethernet1": {
+                    "role": "designated",
+                    "state": "forwarding",
+                    "cost": 20000,
+                    "priority": 128,
+                    "portNumber": 1,
+                    "linkType": "p2p",
+                    "boundaryType": "stp",
+                    "isEdgePort": false,
+                    "edgePortType": "auto",
+                    "inconsistentFeatures": {
+                        "bridgeAssurance": false,
+                        "loopGuard": false,
+                        "rootGuard": false,
+                        "mstPvstBorder": false
+                    }
+                },
+                "Port-Channel3": {
+                    "role": "designated",
+                    "state": "forwarding",
+                    "cost": 19999,
+                    "priority": 128,
+                    "portNumber": 100,
+                    "linkType": "p2p",
+                    "boundaryType": "mstpRegion",
+                    "isEdgePort": false,
+                    "edgePortType": "auto",
+                    "inconsistentFeatures": {
+                        "bridgeAssurance": false,
+                        "loopGuard": false,
+                        "rootGuard": false,
+                        "mstPvstBorder": false
+                    }
+                }
+            }
+        }
+    }
+}

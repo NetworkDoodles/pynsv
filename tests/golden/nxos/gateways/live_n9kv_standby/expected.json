@@ -1,0 +1,22 @@
+{
+  "gateways": {
+    "Vlan30|hsrp|30|ipv4": {
+      "interface": "Vlan30",
+      "protocol": "hsrp",
+      "group": 30,
+      "address_family": "ipv4",
+      "virtual_address": "10.1.13.253",
+      "state": "standby",
+      "priority": 90
+    },
+    "Vlan30|vrrp|31|ipv4": {
+      "interface": "Vlan30",
+      "protocol": "vrrp",
+      "group": 31,
+      "address_family": "ipv4",
+      "virtual_address": "10.1.13.254",
+      "state": "standby",
+      "priority": 90
+    }
+  }
+}

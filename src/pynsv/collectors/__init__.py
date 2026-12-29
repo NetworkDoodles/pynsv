@@ -123,7 +123,7 @@ def get(platform: str, feature: str) -> Collector:
         return _REGISTRY[(platform, feature)]
     except KeyError:
         raise LookupError(
-            f"no collector for feature '{feature}' on platform '{platform}'") from None
+            f"pyNSV doesn't read '{feature}' on platform '{platform}'") from None
 
 
 def available() -> list[Collector]:

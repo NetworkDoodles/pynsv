@@ -9,11 +9,17 @@ import re
 from typing import Any
 
 from ..models import (
+    Arp,
+    ArpEntry,
     BgpAddressFamily,
     BgpNeighbor,
     BgpNeighbors,
+    Gateway,
+    Gateways,
     Interface,
     Interfaces,
+    IsisNeighbor,
+    IsisNeighbors,
     LldpNeighbor,
     LldpNeighbors,
     NextHop,
@@ -21,11 +27,17 @@ from ..models import (
     OspfNeighbors,
     Ospfv3Neighbor,
     Ospfv3Neighbors,
+    PortChannel,
+    PortChannels,
     Route,
     Routes,
+    SpanningTree,
+    StpPort,
+    Vlan,
+    Vlans,
 )
 from ..models.bgp import BgpFamily
-from . import collector
+from . import ParseError, collector
 from ._util import (
     bgp_shut,
     bgp_state,
@@ -34,10 +46,16 @@ from ._util import (
     cidr,
     dotted_area,
     elected_role,
+    gateway_state,
+    isis_level,
+    isis_state,
     load_json,
+    load_json_documents,
     normalize_mac,
     ospf_role,
     ospf_state,
+    stp_role,
+    stp_state,
     to_int,
 )
 
@@ -58,6 +76,17 @@ def _first(row: dict[str, Any], *keys: str) -> Any:
         if row.get(key) not in (None, ""):
             return row[key]
     return None
+
+
+_NOTHING = re.compile(r"Total entries displayed: 0|ERROR: No neighbour information")
+
+
+def _tables(output: str, command: str) -> dict[str, Any]:
+    """The JSON of a command that lists things. With nothing to list NX-OS prints no JSON but
+    nothing at all, or a line that says so."""
+    if not output.strip() or _NOTHING.fullmatch(output.strip()):
+        return {}
+    return load_json(output, command)
 
 
 @collector(P, "interfaces", "show interface | json")
@@ -144,7 +173,7 @@ def bgp(output: str) -> BgpNeighbors:
 @collector(P, "ospf", "show ip ospf neighbors detail vrf all | json",
            fallback="show ip ospf neighbors vrf all | json")
 def ospf(output: str) -> OspfNeighbors:
-    data = load_json(output, "show ip ospf neighbors detail vrf all")
+    data = _tables(output, "show ip ospf neighbors detail vrf all")
     out: dict[str, OspfNeighbor] = {}
     for ctx in rows(data, "ctx"):
         vrf = ctx.get("cname", "default")
@@ -177,7 +206,7 @@ def _protocol(client: str) -> str:
 @collector(P, "ospfv3", "show ospfv3 neighbors detail vrf all | json",
            fallback="show ospfv3 neighbors vrf all | json")
 def ospfv3(output: str) -> Ospfv3Neighbors:
-    data = load_json(output, "show ospfv3 neighbors detail vrf all")
+    data = _tables(output, "show ospfv3 neighbors detail vrf all")
     out: dict[str, Ospfv3Neighbor] = {}
     for ctx in rows(data, "ctx"):
         vrf = ctx.get("cname", "default")
@@ -239,7 +268,7 @@ def _read_routes(data: dict[str, Any], out: dict[str, Route]) -> None:
 
 @collector(P, "lldp", "show lldp neighbors detail | json")
 def lldp(output: str) -> LldpNeighbors:
-    data = load_json(output, "show lldp neighbors detail")
+    data = _tables(output, "show lldp neighbors detail")
     out: dict[str, LldpNeighbor] = {}
     for row in rows(data, "nbor_detail"):
         local = canonical_interface(row["l_port_id"], P)
@@ -256,3 +285,104 @@ def lldp(output: str) -> LldpNeighbors:
             management_address=None if mgmt and normalize_mac(mgmt) else mgmt,
         )
     return LldpNeighbors(neighbors=out)
+
+
+@collector(P, "vlans", "show vlan brief | json")
+def vlans(output: str) -> Vlans:
+    out = {}
+    for row in rows(_tables(output, "show vlan brief"), "vlanbriefxbrief"):
+        number = int(row["vlanshowbr-vlanid"])
+        out[str(number)] = Vlan(
+            vlan_id=number, name=blank_to_none(row.get("vlanshowbr-vlanname")),
+            active=(row.get("vlanshowbr-vlanstate"), row.get("vlanshowbr-shutstate"))
+            == ("active", "noshutdown"))
+    return Vlans(vlans=out)
+
+
+@collector(P, "port_channels", "show port-channel summary | json")
+def port_channels(output: str) -> PortChannels:
+    out = {}
+    for row in rows(_tables(output, "show port-channel summary"), "channel"):
+        name = canonical_interface(row["port-channel"], P)
+        ports = {canonical_interface(port["port"], P): port.get("port-status")
+                 for port in rows(row, "member")}
+        protocol = str(row.get("prtcl", "")).lower()
+        if protocol == "none":      # also what it says of one without any ports
+            protocol = "static" if ports else ""
+        out[name] = PortChannel(
+            name=name, protocol=protocol or None,  # type: ignore[arg-type]
+            bundled=sorted(port for port, status in ports.items() if status == "P"),
+            unbundled=sorted(port for port, status in ports.items() if status != "P"))
+    return PortChannels(port_channels=out)
+
+
+@collector(P, "spanning_tree", "show spanning-tree | json")
+def spanning_tree(output: str) -> SpanningTree:
+    out = {}
+    for tree in rows(_tables(output, "show spanning-tree"), "tree"):
+        kind = "VLAN" if tree.get("tree_tree_type") == "vlan" else "MST"
+        instance = f"{kind}{int(tree['tree_id'])}"
+        for row in rows(tree, "port"):
+            interface = canonical_interface(row["if_index"], P)
+            out[f"{instance}|{interface}"] = StpPort(
+                instance=instance, interface=interface,
+                role=stp_role(row["role"]),  # type: ignore[arg-type]
+                state=stp_state(row["state"]))  # type: ignore[arg-type]
+    return SpanningTree(ports=out)
+
+
+@collector(P, "arp", "show ip arp vrf all | json", context="show vrf interface | json")
+def arp(output: str, vrf_table: str = "") -> Arp:
+    """The table for all VRFs doesn't say which one an entry is in. Its interface does."""
+    vrfs = {canonical_interface(row["if_name"], P): row["vrf_name"]
+            for row in rows(_tables(vrf_table, "show vrf interface"), "if")}
+    out = {}
+    for table in rows(_tables(output, "show ip arp vrf all"), "vrf"):
+        for row in rows(table, "adj"):
+            interface = canonical_interface(row["intf-out"], P)
+            mac = normalize_mac(row.get("mac"))
+            if mac is None:         # asked for, and nobody answered
+                continue
+            if interface not in vrfs:
+                raise ParseError(f"'show vrf interface' doesn't say which VRF {interface} is in")
+            vrf, address = vrfs[interface], row["ip-addr-out"]
+            out[f"{vrf}|{address}|{interface}"] = ArpEntry(
+                vrf=vrf, address=address, interface=interface, mac_address=mac)
+    return Arp(entries=out)
+
+
+# NX-OS doesn't know the command of a feature that is off, so either can be missing.
+@collector(P, "gateways", "show hsrp all | json", fallback="show vrrp detail | json",
+           context="show vrrp detail | json")
+def gateways(output: str, vrrp: str = "") -> Gateways:
+    out = {}
+    for data in load_json_documents(f"{output}\n{vrrp}", "show hsrp all"):
+        for protocol, table, group in (("hsrp", "grp_detail", "sh_group_num"),
+                                       ("vrrp", "vrrp_group", "sh_group_id")):
+            for row in rows(data, table):
+                interface = canonical_interface(row["sh_if_index"], P)
+                family = "ipv6" if "6" in str(row.get("sh_group_type")) else "ipv4"
+                out[f"{interface}|{protocol}|{row[group]}|{family}"] = Gateway(
+                    interface=interface, protocol=protocol,  # type: ignore[arg-type]
+                    group=int(row[group]), address_family=family,
+                    virtual_address=blank_to_none(_first(row, "sh_vip", "sh_vip_addr")),
+                    state=gateway_state(row["sh_group_state"]),  # type: ignore[arg-type]
+                    priority=to_int(_first(row, "sh_prio", "sh_priority")))
+    return Gateways(gateways=out)
+
+
+@collector(P, "isis", "show isis adjacency vrf all | json")
+def isis(output: str) -> IsisNeighbors:
+    out = {}
+    for process in rows(_tables(output, "show isis adjacency vrf all"), "process_tag"):
+        for table in rows(process, "vrf"):
+            vrf = table["vrf-name-out"]
+            for row in rows(table, "process_adj"):
+                neighbor = row["adj-sys-name-out"]
+                interface = canonical_interface(row["adj-intf-name-out"], P)
+                level = isis_level(row["adj-level-out"])
+                out[f"{vrf}|{neighbor}|{interface}|{level}"] = IsisNeighbor(
+                    vrf=vrf, neighbor=neighbor, interface=interface,
+                    level=level,  # type: ignore[arg-type]
+                    state=isis_state(row["adj-state-out"]))  # type: ignore[arg-type]
+    return IsisNeighbors(neighbors=out)

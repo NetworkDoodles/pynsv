@@ -1,0 +1,28 @@
+{
+  "ports": {
+    "VLAN1|Port-channel4": {
+      "instance": "VLAN1",
+      "interface": "Port-channel4",
+      "role": "designated",
+      "state": "forwarding"
+    },
+    "VLAN10|Ethernet0/1": {
+      "instance": "VLAN10",
+      "interface": "Ethernet0/1",
+      "role": "designated",
+      "state": "forwarding"
+    },
+    "VLAN10|Port-channel3": {
+      "instance": "VLAN10",
+      "interface": "Port-channel3",
+      "role": "root",
+      "state": "forwarding"
+    },
+    "VLAN20|Port-channel3": {
+      "instance": "VLAN20",
+      "interface": "Port-channel3",
+      "role": "designated",
+      "state": "forwarding"
+    }
+  }
+}

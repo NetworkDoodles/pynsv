@@ -1,0 +1,16 @@
+{
+  "entries": {
+    "default|10.1.2.2|Ethernet2": {
+      "vrf": "default",
+      "address": "10.1.2.2",
+      "interface": "Ethernet2",
+      "mac_address": "aa:c1:ab:0d:7c:3a"
+    },
+    "default|192.0.2.101|Management0": {
+      "vrf": "default",
+      "address": "192.0.2.101",
+      "interface": "Management0",
+      "mac_address": "b2:b8:c8:b8:42:39"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "neighbors": {
+    "default|r1|Ethernet1|2": {
+      "vrf": "default",
+      "neighbor": "r1",
+      "interface": "Ethernet1",
+      "level": "2",
+      "state": "up"
+    }
+  }
+}

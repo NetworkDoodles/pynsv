@@ -1,0 +1,11 @@
+Ethernet0/3 - Group 31
+  State is Backup
+  Virtual IP address is 10.1.13.254
+  Virtual MAC address is 0000.5e00.011f
+  Advertisement interval is 1.000 sec
+  Preemption enabled
+  Priority is 100
+  Master Router is 10.1.13.3, priority is 200
+  Master Advertisement interval is 1.000 sec
+  Master Down interval is 3.609 sec (expires in 2.867 sec)
+  FLAGS: 0/1

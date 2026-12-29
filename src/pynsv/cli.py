@@ -13,7 +13,7 @@ from .checks import Checked
 from .collectors import ParseError
 from .compare import Comparison, Side, compare, held
 from .inventory import InventoryError, Testbed, load_testbed
-from .models import FEATURES
+from .models import FEATURES, MODELS, MORE_FEATURES
 from .pytest_plugin import make_factory
 from .report.per_device import per_device
 from .snapshot import Snapshot, learn
@@ -72,6 +72,8 @@ def _parser() -> argparse.ArgumentParser:
     _reading(p, known_hosts="keep the devices' SSH keys in this file, for pynsv check to go by, "
                             "and not in ~/.ssh/known_hosts")
     p.add_argument("--features", default=",".join(FEATURES), help="comma-separated")
+    p.add_argument("--also", default="", metavar="FEATURES",
+                   help="more to read than the usual features: " + ", ".join(MORE_FEATURES))
     p.add_argument("--genie", action="append", default=[], metavar="COMMAND",
                    help='also run this show command and keep Genie\'s parse of it; repeatable')
     p.add_argument("-o", "--output", required=True, metavar="FILE", help="the snapshot to write")
@@ -105,7 +107,7 @@ def _parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("parse", help="turn saved device output into the model, as JSON")
     p.add_argument("--platform", required=True, choices=collectors.PLATFORMS)
-    p.add_argument("--feature", required=True, choices=FEATURES)
+    p.add_argument("--feature", required=True, choices=MODELS)
     p.add_argument("file", help="file of device output, or - for stdin")
     p.add_argument("--context", metavar="FILE", action="append", default=[],
                    help="output of the collector's second command, if it has one; "
@@ -193,7 +195,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "learn":
             testbed = _testbed(args)
             factory = make_factory(args.replay, args.record, args.known_hosts, add_keys=True)
-            snapshot = learn(testbed, factory, [f for f in args.features.split(",") if f],
+            snapshot = learn(testbed, factory, list(dict.fromkeys(
+                f.strip() for f in f"{args.features},{args.also}".split(",") if f.strip())),
                              args.genie, args.workers)
             snapshot.save(args.output)
             print(f"{len(snapshot.devices)} device(s) written to {args.output}")
@@ -223,13 +226,13 @@ def main(argv: list[str] | None = None) -> int:
         if args.command in ("trace", "paths"):
             return _paths(args)
         for found in collectors.available():
-            print(f"{found.platform:<6} {found.feature:<11} {found.command}")
+            print(f"{found.platform:<6} {found.feature:<13} {found.command}")
             for fallback in found.fallback:
-                print(f"{'':<18} or, where that isn't known: {fallback}")
+                print(f"{'':<20} or, where that isn't known: {fallback}")
             for extra in found.context:
-                print(f"{'':<18} with: {extra}")
+                print(f"{'':<20} with: {extra}")
             if found.each:
-                print(f"{'':<18} and, for each name in '{found.each.listing}': "
+                print(f"{'':<20} and, for each name in '{found.each.listing}': "
                       f"{found.each.command.format(name='<name>')}")
         return 0
     except (InventoryError, ParseError, OSError, ValueError) as exc:
@@ -323,7 +326,7 @@ def _check(args: argparse.Namespace) -> int:
             source = Testbed(devices={device: source.devices[device] for device in needed})
         wanted = {device: features | needed.get(device, set()) for device in source.devices}
         now = learn(source, factory,
-                    {device: [f for f in FEATURES if f in mine] for device, mine in wanted.items()},
+                    {device: [f for f in MODELS if f in mine] for device, mine in wanted.items()},
                     sorted(commands), args.workers)
         if args.save:
             now.save(args.save)

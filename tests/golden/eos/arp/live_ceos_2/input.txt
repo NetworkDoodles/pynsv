@@ -1,0 +1,24 @@
+{
+    "vrfs": {
+        "default": {
+            "ipV4Neighbors": [
+                {
+                    "address": "10.1.2.2",
+                    "age": 33,
+                    "hwAddress": "aac1.ab0d.7c3a",
+                    "interface": "Ethernet2"
+                },
+                {
+                    "address": "192.0.2.101",
+                    "age": 0,
+                    "hwAddress": "b2b8.c8b8.4239",
+                    "interface": "Management0"
+                }
+            ],
+            "totalEntries": 2,
+            "staticEntries": 0,
+            "dynamicEntries": 2,
+            "notLearnedEntries": 0
+        }
+    }
+}

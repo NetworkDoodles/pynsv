@@ -1,0 +1,32 @@
+{
+  "neighbors": {
+    "default|ceos1|Ethernet0/1|1": {
+      "vrf": "default",
+      "neighbor": "ceos1",
+      "interface": "Ethernet0/1",
+      "level": "1",
+      "state": "up"
+    },
+    "default|ceos1|Ethernet0/1|2": {
+      "vrf": "default",
+      "neighbor": "ceos1",
+      "interface": "Ethernet0/1",
+      "level": "2",
+      "state": "up"
+    },
+    "default|nx1|Ethernet0/3|1": {
+      "vrf": "default",
+      "neighbor": "nx1",
+      "interface": "Ethernet0/3",
+      "level": "1",
+      "state": "up"
+    },
+    "default|nx1|Ethernet0/3|2": {
+      "vrf": "default",
+      "neighbor": "nx1",
+      "interface": "Ethernet0/3",
+      "level": "2",
+      "state": "up"
+    }
+  }
+}

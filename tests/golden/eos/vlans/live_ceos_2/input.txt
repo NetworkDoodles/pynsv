@@ -1,0 +1,59 @@
+{
+    "vlans": {
+        "1": {
+            "vlanId": 1,
+            "name": "default",
+            "dynamic": false,
+            "status": "active",
+            "interfaces": {
+                "Ethernet1": {
+                    "privatePromoted": false,
+                    "blocked": false,
+                    "egressOnly": false
+                }
+            }
+        },
+        "10": {
+            "vlanId": 10,
+            "name": "USERS",
+            "dynamic": false,
+            "status": "active",
+            "interfaces": {
+                "Port-Channel3": {
+                    "privatePromoted": false,
+                    "blocked": false,
+                    "egressOnly": false
+                },
+                "Cpu": {
+                    "privatePromoted": false,
+                    "blocked": false,
+                    "egressOnly": false
+                }
+            }
+        },
+        "20": {
+            "vlanId": 20,
+            "name": "VOICE",
+            "dynamic": false,
+            "status": "active",
+            "interfaces": {
+                "Vxlan1": {
+                    "privatePromoted": false,
+                    "blocked": false,
+                    "egressOnly": false
+                },
+                "Port-Channel3": {
+                    "privatePromoted": false,
+                    "blocked": false,
+                    "egressOnly": false
+                },
+                "Cpu": {
+                    "privatePromoted": false,
+                    "blocked": false,
+                    "egressOnly": false
+                }
+            }
+        }
+    },
+    "sourceDetail": ""
+}

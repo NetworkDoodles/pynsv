@@ -1,0 +1,49 @@
+{
+    "vrfs": {
+        "default": {
+            "isisInstances": {
+                "CORE": {
+                    "neighbors": {
+                        "0102.5500.0002": {
+                            "adjacencies": [
+                                {
+                                    "hostname": "r1",
+                                    "circuitId": "ceos1.0a",
+                                    "interfaceName": "Ethernet1",
+                                    "state": "up",
+                                    "lastHelloTime": 1798534794,
+                                    "holdTimerExpiry": 1798534824,
+                                    "snpa": "aa:bb:cc:0:3:10",
+                                    "level": "level-2",
+                                    "details": {
+                                        "priority": 64,
+                                        "advertisedHoldTime": 30,
+                                        "stateChanged": 1798534724,
+                                        "interfaceAddressFamily": "ipv4",
+                                        "neighborAddressFamily": "ipv4",
+                                        "ip4Address": "10.1.12.2",
+                                        "areaIds": [
+                                            "49.0001"
+                                        ],
+                                        "bfdIpv4State": "adminDown",
+                                        "bfdIpv6State": "adminDown",
+                                        "intfBfdIpv4WaitForUpEnabled": false,
+                                        "intfBfdIpv6WaitForUpEnabled": false,
+                                        "ngbBfdIpv4WaitForUpEnabled": false,
+                                        "ngbBfdIpv6WaitForUpEnabled": false,
+                                        "adjWaitingForBfdIpv4Up": false,
+                                        "adjWaitingForBfdIpv6Up": false,
+                                        "srEnabled": false,
+                                        "grSupported": "Supported",
+                                        "grState": ""
+                                    },
+                                    "routerIdV4": "0.0.0.0"
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,28 @@
+{
+  "entries": {
+    "management|10.0.0.2|mgmt0": {
+      "vrf": "management",
+      "address": "10.0.0.2",
+      "interface": "mgmt0",
+      "mac_address": "52:55:0a:00:00:02"
+    },
+    "default|10.1.13.2|Vlan30": {
+      "vrf": "default",
+      "address": "10.1.13.2",
+      "interface": "Vlan30",
+      "mac_address": "aa:bb:cc:00:03:30"
+    },
+    "default|10.1.13.253|Vlan30": {
+      "vrf": "default",
+      "address": "10.1.13.253",
+      "interface": "Vlan30",
+      "mac_address": "00:00:0c:9f:f0:1e"
+    },
+    "default|10.1.13.254|Vlan30": {
+      "vrf": "default",
+      "address": "10.1.13.254",
+      "interface": "Vlan30",
+      "mac_address": "00:00:5e:00:01:1f"
+    }
+  }
+}

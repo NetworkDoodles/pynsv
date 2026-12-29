@@ -41,8 +41,10 @@ from ..compare import Comparison, Table, as_row, compare, status, tried
 from ..inventory import Device, InventoryError, Testbed, load_testbed
 from ..models import FEATURES, MODELS
 from ..models.bgp import BgpState
+from ..models.gateways import GatewayState
 from ..models.ospf import OspfState
 from ..models.routes import RouteProtocol
+from ..models.switching import StpState
 from ..paths import Known, Network, told, trace, words
 from ..paths import compare as compare_paths
 from ..paths.as_data import end_data, trace_data
@@ -136,12 +138,33 @@ _FACTS: dict[str, _Facts] = {
         "LLDP neighbours: local interface, remote system name, port, chassis ID and "
         "management address.",
         "local_interface|remote chassis ID or name", ("neighbor", "interface")),
+    "vlans": _Facts("VLANs: number, name, and whether each is active.", "VLAN number"),
+    "port_channels": _Facts(
+        "Port-channels: protocol, the ports bundled in each, and those configured in it that "
+        "are not.", "interface name", ("interface",)),
+    "spanning_tree": _Facts(
+        "The role and state of each port in each spanning tree instance.",
+        "instance|interface", ("interface", "state"), ("state", "role")),
+    "arp": _Facts(
+        "The IPv4 addresses of other devices a device has resolved: MAC address, interface and "
+        "VRF.", "vrf|address|interface", ("vrf", "neighbor", "interface"), ("vrf",)),
+    "gateways": _Facts(
+        "HSRP and VRRP groups: virtual address, state and priority. A VRRP master is active and "
+        "a backup is standby.", "interface|protocol|group|address_family",
+        ("interface", "state"), ("state", "protocol")),
+    "isis": _Facts(
+        "IS-IS neighbours: name, interface, level and state.",
+        "vrf|neighbor|interface|level", ("vrf", "neighbor", "interface", "state"),
+        ("state", "vrf")),
 }
 _STATES: dict[str, tuple[str, ...]] = {
     "interfaces": ("up", "down", "admin_down"),
     "bgp": get_args(BgpState),
     "ospf": get_args(OspfState),
     "ospfv3": get_args(OspfState),
+    "spanning_tree": get_args(StpState),
+    "gateways": get_args(GatewayState),
+    "isis": ("up", "init", "down"),
 }
 _PROTOCOLS: tuple[str, ...] = get_args(RouteProtocol)
 
@@ -357,7 +380,8 @@ def _matcher(feature: str, filters: _Filters) -> Callable[[str, dict[str, Any]],
         if filters.neighbor is not None:
             found = ([record.get("remote_system_name"), record.get("remote_chassis_id"),
                       record.get("management_address")] if feature == "lldp"
-                     else [record.get("address"), record.get("neighbor_id")])
+                     else [record.get("address"), record.get("neighbor_id"),
+                           record.get("neighbor")])
             if not any(_same_neighbor(filters.neighbor, f) for f in found):
                 return False
         return True
@@ -636,7 +660,7 @@ class Service:
         name = name.strip().lower() if isinstance(name, str) else ""
         if name not in MODELS:
             raise Refusal("unknown_feature", f"'{name}' is not a feature pyNSV reads",
-                          f"features: {', '.join(FEATURES)}")
+                          f"features: {', '.join(MODELS)}")
         return name
 
     @staticmethod
@@ -786,7 +810,7 @@ class Service:
     def list_features(self, feature: str | None = None,
                       platform: str | None = None) -> dict[str, Any]:
         one = _text(feature)
-        wanted = [self._feature(one)] if one else list(FEATURES)
+        wanted = [self._feature(one)] if one else list(MODELS)
         only = _text(platform)
         platforms = [self._platform(only)] if only else list(collectors.PLATFORMS)
         sent: dict[tuple[str, str], list[str]] = {}
@@ -965,7 +989,7 @@ class Service:
             raise Refusal("empty_snapshot", f"baseline '{baseline_name}' holds no devices")
         asked = self._features(features) if _names(features) else None
         held: set[str] = set().union(*(_recorded(old.devices[n]) for n in chosen))
-        wanted = asked or sorted(held, key=FEATURES.index) or list(FEATURES)
+        wanted = asked or sorted(held, key=list(MODELS).index) or list(FEATURES)
         testbed, _, _ = self._inventory()
         limit, _ = _window(limit, 0)
         present = [n for n in chosen if n in testbed.devices]

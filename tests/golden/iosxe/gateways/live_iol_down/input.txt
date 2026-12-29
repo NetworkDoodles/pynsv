@@ -1,0 +1,13 @@
+Ethernet0/3 - Group 30 (version 2)
+  State is Init (interface down)
+    5 state changes, last state change 00:00:50
+  Virtual IP address is 10.1.13.253
+  Active virtual MAC address is unknown (MAC Not In Use)
+    Local virtual MAC address is 0000.0c9f.f01e (v2 default)
+  Hello time 3 sec, hold time 10 sec
+  Preemption enabled
+  Active router is unknown
+  Standby router is unknown
+  Priority 50 (configured 50)
+  Group name is "hsrp-Et0/3-30" (default)
+  FLAGS: 0/1

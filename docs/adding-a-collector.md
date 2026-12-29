@@ -61,7 +61,8 @@ If the second command is needed to get a fact right and it is missing, raise
 5. Add a second case that covers an edge: no entries, one entry (NX-OS and
    Junos change shape), more than one VRF.
 
-`tests/test_golden.py` fails until every platform and feature pair has two cases.
+`tests/test_golden.py` fails until every platform has two cases for each of the usual six
+features, and for any of [the others](models.md#more-tables) it reads.
 
 ## A new platform
 
@@ -69,7 +70,7 @@ If the second command is needed to get a fact right and it is missing, raise
 2. Create `src/pynsv/collectors/<platform>.py` with one collector per feature.
 3. Add the Scrapli definition name to `_DEFINITIONS` in
    `src/pynsv/transport/ssh.py`.
-4. Add golden cases for all six features.
+4. Add golden cases for the usual six features. The others can follow.
 5. Add the platform to the table in the README, marked unverified until someone
    has run it against a real device.
 

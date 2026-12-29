@@ -98,7 +98,7 @@ The two with the kind `rose` are error counters that went up.
 | Tool | What it does |
 |---|---|
 | `pynsv_list_devices` | The devices in the testbed: name, platform, address, and whether a login is set for each. |
-| `pynsv_list_features` | The six features, the fields of each, the filters it takes and the commands sent per platform. |
+| `pynsv_list_features` | The tables it can read, the fields of each, the filters it takes and the commands sent per platform. |
 | `pynsv_get_state` | One feature from the chosen devices, live or from a saved snapshot. |
 | `pynsv_take_snapshot` | Read the devices and save the result under a name. |
 | `pynsv_list_snapshots` | The saved snapshots, newest first. |

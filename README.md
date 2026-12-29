@@ -328,7 +328,11 @@ It needs no login and no server, and sends nothing to the firewall. See
 
 ## Other commands
 
-For commands outside the six features, `pip install "pynsv[genie]"` adds
+VLANs, port-channels, spanning tree, ARP, HSRP and VRRP, and IS-IS are read when you ask
+for them with `pynsv learn --also`, or when a check is about them. See
+[Models](https://pynsv.readthedocs.io/en/latest/models/#more-tables).
+
+For commands outside those tables, `pip install "pynsv[genie]"` adds
 Genie's open parser library, without pyATS:
 
 ```python

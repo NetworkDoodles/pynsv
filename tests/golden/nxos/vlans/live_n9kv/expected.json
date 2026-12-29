@@ -1,0 +1,24 @@
+{
+  "vlans": {
+    "1": {
+      "vlan_id": 1,
+      "name": "default",
+      "active": true
+    },
+    "30": {
+      "vlan_id": 30,
+      "name": "CORE",
+      "active": true
+    },
+    "40": {
+      "vlan_id": 40,
+      "name": "SPARE",
+      "active": false
+    },
+    "77": {
+      "vlan_id": 77,
+      "name": "VLAN0077",
+      "active": false
+    }
+  }
+}

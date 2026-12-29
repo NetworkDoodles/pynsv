@@ -1,0 +1,18 @@
+{
+  "port_channels": {
+    "Port-Channel3": {
+      "name": "Port-Channel3",
+      "protocol": "lacp",
+      "bundled": [
+        "Ethernet3"
+      ],
+      "unbundled": []
+    },
+    "Port-Channel9": {
+      "name": "Port-Channel9",
+      "protocol": null,
+      "bundled": [],
+      "unbundled": []
+    }
+  }
+}

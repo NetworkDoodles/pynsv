@@ -1,0 +1,24 @@
+{
+  "vlans": {
+    "1": {
+      "vlan_id": 1,
+      "name": "default",
+      "active": true
+    },
+    "10": {
+      "vlan_id": 10,
+      "name": "USERS",
+      "active": true
+    },
+    "20": {
+      "vlan_id": 20,
+      "name": "VOICE",
+      "active": false
+    },
+    "77": {
+      "vlan_id": 77,
+      "name": "LAB",
+      "active": true
+    }
+  }
+}

@@ -130,6 +130,77 @@ chassis id.
 | `remote_port_id` | As the neighbour sent it; not expanded, because it is another platform's name |
 | `management_address` | First advertised address |
 
+## More tables
+
+These six are read when you ask for them, and when a check is about them:
+
+```bash
+pynsv learn --testbed testbed.yaml --also vlans,port_channels,spanning_tree -o before.json
+```
+
+They are left out otherwise, because not every device has them and each one is
+another command. They are read on IOS-XE, NX-OS and EOS. Junos is still to come,
+and says "not supported" until then.
+
+### vlans
+
+Keyed by the VLAN's number.
+
+| Field | Meaning |
+|---|---|
+| `vlan_id`, `name` | Number and name |
+| `active` | `False` when it is suspended or shut down |
+
+VLANs 1002 to 1005, which IOS-XE lists as unsupported on every switch, are left out.
+
+### port_channels
+
+Keyed by interface name.
+
+| Field | Meaning |
+|---|---|
+| `protocol` | `lacp`, `pagp` or `static`. `None` when it has no ports to go by |
+| `bundled` | The ports that carry traffic for it |
+| `unbundled` | The ports configured in it that don't: down, suspended or on standby |
+
+### spanning_tree
+
+Keyed `instance|interface`, for example `VLAN10|Ethernet1` or `MST0|Ethernet1`.
+
+| Field | Meaning |
+|---|---|
+| `role` | `root`, `designated`, `alternate`, `backup`, `master` or `disabled` |
+| `state` | `forwarding`, `blocking`, `learning`, `listening`, `disabled` or `broken` |
+
+A port that is down is in no instance, so it has no row.
+
+### arp
+
+Keyed `vrf|address|interface`. The IPv4 addresses of other devices, with
+`mac_address`. A device's own addresses and requests that nobody answered are left out.
+Entries come and go on a healthy network, so a diff of this table is long. It is more
+use in a check, or to look something up.
+
+### gateways
+
+HSRP and VRRP groups, keyed `interface|protocol|group|address_family`.
+
+| Field | Meaning |
+|---|---|
+| `virtual_address` | The address the group stands for |
+| `state` | `active`, `standby`, `listen` or `down`. A VRRP master is `active` and a backup is `standby` |
+| `priority` | The one in use, after tracking has taken off its share |
+
+### isis
+
+Keyed `vrf|neighbor|interface|level`.
+
+| Field | Meaning |
+|---|---|
+| `neighbor` | Its hostname, or its system ID where the device doesn't know that |
+| `level` | `1`, `2`, or `1-2` for one session that serves both, on a point-to-point link |
+| `state` | `up`, `init` or `down` |
+
 ## Known limits
 
 - `ospfv3` covers the unicast address families. Junos multicast realms are not

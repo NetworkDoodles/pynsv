@@ -13,14 +13,19 @@ from typing import Any, Literal, Union, get_args, get_origin, get_type_hints
 from .._words import either, suggest
 from ..models import (
     MODELS,
+    ArpEntry,
     BgpNeighbor,
+    Gateway,
     Interface,
+    IsisNeighbor,
     LldpNeighbor,
     NextHop,
     OspfNeighbor,
     Ospfv3Neighbor,
+    PortChannel,
     Record,
     Route,
+    StpPort,
 )
 from ._yaml import Keys, Mistake, Node, Text
 from .values import (
@@ -65,6 +70,11 @@ _KINDS: dict[type[Record], dict[str, Kind]] = {
     Ospfv3Neighbor: {"neighbor_id": ADDRESS, "address": ADDRESS, "interface": INTERFACE,
                      "area": AREA},
     Route: {"prefix": PREFIX},
+    PortChannel: {"name": INTERFACE, "bundled": INTERFACE, "unbundled": INTERFACE},
+    StpPort: {"interface": INTERFACE},
+    ArpEntry: {"address": ADDRESS, "interface": INTERFACE, "mac_address": MAC},
+    Gateway: {"interface": INTERFACE, "virtual_address": ADDRESS},
+    IsisNeighbor: {"interface": INTERFACE},
     LldpNeighbor: {"local_interface": INTERFACE, "remote_port_id": PORT,
                    "remote_chassis_id": CHASSIS, "management_address": CHASSIS},
 }
@@ -195,6 +205,17 @@ TABLES: dict[str, Table] = {
     "routes": Table("route", (("prefix", PREFIX),), "{0.prefix}", "{protocol: ospf}"),
     "lldp": Table("LLDP neighbour", (("local_interface", INTERFACE),), "on {0.local_interface}",
                   "{remote_system_name: spine1}"),
+    "vlans": Table("VLAN", (("vlan_id", NUMBER),), "{0.vlan_id}", "{active: true}"),
+    "port_channels": Table("port-channel", (("name", INTERFACE),), "{0.name}",
+                           "{bundled: [Ethernet1, Ethernet2]}"),
+    "spanning_tree": Table("spanning tree port", (("interface", INTERFACE),),
+                           "{0.interface} in {0.instance}", "{state: forwarding}"),
+    "arp": Table("ARP entry", (("address", ADDRESS),), "{0.address} on {0.interface}",
+                 "{interface: Vlan10}"),
+    "gateways": Table("gateway group", (("virtual_address", ADDRESS), ("interface", INTERFACE)),
+                      "{0.protocol} {0.group} on {0.interface}", "{state: active}"),
+    "isis": Table("IS-IS neighbour", (("neighbor", TEXT),),
+                  "{0.neighbor} on {0.interface} (level {0.level})", "{state: up}"),
 }
 
 

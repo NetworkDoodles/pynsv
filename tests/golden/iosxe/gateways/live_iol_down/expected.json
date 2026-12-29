@@ -1,0 +1,22 @@
+{
+  "gateways": {
+    "Ethernet0/3|hsrp|30|ipv4": {
+      "interface": "Ethernet0/3",
+      "protocol": "hsrp",
+      "group": 30,
+      "address_family": "ipv4",
+      "virtual_address": "10.1.13.253",
+      "state": "down",
+      "priority": 50
+    },
+    "Ethernet0/3|vrrp|31|ipv4": {
+      "interface": "Ethernet0/3",
+      "protocol": "vrrp",
+      "group": 31,
+      "address_family": "ipv4",
+      "virtual_address": "10.1.13.254",
+      "state": "down",
+      "priority": 100
+    }
+  }
+}

@@ -13,6 +13,7 @@ import pynsv
 from pynsv.inventory import Device
 from pynsv.mcp import main
 from pynsv.mcp.config import Settings
+from pynsv.models import MODELS
 from pynsv.redact import MARK, Redactor
 from pynsv.replay import ReplayTransport
 from pynsv.transport import TransportError
@@ -103,7 +104,9 @@ async def test_the_tools_are_listed_and_described(client):
     by_name = {t.name: t for t in tools}
     assert by_name["pynsv_get_state"].input_schema["required"] == ["feature"]
     assert by_name["pynsv_get_state"].input_schema["properties"]["feature"]["enum"] == [
-        "interfaces", "bgp", "ospf", "ospfv3", "routes", "lldp"]
+        "interfaces", "bgp", "ospf", "ospfv3", "routes", "lldp",
+        "vlans", "port_channels", "spanning_tree", "arp",
+        "gateways", "isis"]
     assert by_name["pynsv_parse_output"].input_schema["properties"]["platform"]["enum"] == [
         "iosxe", "nxos", "eos", "junos"]
     # A verdict of changed doesn't mean everything was compared: the description says so.
@@ -173,9 +176,9 @@ async def test_the_change_check_from_start_to_finish(example, tmp_path):
     ("pynsv_get_state", {"feature": "bgp", "devices": ["spine9"]}, "unknown_device"),
     ("pynsv_take_snapshot", {"name": "x", "devices": "spine9"}, "unknown_device"),
     ("pynsv_check_baseline", {"baseline": "baseline", "devices": ["spine9"]}, "unknown_device"),
-    ("pynsv_get_state", {"feature": "vlans"}, "unknown_feature"),
-    ("pynsv_take_snapshot", {"name": "x", "features": ["bgp", "vlans"]}, "unknown_feature"),
-    ("pynsv_list_features", {"feature": "vlans"}, "unknown_feature"),
+    ("pynsv_get_state", {"feature": "eigrp"}, "unknown_feature"),
+    ("pynsv_take_snapshot", {"name": "x", "features": ["bgp", "eigrp"]}, "unknown_feature"),
+    ("pynsv_list_features", {"feature": "eigrp"}, "unknown_feature"),
     ("pynsv_parse_output", {"platform": "ios", "feature": "bgp", "output": "x"},
      "unknown_platform"),
     ("pynsv_check_baseline", {"baseline": "tuesday"}, "unknown_snapshot"),
@@ -225,7 +228,7 @@ async def test_a_malformed_call_is_an_error_the_caller_can_read(settings):
 async def test_the_model_schemas_are_resources(client):
     listed = (await client.list_resources()).resources
     assert [str(r.uri) for r in listed] == [
-        f"pynsv://schema/{f}" for f in ("interfaces", "bgp", "ospf", "ospfv3", "routes", "lldp")]
+        f"pynsv://schema/{f}" for f in MODELS]
     assert all(r.mime_type == "application/schema+json" and r.description for r in listed)
     body = (await client.read_resource("pynsv://schema/routes")).contents[0]
     schema = json.loads(body.text)

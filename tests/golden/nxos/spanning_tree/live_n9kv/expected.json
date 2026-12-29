@@ -1,0 +1,10 @@
+{
+  "ports": {
+    "VLAN30|Ethernet1/1": {
+      "instance": "VLAN30",
+      "interface": "Ethernet1/1",
+      "role": "designated",
+      "state": "forwarding"
+    }
+  }
+}

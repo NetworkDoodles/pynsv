@@ -68,8 +68,6 @@ def collect(device: Device, feature: str, transport: Transport) -> FeatureModel:
 
 def _unexpected(exc: Exception) -> str:
     """What to record for a failure nobody planned for. The debug log has the rest."""
-    if type(exc) is LookupError:    # there is no collector for this platform and feature
-        return str(exc)
     log.debug("unexpected error while reading a device", exc_info=exc)
     return f"unexpected {type(exc).__name__}: {exc}"
 
@@ -117,6 +115,11 @@ def _learn_device(device: Device, factory: TransportFactory, features: list[str]
                 entry.unsupported[feature] = said(str(exc).strip())
             except (TransportError, ParseError) as exc:
                 entry.errors[feature] = said(str(exc))
+            except LookupError as exc:
+                if type(exc) is LookupError:        # nobody has written that collector yet
+                    entry.unsupported[feature] = said(str(exc))
+                else:
+                    entry.errors[feature] = said(_unexpected(exc))
             except Exception as exc:
                 entry.errors[feature] = said(_unexpected(exc))
         for command in commands:
