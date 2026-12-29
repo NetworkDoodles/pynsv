@@ -20,7 +20,7 @@ from pydantic import Field
 
 from .. import __version__
 from ..collectors import PLATFORMS
-from ..models import MODELS, MORE_FEATURES
+from ..models import MODELS
 from ..redact import RedactingFormatter, Redactor
 from ..transport import TransportFactory
 from .config import Settings
@@ -73,19 +73,18 @@ def _listed(values: tuple[str, ...]) -> dict[str, Any]:
 Answer = Annotated[CallToolResult, dict[str, Any]]
 
 Devices = Annotated[list[str] | str | None, Field(
-    description="Device names, as pynsv_list_devices gives them. Leave out for every device.")]
+    description="Names from pynsv_list_devices. Leave out for every device.")]
 Feature = Annotated[str, Field(
     description="What to read.", json_schema_extra=_listed(tuple(MODELS)))]
 Features = Annotated[list[str] | str | None, Field(
-    description="Any of: " + ", ".join(MODELS) + ". Leave out for all but the last "
-                f"{len(MORE_FEATURES)}.")]
+    description="Any that pynsv_get_state takes. Leave out for the usual ones.")]
 Platform = Annotated[str, Field(
     description="The device's operating system.", json_schema_extra=_listed(PLATFORMS))]
 Limit = Annotated[int, Field(
-    description=f"The most rows to return, 0 to {MAX_LIMIT}. 0 returns the summary only.",
+    description=f"Rows to return, up to {MAX_LIMIT}. 0 gives the summary only.",
     json_schema_extra={"minimum": 0, "maximum": MAX_LIMIT})]
 Offset = Annotated[int, Field(
-    description="Rows to skip. For the next page, pass next_offset from the last answer.",
+    description="For the next page: next_offset from the last answer.",
     json_schema_extra={"minimum": 0})]
 Volatile = Annotated[bool, Field(
     description="Also list what a change check leaves out: an error counter that fell, and "

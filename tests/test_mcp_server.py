@@ -116,6 +116,16 @@ async def test_the_tools_are_listed_and_described(client):
 
 
 @pytest.mark.anyio
+async def test_the_list_of_tools_stays_short(client):
+    # A client pays for this text in every session, and some have a limit: NetClaw's is 5,000
+    # tokens for one server, at 3.4 characters a token.
+    size = sum(len(json.dumps({"name": t.name, "description": t.description,
+                               "inputSchema": t.input_schema}))
+               for t in (await client.list_tools()).tools)
+    assert size / 3.4 < 4900
+
+
+@pytest.mark.anyio
 async def test_the_descriptions_name_every_platform_and_table(client):
     said = client.instructions + json.dumps(
         [t.model_dump(mode="json") for t in (await client.list_tools()).tools])
