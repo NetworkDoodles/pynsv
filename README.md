@@ -245,6 +245,11 @@ Nautobot](https://pynsv.readthedocs.io/en/latest/netbox/) has the options. With 
 plugin](https://pynsv.readthedocs.io/en/latest/results-in-netbox/), `pynsv check --send` shows its
 results on the page of each device.
 
+The devices can also come from
+[SolarWinds](https://pynsv.readthedocs.io/en/latest/solarwinds/) or the CMDB of
+[ServiceNow](https://pynsv.readthedocs.io/en/latest/servicenow/), and `pynsv check --change
+CHG0030001` puts the outcome and the report on a change.
+
 ## With Ansible
 
 The collection `networkdoodles.pynsv` does the same from a playbook, with the hosts of your

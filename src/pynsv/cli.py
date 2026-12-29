@@ -5,10 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import __version__, checks, collectors, gui, report, sources
+from . import __version__, checks, collectors, gui, report, servicenow, sources
 from .checks import Checked
 from .collectors import ParseError
 from .compare import Comparison, Side, compare, held
@@ -97,6 +98,9 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--send", action="store_true",
                    help="show the results on the device pages of the NetBox or Nautobot in the "
                         "testbed. That one needs the pyNSV plugin")
+    p.add_argument("--change", metavar="NUMBER",
+                   help="put the results on this change in the ServiceNow of the testbed: a work "
+                        "note and the report as a page, such as CHG0030001")
     _reporting(p)
 
     p = sub.add_parser("parse", help="turn saved device output into the model, as JSON")
@@ -271,7 +275,7 @@ def _check(args: argparse.Namespace) -> int:
     if not args.baseline and not args.checks:
         raise ValueError("pynsv check needs something to go by: --baseline, --checks or both")
     if args.snapshot and (live := [name for name in ("replay", "record", "known_hosts", "save",
-                                                "send")
+                                                "send", "change")
                                    if getattr(args, name)]):
         raise ValueError(f"--{live[0].replace('_', '-')} is for reading devices, and --snapshot "
                          "reads none")
@@ -283,8 +287,13 @@ def _check(args: argparse.Namespace) -> int:
     name = Path(args.snapshot or args.testbed).name
     source = Snapshot.load(args.snapshot) if args.snapshot else _testbed(args)
     named = {} if isinstance(source, Snapshot) else source.sources
-    if args.send and not named:
+    plugins = {product: named[product] for product in ("netbox", "nautobot") if product in named}
+    if args.send and not plugins:
         raise ValueError(f"--send needs netbox: or nautobot: in {args.testbed}")
+    if args.change:
+        servicenow.ticket(args.change)
+        if "servicenow" not in named:
+            raise ValueError(f"--change needs servicenow: in {args.testbed}")
     planned = checks.plan(listed, {device: entry.platform
                                    for device, entry in source.devices.items()}, name)
     if isinstance(source, Snapshot):
@@ -304,7 +313,10 @@ def _check(args: argparse.Namespace) -> int:
                     names=(Path(args.baseline).name, name), live=side.live) if baseline else None
     checked = Checked(side, listed, checks.make(planned, now, baseline)) if args.checks else None
     code = _answer(found, args, checked)
-    return code if not args.send or _send(args, named, per_device(found, checked)) else code or 2
+    sent = [_send(args, plugins, per_device(found, checked))] if args.send else []
+    if args.change:
+        sent.append(_put_on_change(args, named["servicenow"], found, checked))
+    return code if all(sent) else code or 2
 
 
 def _send(args: argparse.Namespace, named: dict[str, sources.Source],
@@ -322,6 +334,20 @@ def _send(args: argparse.Namespace, named: dict[str, sources.Source],
         for name in unknown:
             print(f"  not sent: {source.url} has no single device {name}", file=sys.stderr)
     return sent
+
+
+def _put_on_change(args: argparse.Namespace, source: sources.Source, found: Comparison | None,
+                   checked: Checked | None) -> bool:
+    number, _ = servicenow.ticket(args.change)
+    name = f"pynsv-{number}-{datetime.now():%Y%m%d-%H%M%S}.html"
+    try:
+        servicenow.report(source, Path(args.testbed).parent, number,
+                          report.text(found, checked), name, report.html(found, checked))
+    except sources.SourceError as exc:
+        print(f"  not sent: {exc}", file=sys.stderr)
+        return False
+    print(f"  sent to {source.url}: a work note and a report on {number}", file=sys.stderr)
+    return True
 
 
 def _firewall(args: argparse.Namespace) -> int:

@@ -1,33 +1,35 @@
-"""Devices from NetBox or Nautobot, so nobody keeps the list twice.
+"""Devices from NetBox, Nautobot, SolarWinds or ServiceNow, so nobody keeps the list twice.
 
-Only read, with GET requests, except for ``send``: that gives the results of a check to the
-pyNSV plugin, and is only used when asked for. The token is in an environment variable, and goes
-to the address in the testbed and nowhere else: a redirect isn't followed.
+Only read, except for ``send`` and ``servicenow.report``: those hand over the results of a check,
+and are only used when asked for. The login is in environment variables, and goes to the address
+in the testbed and nowhere else: a redirect isn't followed.
 """
 from __future__ import annotations
 
 import ipaddress
 import json
-import os
-import re
-import ssl
 import threading
 import time
-import urllib.error
 import urllib.request
 from collections import Counter
 from collections.abc import Iterator, Mapping
-from email.message import Message
 from pathlib import Path
-from typing import IO, Any, NoReturn
-from urllib.parse import urlencode, urlsplit
+from typing import Any
+from urllib.parse import urlencode
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from . import servicenow, solarwinds
+from ._source import MOST, Found, NotThere, Source, SourceError, basic, get, opener, plain, secret
+from .servicenow import ServiceNow
+from .solarwinds import SolarWinds
 
-from .collectors import PLATFORMS
+__all__ = ["NAMES", "KINDS", "Source", "SourceError", "devices", "send"]
 
+# As they are written in a testbed.
+KINDS: dict[str, type[Source]] = {"netbox": Source, "nautobot": Source,
+                                  "solarwinds": SolarWinds, "servicenow": ServiceNow}
+NAMES = {"netbox": "NetBox", "nautobot": "Nautobot", "solarwinds": "SolarWinds",
+         "servicenow": "ServiceNow"}
 PAGE = 200
-MOST = 50_000           # devices, against a server that never says it is done
 SEND = 50               # devices in one request, when results are sent
 KEEP = 60               # seconds an answer is good for, in a program that keeps running
 KEEP_FAILURE = 5
@@ -49,51 +51,6 @@ _NETBOX_FILTERS = frozenset((
     "tenant", "tenant_group", "tenant_group_id", "tenant_id", "virtual_chassis_id",
     "virtual_chassis_member"))
 
-Value = str | int | bool
-
-
-class SourceError(ValueError):
-    pass
-
-
-class _NotThere(SourceError):
-    pass
-
-
-class Source(BaseModel):
-    """Where the devices are, as it is written in a testbed."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    url: str
-    # The name of the environment variable that holds the token, not the token itself.
-    token_env: str = ""
-    filters: dict[str, Value | list[Value]] = {}
-    # For platforms with names of your own: {campus-switch: iosxe}. These go first.
-    platforms: dict[str, str] = {}
-    ca_file: str | None = None
-    verify: bool = True
-
-    @field_validator("url")
-    @classmethod
-    def _an_address(cls, value: str) -> str:
-        parts = urlsplit(value)
-        if parts.scheme not in ("http", "https") or not parts.hostname:
-            raise ValueError("write the whole address, such as https://netbox.example.com")
-        if parts.username or parts.password or parts.query or parts.fragment:
-            raise ValueError("only the address goes here. The token is read from the environment")
-        return value.rstrip("/").removesuffix("/api")
-
-    @field_validator("platforms")
-    @classmethod
-    def _ours(cls, value: dict[str, str]) -> dict[str, str]:
-        for name in value.values():
-            if name not in PLATFORMS:
-                raise ValueError(f"unknown platform '{name}'. Supported: {', '.join(PLATFORMS)}")
-        return value
-
-
-Found = tuple[dict[str, dict[str, Any]], dict[str, str]]       # devices, and why some aren't
 _answers: dict[str, tuple[float, Found | SourceError]] = {}
 _lock = threading.Lock()
 
@@ -101,13 +58,15 @@ _lock = threading.Lock()
 def devices(product: str, source: Source, base: Path) -> Found:
     """The devices of a source, ready for a testbed: name -> host and platform. Next to them,
     the ones left out and why. ``base`` is the folder a relative ``ca_file`` starts at."""
-    token = _token(product, source)
-    key = json.dumps([product, source.model_dump(), str(base), token])
+    if isinstance(source, ServiceNow) and not source.table:
+        return {}, {}       # it is only there for its changes, and needs no login yet
+    login = _login(product, source)
+    key = json.dumps([product, source.model_dump(), str(base), login])
     with _lock:         # so ten pages that open together ask once
         until, answer = _answers.get(key, (0.0, None))
         if answer is None or time.monotonic() > until:
             try:
-                answer = _sort(product, source, list(_read(product, source, base, token)))
+                answer = _ask(product, source, base, login)
             except SourceError as exc:
                 answer = exc
             _answers.clear()
@@ -118,14 +77,25 @@ def devices(product: str, source: Source, base: Path) -> Found:
     return answer
 
 
+def _ask(product: str, source: Source, base: Path, login: dict[str, str]) -> Found:
+    if isinstance(source, SolarWinds):
+        return solarwinds.devices(source, base, login)
+    if isinstance(source, ServiceNow):
+        return servicenow.devices(source, base, login)
+    return _sort(product, source, list(_read(product, source, base, login)))
+
+
+def _login(product: str, source: Source) -> dict[str, str]:
+    """The headers that log in."""
+    if product == "solarwinds":
+        return basic(product, source)
+    if product == "servicenow":
+        return servicenow.login(source)
+    return _headers(_token(product, source))
+
+
 def _token(product: str, source: Source) -> str:
-    variable = source.token_env or f"{product.upper()}_TOKEN"
-    token = os.environ.get(variable, "").strip()
-    if not token:
-        raise SourceError(f"set {variable} to a token that can read devices")
-    if not token.isascii() or not token.isprintable():
-        raise SourceError(f"{variable} has characters in it that no token has")
-    return token
+    return secret(source.token_env or f"{product.upper()}_TOKEN", "a token that can read devices")
 
 
 def send(product: str, source: Source, base: Path, entries: list[dict[str, Any]]) -> list[str]:
@@ -138,8 +108,8 @@ def send(product: str, source: Source, base: Path, entries: list[dict[str, Any]]
             data=json.dumps({"results": entries[start:start + SEND]}).encode(),
             headers=_headers(token) | {"Content-Type": "application/json"})
         try:
-            answer = _get(_opener(source, base), request, source)
-        except _NotThere:
+            answer, _ = get(opener(source, base), request, source)
+        except NotThere:
             raise SourceError(f"{source.url} doesn't have the pyNSV plugin") from None
         if not isinstance(answer, dict) or not isinstance(answer.get("unknown"), list):
             raise SourceError(f"{source.url} didn't answer the way the pyNSV plugin does")
@@ -151,11 +121,6 @@ def _headers(token: str) -> dict[str, str]:
     # Tokens of NetBox 4.5 and later begin with nbt_ and are sent another way.
     scheme = "Bearer" if token.startswith("nbt_") else "Token"
     return {"Authorization": f"{scheme} {token}", "Accept": "application/json"}
-
-
-def _opener(source: Source, base: Path) -> urllib.request.OpenerDirector:
-    return urllib.request.build_opener(
-        _NoRedirect(), urllib.request.HTTPSHandler(context=_context(source, base)))
 
 
 def _query(product: str, source: Source) -> list[tuple[str, str]]:
@@ -175,17 +140,18 @@ def _query(product: str, source: Source) -> list[tuple[str, str]]:
             for one in (value if isinstance(value, list) else [value])]
 
 
-def _read(product: str, source: Source, base: Path, token: str) -> Iterator[dict[str, Any]]:
+def _read(product: str, source: Source, base: Path,
+          login: dict[str, str]) -> Iterator[dict[str, Any]]:
     query = _query(product, source)
     query += [("limit", str(PAGE))]
     query += [("fields", "id,name,display,platform,primary_ip")] if product == "netbox" else [
         ("depth", "1")]
-    opener = _opener(source, base)
+    opened = opener(source, base)
     seen = 0
     while True:
         url = f"{source.url}/api/dcim/devices/?{urlencode([*query, ('offset', str(seen))])}"
-        request = urllib.request.Request(url, headers=_headers(token))
-        page = _get(opener, request, source)
+        request = urllib.request.Request(url, headers=login)
+        page, _ = get(opened, request, source)
         rows = page.get("results") if isinstance(page, dict) else None
         if not isinstance(page, dict) or not isinstance(rows, list):
             raise SourceError(f"{source.url} didn't answer with a list of devices")
@@ -199,50 +165,8 @@ def _read(product: str, source: Source, base: Path, token: str) -> Iterator[dict
             raise SourceError(f"more than {MOST:,} devices. Add a filter")
 
 
-def _get(opener: urllib.request.OpenerDirector, request: urllib.request.Request,
-         source: Source) -> Any:
-    try:
-        with opener.open(request, timeout=20) as answer:
-            return json.loads(answer.read())
-    except urllib.error.HTTPError as exc:
-        with exc:
-            detail = " ".join(exc.read(2000).decode("utf-8", "replace").split())
-        if exc.code in (401, 403):
-            raise SourceError(f"{source.url} refused the token ({exc.code})") from None
-        if exc.code in (301, 302, 303, 307, 308):
-            raise SourceError(f"{source.url} redirects to another address. Write that one in the "
-                              "testbed: the token isn't sent on") from None
-        if exc.code == 404:
-            raise _NotThere(f"{source.url} answered 404. Is it the address of the API?") from None
-        said = f": {detail[:300]}" if detail.startswith(("{", "[")) else ""
-        raise SourceError(f"{source.url} answered {exc.code}{said}") from None
-    except ValueError:
-        raise SourceError(f"{source.url} didn't answer with JSON") from None
-    except OSError as exc:
-        reason = getattr(exc, "reason", None) or exc
-        raise SourceError(f"{source.url} can't be reached: {reason}") from None
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req: urllib.request.Request, fp: IO[bytes], code: int, msg: str,
-                         headers: Message, newurl: str) -> NoReturn:
-        raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
-
-
-def _context(source: Source, base: Path) -> ssl.SSLContext:
-    try:
-        context = ssl.create_default_context(
-            cafile=str(base / Path(source.ca_file).expanduser()) if source.ca_file else None)
-    except OSError as exc:
-        raise SourceError(f"ca_file {source.ca_file} can't be read: {exc}") from None
-    if not source.verify:
-        context.check_hostname = False
-        context.verify_mode = ssl.CERT_NONE
-    return context
-
-
 def _sort(product: str, source: Source, rows: list[dict[str, Any]]) -> Found:
-    known = _KNOWN | {_plain(name): ours for name, ours in source.platforms.items()}
+    known = _KNOWN | {plain(name): ours for name, ours in source.platforms.items()}
     names = Counter(row.get("name") for row in rows)
     found: dict[str, dict[str, Any]] = {}
     out: dict[str, str] = {}
@@ -286,9 +210,5 @@ def _words(platform: Any) -> list[str]:
 
 
 def _platform(row: Mapping[str, Any], known: Mapping[str, str]) -> str | None:
-    words = [_plain(one) for one in _words(row.get("platform"))]
+    words = [plain(one) for one in _words(row.get("platform"))]
     return next((known[word] for word in words if word in known), None)
-
-
-def _plain(name: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", name.casefold())

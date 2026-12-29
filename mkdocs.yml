@@ -29,6 +29,8 @@ nav:
   - In a pipeline: ci.md
   - From NetBox or Nautobot: netbox.md
   - Results in NetBox or Nautobot: results-in-netbox.md
+  - From SolarWinds: solarwinds.md
+  - ServiceNow: servicenow.md
   - With Ansible: ansible.md
   - Paths: paths.md
   - Firewalls: firewalls.md

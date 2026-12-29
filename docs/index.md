@@ -43,6 +43,8 @@ The others use the device's own JSON.
 - [In a pipeline](ci.md): one command, its reports, a GitLab component and a GitHub Action.
 - [From NetBox or Nautobot](netbox.md): the devices of a testbed, without a second list.
 - [Results in NetBox or Nautobot](results-in-netbox.md): what pyNSV found, on the page of a device.
+- [From SolarWinds](solarwinds.md): its nodes as the devices of a testbed.
+- [ServiceNow](servicenow.md): the results of a check on a change, and devices from the CMDB.
 - [With Ansible](ansible.md): a look at the network before and after a change, in a playbook.
 - [Paths](paths.md): which way packets go, and what a change did to every path.
 - [Firewalls](firewalls.md): what an ASA or FTD config lets through, and what a change does.

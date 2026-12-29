@@ -13,11 +13,11 @@ address or password is sent.
 
 In NetBox:
 
-![The pyNSV tab of a device in NetBox: two failed checks and four changes](img/results-netbox.jpg)
+[![The pyNSV tab of a device in NetBox: two failed checks and four changes](img/results-netbox.jpg)](img/results-netbox.jpg)
 
 In Nautobot:
 
-![The pyNSV tab of the same device in Nautobot](img/results-nautobot.jpg)
+[![The pyNSV tab of the same device in Nautobot](img/results-nautobot.jpg)](img/results-nautobot.jpg)
 
 ## Install in NetBox
 

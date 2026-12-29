@@ -10,6 +10,11 @@ What changed in each release.
   checks, device tables, drawn paths and ready-made pipeline files, on your own machine.
   `pynsv gui --demo` shows it with a made-up network.
   [In a browser](https://pynsv.readthedocs.io/en/latest/gui/) has the details.
+- **Results on a ServiceNow change.** `pynsv check --change CHG0030001` adds a work note with the
+  outcome and attaches the report. [ServiceNow](https://pynsv.readthedocs.io/en/latest/servicenow/)
+  has the details.
+- **Devices from SolarWinds or ServiceNow.** `solarwinds:` or `servicenow:` in a testbed takes them
+  from there. [From SolarWinds](https://pynsv.readthedocs.io/en/latest/solarwinds/) has the options.
 - **Results in NetBox or Nautobot.** A plugin for each shows on a device's page which checks failed
   and why, and what changed. `pynsv check --send` puts the results there.
   [Results in NetBox or Nautobot](https://pynsv.readthedocs.io/en/latest/results-in-netbox/) says

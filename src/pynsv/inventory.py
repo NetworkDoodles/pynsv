@@ -59,17 +59,18 @@ class Testbed(BaseModel):
     sources: dict[str, Source] = Field(default={}, exclude=True)
 
 
-SOURCES = ("netbox", "nautobot")
-
-
 def _from_sources(named: dict[str, Source], path: Path) -> tuple[dict[str, dict[str, Any]],
                                                                  dict[str, str]]:
     found: dict[str, dict[str, Any]] = {}
     skipped: dict[str, str] = {}
+    owner: dict[str, str] = {}
     for product, source in named.items():
         some, out = sources.devices(product, source, path.parent)
         if twice := found.keys() & some.keys():
-            raise InventoryError(f"{min(twice)} is in both NetBox and Nautobot")
+            one = min(twice)
+            raise InventoryError(f"{one} is in both {sources.NAMES[owner[one]]} and "
+                                 f"{sources.NAMES[product]}")
+        owner |= dict.fromkeys(some, product)
         found |= some
         skipped |= out
     return found, {name: why for name, why in skipped.items() if name not in found}
@@ -77,7 +78,8 @@ def _from_sources(named: dict[str, Source], path: Path) -> tuple[dict[str, dict[
 
 def load_testbed(path: str | Path) -> Testbed:
     """Load a testbed: YAML (``devices: {name: {host, platform}}``) or CSV (name,host,platform).
-    In YAML, the devices can also come from ``netbox:`` or ``nautobot:``."""
+    In YAML, the devices can also come from ``netbox:``, ``nautobot:``, ``solarwinds:`` or
+    ``servicenow:``."""
     path = Path(path)
     if not path.is_file():
         raise InventoryError(f"testbed file not found: {path}")
@@ -92,8 +94,8 @@ def load_testbed(path: str | Path) -> Testbed:
                 for r in rows})
         raw = yaml.safe_load(path.read_text()) or {}
         raw = raw if isinstance(raw, dict) else {}
-        named = {product: Source.model_validate(raw[product])
-                 for product in SOURCES if product in raw}
+        named = {product: kind.model_validate(raw[product])
+                 for product, kind in sources.KINDS.items() if product in raw}
         found, skipped = _from_sources(named, path)
         for name, body in (raw.get("devices") or {}).items():
             # What is written here goes before what a source says.
