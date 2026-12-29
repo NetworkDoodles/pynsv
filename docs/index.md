@@ -22,17 +22,17 @@ and the MCP server.
 
 ## What it reads
 
-| Feature | Cisco IOS-XE | Cisco NX-OS | Arista EOS | Juniper Junos |
-|---|---|---|---|---|
-| Interfaces | text | JSON | JSON | JSON |
-| BGP neighbours | text | JSON | JSON | JSON |
-| OSPF neighbours | text | JSON | JSON | JSON |
-| OSPFv3 neighbours | text | JSON | JSON | JSON |
-| Routing table | text | JSON | JSON | JSON |
-| LLDP neighbours | text | JSON | JSON | JSON |
+| Feature | Cisco IOS-XE | Cisco IOS-XR | Cisco NX-OS | Arista EOS | Juniper Junos |
+|---|---|---|---|---|---|
+| Interfaces | text | text | JSON | JSON | JSON |
+| BGP neighbours | text | text | JSON | JSON | JSON |
+| OSPF neighbours | text | text | JSON | JSON | JSON |
+| OSPFv3 neighbours | text | text | JSON | JSON | JSON |
+| Routing table | text | text | JSON | JSON | JSON |
+| LLDP neighbours | text | text | JSON | JSON | JSON |
 
-IOS-XE text is parsed with [ntc-templates](https://github.com/networktocode/ntc-templates).
-The others use the device's own JSON.
+IOS-XE text is parsed with [ntc-templates](https://github.com/networktocode/ntc-templates),
+and IOS-XR text by pyNSV itself. The others use the device's own JSON.
 
 ## Where to go next
 

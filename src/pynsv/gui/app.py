@@ -61,7 +61,7 @@ def _together(found: Comparison) -> list[Same]:
     """What is down first, and one line for what happened to several devices alike."""
     order = {name: number for number, name in enumerate(
         ("interfaces", "port_channels", "bgp", "ospf", "ospfv3", "isis", "gateways",
-         "spanning_tree", "vlans", "lldp", "routes", "arp"))}
+         "spanning_tree", "vlans", "vxlan", "lldp", "routes", "arp"))}
     same: dict[tuple[str, ...], Same] = {}
     for change in found.changes:
         said = words.said(change)

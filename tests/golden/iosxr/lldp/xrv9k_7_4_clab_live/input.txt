@@ -1,0 +1,26 @@
+Tue Dec 29 15:54:16.151 UTC
+Capability codes:
+	(R) Router, (B) Bridge, (T) Telephone, (C) DOCSIS Cable Device
+	(W) WLAN Access Point, (P) Repeater, (S) Station, (O) Other
+
+------------------------------------------------
+Local Interface: GigabitEthernet0/0/0/0
+Chassis id: 001c.73bf.7715
+Port id: Ethernet2
+Port Description - not advertised
+System Name: ceos2
+
+System Description:
+Arista Networks EOS version 4.37.0F-51574443.4370F.1 (engineering build) running on an Arista cEOSLab
+
+Time remaining: 118 seconds
+Hold Time: 120 seconds
+System Capabilities: B,R
+Enabled Capabilities: B,R
+Management Addresses:
+  IPv4 address: 10.255.0.2
+
+Peer MAC Address: aa:c1:ab:17:87:62
+
+
+Total entries displayed: 1

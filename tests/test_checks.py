@@ -174,8 +174,12 @@ def test_every_short_name_of_an_interface():
     """A short name that starts two full ones would have to be spelled out."""
     for names in _ABBREVIATIONS.values():
         for short, full in names.items():
-            assert INTERFACE.read(f"{short}1/2") == INTERFACE.read(f"{full}1/2") == (
-                f"{full}1/2".lower())
+            assert INTERFACE.read(f"{short}1/2") == INTERFACE.read(f"{full}1/2")
+            assert short == full.lower() or INTERFACE.read(f"{short}1/2") != f"{short}1/2"
+    # Two names for one kind of port, on IOS-XE and IOS-XR.
+    assert INTERFACE.read("TenGigE0/0/0/1") == INTERFACE.read("TenGigabitEthernet0/0/0/1") == (
+        INTERFACE.read("te0/0/0/1"))
+    assert INTERFACE.read("FourHundredGigE0/1") != INTERFACE.read("Fo0/1")
     for name in ("ge-0/0/0", "xe-0/0/1:2", "irb.10", "T1/1", "cpu"):
         assert INTERFACE.read(name) == name.lower()
 
@@ -548,7 +552,7 @@ def test_every_mistake_is_found_at_once(wrong):
             (22, "bgp says nothing that must be true. Add every, count or the name of a BGP "
                  "neighbour"),
             (23, "'nothing' looks at nothing. Add interfaces, bgp, ospf, ospfv3, routes, lldp, "
-                 "vlans, port_channels, spanning_tree, arp, gateways, isis, "
+                 "vlans, port_channels, spanning_tree, arp, gateways, isis, vxlan, "
                  "paths, flows or anta"),
             (24, "this check has no name, and a report goes by the names")]]
 
@@ -614,11 +618,11 @@ def test_a_file_that_is_not_right(wrong, text, line, said):
                             "{state: established} here"),
     ("bgp: {10.0.0.1: [up]}", "BGP neighbour 10.0.0.1 takes present, absent or fields such as "
                               "{state: established} here"),
-    ("platform: ios\n    bgp: {count: 1}", "platform is iosxe, nxos, eos or junos, not 'ios'. "
-                                           "Did you mean iosxe?"),
+    ("platform: ios\n    bgp: {count: 1}", "platform is iosxe, nxos, eos, junos or iosxr, "
+                                           "not 'ios'. Did you mean iosxe?"),
     ("colour: red\n    bgp: {count: 1}", "a check has no 'colour'. It has name, devices, "
      "platform, interfaces, bgp, ospf, ospfv3, routes, lldp, "
-     "vlans, port_channels, spanning_tree, arp, gateways, isis, paths, "
+     "vlans, port_channels, spanning_tree, arp, gateways, isis, vxlan, paths, "
      "firewall, flows or anta"),
     ("bgp:\n      count: 1\n    bgp: {count: 2}", "'bgp' is here twice, first on line 3"),
 ])

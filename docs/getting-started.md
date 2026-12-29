@@ -62,7 +62,7 @@ uv run pynsv check --checks checks.yaml --testbed testbed.yaml --replay recordin
 devices:
   leaf1:
     host: 192.0.2.11
-    platform: eos        # iosxe, nxos, eos or junos
+    platform: eos        # iosxe, iosxr, nxos, eos or junos
 ```
 
 ```bash

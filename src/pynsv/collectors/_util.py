@@ -15,6 +15,12 @@ _ABBREVIATIONS: dict[str, dict[str, str]] = {
         "twe": "TwentyFiveGigE", "fo": "FortyGigabitEthernet", "hu": "HundredGigE",
         "lo": "Loopback", "po": "Port-channel", "vl": "Vlan", "tu": "Tunnel",
     },
+    "iosxr": {
+        "fa": "FastEthernet", "gi": "GigabitEthernet", "te": "TenGigE", "tf": "TwentyFiveGigE",
+        "fo": "FortyGigE", "fi": "FiftyGigE", "hu": "HundredGigE", "th": "TwoHundredGigE",
+        "fh": "FourHundredGigE", "be": "Bundle-Ether", "lo": "Loopback", "mg": "MgmtEth",
+        "bv": "BVI", "ti": "tunnel-ip", "tt": "tunnel-te",
+    },
     "nxos": {"eth": "Ethernet", "lo": "loopback", "po": "port-channel", "vlan": "Vlan"},
     "eos": {
         "et": "Ethernet", "lo": "Loopback", "po": "Port-Channel", "ma": "Management",
@@ -34,8 +40,15 @@ def canonical_interface(name: str, platform: str) -> str:
     return f"{full}{m.group(2)}" if full else name
 
 
-# Every platform's names together, in lower case. A short name is the start of only one.
+def _alike(name: str) -> str:
+    """TenGigE on IOS-XR is TenGigabitEthernet on IOS-XE."""
+    return re.sub(r"(?<=[a-z])gigabitethernet$", "gige", name)
+
+
+# Every platform's names together, in lower case, and what each abbreviation is short for.
 _FULL = {full.lower() for names in _ABBREVIATIONS.values() for full in names.values()}
+_SHORT = {short: full.lower() for names in _ABBREVIATIONS.values()
+          for short, full in names.items()}
 
 
 def any_interface(name: str) -> str:
@@ -44,8 +57,8 @@ def any_interface(name: str) -> str:
     m = re.match(r"([a-z-]+)(\d.*)", name)
     if not m:
         return name
-    full = [known for known in _FULL if known.startswith(m[1])]
-    return (full[0] if len(full) == 1 else m[1]) + m[2]
+    full = {_alike(known) for known in _FULL if known.startswith(m[1])}
+    return (full.pop() if len(full) == 1 else _alike(_SHORT.get(m[1], m[1]))) + m[2]
 
 
 def normalize_mac(value: str | None) -> str | None:

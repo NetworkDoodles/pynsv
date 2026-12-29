@@ -31,6 +31,8 @@ from ..models import (
     StpPort,
     Vlan,
     Vlans,
+    Vni,
+    Vxlan,
 )
 from ..models.bgp import BgpFamily
 from . import collector
@@ -330,3 +332,19 @@ def isis(output: str) -> IsisNeighbors:
                         level=level,  # type: ignore[arg-type]
                         state=isis_state(row["state"]))  # type: ignore[arg-type]
     return IsisNeighbors(neighbors=out)
+
+
+@collector(P, "vxlan", "show vxlan vni | json", context="show vxlan flood vtep | json")
+def vxlan(output: str, flooding: str = "") -> Vxlan:
+    floods: dict[str, list[str]] = {}
+    for document in load_json_documents(flooding, "show vxlan flood vtep"):
+        for vlan, row in document.get("floodMap", {}).items():
+            floods[vlan] = sorted(row.get("vteps", []))
+    out = {}
+    for interface in load_json(output, "show vxlan vni").get("vxlanIntfs", {}).values():
+        for number, row in interface.get("vniBindings", {}).items():
+            out[number] = Vni(vni=int(number), vlan=row["vlan"],
+                              remote_vteps=floods.get(str(row["vlan"]), []))
+        for number, row in interface.get("vniBindingsToVrf", {}).items():
+            out[number] = Vni(vni=int(number), vrf=row["vrfName"])
+    return Vxlan(vnis=out)

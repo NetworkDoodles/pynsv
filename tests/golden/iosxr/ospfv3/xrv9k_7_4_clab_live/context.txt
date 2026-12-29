@@ -1,0 +1,22 @@
+Tue Dec 29 15:54:12.832 UTC
+
+# Indicates Neighbor awaiting BFD session up
+
+Neighbors for OSPFv3 1, VRF RED
+
+ Neighbor 10.40.0.2
+    In the area 7 via interface GigabitEthernet0/0/0/0.100
+    Neighbor: interface-id 1099956226, link-local address fe80::a8c1:abff:fe17:8762
+    Neighbor priority is 1, State is FULL, 6 state changes
+    DR is 10.40.0.2 BDR is 0.0.0.0
+    Options is 0x13
+    Dead timer due in 00:00:38
+    Neighbor is up for 00:00:15
+    Index 1/1/1, retransmission queue length 1, number of retransmission 0
+    First 0(0)/0x76285c18(1)/0(0) Next 0(0)/0x76285c18(1)/0(0)
+    Last retransmission scan length is 0, maximum is 0
+    Last retransmission scan time is 0 msec, maximum is 0 msec
+    Link State retransmission due in 1104 msec
+
+
+Total neighbor count: 1

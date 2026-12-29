@@ -14,11 +14,11 @@ from ..snapshot import Change
 Look = Literal["red", "amber", "green", "cyan"]
 _ORDER: dict[Look, int] = {"red": 0, "amber": 1, "green": 2, "cyan": 3}
 PLATFORMS = {"iosxe": "Cisco IOS-XE", "nxos": "Cisco NX-OS", "eos": "Arista EOS",
-             "junos": "Juniper Junos"}
+             "junos": "Juniper Junos", "iosxr": "Cisco IOS-XR"}
 FEATURES = {"interfaces": "Interfaces", "bgp": "BGP", "ospf": "OSPF", "ospfv3": "OSPFv3",
             "routes": "Routes", "lldp": "LLDP", "vlans": "VLANs",
             "port_channels": "Port-channels", "spanning_tree": "Spanning tree", "arp": "ARP",
-            "gateways": "HSRP and VRRP", "isis": "IS-IS"}
+            "gateways": "HSRP and VRRP", "isis": "IS-IS", "vxlan": "VXLAN"}
 # How a field is called where only taking out the underscores won't do.
 _FIELDS = {
     "vrf": "VRF", "mtu": "MTU", "ipv4": "IPv4", "ipv6": "IPv6", "mac_address": "MAC address",
@@ -27,7 +27,7 @@ _FIELDS = {
     "address_families": "Prefixes received", "neighbor_id": "Neighbour",
     "address_family": "Family", "next_hops": "Next hops", "local_interface": "Interface",
     "remote_system_name": "Neighbour", "remote_port_id": "Its port",
-    "vlan_id": "VLAN",
+    "vlan_id": "VLAN", "vni": "VNI", "remote_vteps": "Remote VTEPs",
     "remote_port_description": "Port description", "remote_chassis_id": "Chassis ID"}
 
 
@@ -129,6 +129,8 @@ def _record(change: Change) -> str:
         return f"Neighbour {row.get('remote_system_name') or parts[-1]} on {parts[0]}"
     if change.feature == "vlans":
         return f"VLAN {key}"
+    if change.feature == "vxlan":
+        return f"VNI {key}"
     if change.feature == "port_channels":
         return key
     if change.feature == "spanning_tree":

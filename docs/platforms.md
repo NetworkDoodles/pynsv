@@ -8,23 +8,25 @@ What each platform has been run against, and what it can't tell you. Run
 | Platform | Devices and images | Notes |
 |---|---|---|
 | `iosxe` | Catalyst 9300 (17.9), Catalyst 9800 controller, 2960X (IOS 15.2), IOSv 15.9, IOL 17.18 | Classic IOS works under the same platform name |
+| `iosxr` | XRv 9000 7.4 | No hardware router has been tested |
 | `nxos` | Nexus 9000v 9.3 | |
 | `eos` | cEOS 4.37 | |
 | `junos` | Junos OS Evolved 26.2 (vJunosEvolved), Junos 26.2 (vJunos-router) | SRX and EX have not been tested |
 
-BGP, OSPF and LLDP were up on all four when the test cases under
+BGP, OSPF and LLDP were up on all five when the test cases under
 `tests/golden/*/*/*live*` were captured. IPv6 routes and IPv6 BGP sessions were
-captured on IOSv, IOL, cEOS, Nexus 9000v and Junos OS Evolved. OSPFv3 in both
+captured on IOSv, IOL, XRv 9000, cEOS, Nexus 9000v and Junos OS Evolved. OSPFv3 in both
 address families, in the default table and in a VRF, was captured on IOSv, IOL,
-cEOS and Junos OS Evolved. BGP sessions that carry IPv4 and IPv6 together, in
+cEOS and Junos OS Evolved, and for IPv6 only on XRv 9000. BGP sessions that carry IPv4 and IPv6 together, in
 the default table and in a VRF, and a neighbour shut down in the config were
-captured on the same five. A session with an address family configured on one
-end only was captured on IOSv, IOL, cEOS and Nexus 9000v, and so were sessions
+captured on all of these and Nexus 9000v. A session with an address family
+configured on one end only was captured on IOSv, IOL, cEOS and Nexus 9000v, and so were sessions
 that carry only EVPN or VPNv4 routes.
 
-[The other six tables](models.md#more-tables) were captured on IOL 17.18, cEOS 4.37 and
+The [other tables](models.md#more-tables) but VXLAN were captured on IOL 17.18, cEOS 4.37 and
 Nexus 9000v 9.3, with neighbours up and after a link went down. MST on IOS-XE and NX-OS,
 IPv6 groups of HSRP and VRRP, and IS-IS in a VRF have not been tested.
+IOS-XR's were captured on XRv 9000 7.4, and VXLAN on cEOS 4.37 with an EVPN fabric of two switches.
 
 ## Known limits
 
@@ -97,6 +99,18 @@ IPv6 groups of HSRP and VRRP, and IS-IS in a VRF have not been tested.
   activated only for another family, such as an EVPN overlay session, is in
   neither, so `show bgp neighbors` is read for those. Its JSON runs to about
   10 KB a neighbour.
+
+**IOS-XR**
+
+- The commands for "all VRFs" leave the default one out, so most features take two commands
+  or more.
+- OSPFv3 is read for IPv6 only. The IPv4 address family was not captured.
+- A neighbour that carries only families other than IPv4 and IPv6 unicast appears with no
+  address families.
+- A subinterface has no error counters. The device shows none.
+- A backup path, which the device marks `(!)`, is left out of the next hops.
+- VLANs and spanning tree are not read.
+- HSRP and VRRP were captured for IPv4 only, and IS-IS on a point-to-point link at level 2.
 
 **Junos**
 

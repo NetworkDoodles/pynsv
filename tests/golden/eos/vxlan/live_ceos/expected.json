@@ -1,0 +1,35 @@
+{
+  "vnis": {
+    "10020": {
+      "vni": 10020,
+      "vlan": 20,
+      "vrf": null,
+      "remote_vteps": [
+        "10.255.1.2"
+      ]
+    },
+    "10030": {
+      "vni": 10030,
+      "vlan": 30,
+      "vrf": null,
+      "remote_vteps": [
+        "10.255.1.2",
+        "10.255.1.9"
+      ]
+    },
+    "10010": {
+      "vni": 10010,
+      "vlan": 10,
+      "vrf": null,
+      "remote_vteps": [
+        "10.255.1.2"
+      ]
+    },
+    "50001": {
+      "vni": 50001,
+      "vlan": null,
+      "vrf": "RED",
+      "remote_vteps": []
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Genie parsers
 
-pyNSV has its own collectors for twelve tables. For everything else, Cisco's
+pyNSV has its own collectors for thirteen tables. For everything else, Cisco's
 Genie parser library has parsers for several thousand show commands, and pyNSV
 can run them.
 
@@ -59,9 +59,9 @@ report is an empty table.
   platform and per command, so a test written against it is tied to one
   platform. A diff only ever compares a device with itself, so that works.
 - **Commands must be spelled out.** `show version`, not `sh ver`.
-- **Platforms.** `iosxe` looks in Genie's `iosxe` parsers, then `ios`. `nxos`
-  and `junos` map straight across. Genie has no Arista parsers, so `eos` has
-  none. Any other Genie OS name (`iosxr`, `asa`, ...) works with `genie.parse`
+- **Platforms.** `iosxe` looks in Genie's `iosxe` parsers, then `ios`. `nxos`,
+  `iosxr` and `junos` map straight across. Genie has no Arista parsers, so `eos` has
+  none. Any other Genie OS name (`asa`, `ios`, ...) works with `genie.parse`
   and `pynsv genie`.
 - **Hardware-specific parsers.** Where Genie has one for a model, pass
   `variant=("cat9k", "c9500")` to `genie.parse`. Without it you get the OS-wide

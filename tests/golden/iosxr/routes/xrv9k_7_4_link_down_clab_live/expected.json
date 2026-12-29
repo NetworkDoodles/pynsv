@@ -1,0 +1,173 @@
+{
+  "routes": {
+    "default|10.255.0.3/32": {
+      "vrf": "default",
+      "prefix": "10.255.0.3/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Loopback0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "default|203.0.113.0/24": {
+      "vrf": "default",
+      "prefix": "203.0.113.0/24",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Null0"
+        }
+      ],
+      "preference": null,
+      "metric": null
+    },
+    "clab-mgmt|0.0.0.0/0": {
+      "vrf": "clab-mgmt",
+      "prefix": "0.0.0.0/0",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": "10.0.0.2",
+          "interface": null
+        }
+      ],
+      "preference": 1,
+      "metric": 0
+    },
+    "clab-mgmt|10.0.0.0/24": {
+      "vrf": "clab-mgmt",
+      "prefix": "10.0.0.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "MgmtEth0/RP0/CPU0/0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "clab-mgmt|10.0.0.15/32": {
+      "vrf": "clab-mgmt",
+      "prefix": "10.0.0.15/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "MgmtEth0/RP0/CPU0/0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "RED|10.40.0.0/24": {
+      "vrf": "RED",
+      "prefix": "10.40.0.0/24",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Loopback10"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "RED|10.40.0.1/32": {
+      "vrf": "RED",
+      "prefix": "10.40.0.1/32",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Loopback10"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "RED|198.51.100.0/24": {
+      "vrf": "RED",
+      "prefix": "198.51.100.0/24",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Null0"
+        }
+      ],
+      "preference": null,
+      "metric": null
+    },
+    "clab-mgmt|::/0": {
+      "vrf": "clab-mgmt",
+      "prefix": "::/0",
+      "protocol": "static",
+      "next_hops": [
+        {
+          "address": "2001:db8::1",
+          "interface": null
+        }
+      ],
+      "preference": 1,
+      "metric": 0
+    },
+    "clab-mgmt|2001:db8::/64": {
+      "vrf": "clab-mgmt",
+      "prefix": "2001:db8::/64",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "MgmtEth0/RP0/CPU0/0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "clab-mgmt|2001:db8::2/128": {
+      "vrf": "clab-mgmt",
+      "prefix": "2001:db8::2/128",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "MgmtEth0/RP0/CPU0/0"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "RED|2001:db8:40::/64": {
+      "vrf": "RED",
+      "prefix": "2001:db8:40::/64",
+      "protocol": "connected",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Loopback10"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    },
+    "RED|2001:db8:40::1/128": {
+      "vrf": "RED",
+      "prefix": "2001:db8:40::1/128",
+      "protocol": "local",
+      "next_hops": [
+        {
+          "address": null,
+          "interface": "Loopback10"
+        }
+      ],
+      "preference": 0,
+      "metric": 0
+    }
+  }
+}

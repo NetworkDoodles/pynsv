@@ -1,0 +1,53 @@
+Tue Dec 29 15:54:09.461 UTC
+
+VRF: RED
+--------
+BGP VRF RED, state: Active
+BGP Route Distinguisher: 10.255.0.3:1
+VRF ID: 0x60000003
+BGP router identifier 10.255.0.3, local AS number 65003
+Non-stop routing is enabled
+BGP table state: Active
+Table ID: 0xe0000003   RD version: 2
+BGP main routing table version 2
+BGP NSR Initial initsync version 4294967295 (Not Reached)
+BGP NSR/ISSU Sync-Group versions 0/0
+
+BGP is operating in STANDALONE mode.
+
+
+Process       RcvTblVer   bRIB/RIB   LabelVer  ImportVer  SendTblVer  StandbyVer
+Speaker               2          1          0          0           1           0
+
+Some configured eBGP neighbors (under default or non-default vrfs)
+do not have both inbound and outbound policies configured for IPv4 Unicast
+address family. These neighbors will default to sending and/or
+receiving no routes and are marked with '!' in the output below.
+Use the 'show bgp neighbor <nbr_address>' command for details.
+
+Neighbor        Spk    AS MsgRcvd MsgSent   TblVer  InQ OutQ  Up/Down  St/PfxRcd
+10.2.23.2         0 65100       4       2        0    0    0 00:00:10          2
+10.40.0.9         0 65009       0       0        0    0    0 00:00:00 Active!
+Tue Dec 29 15:54:10.371 UTC
+
+VRF: RED
+--------
+BGP VRF RED, state: Active
+BGP Route Distinguisher: 10.255.0.3:1
+VRF ID: 0x60000003
+BGP router identifier 10.255.0.3, local AS number 65003
+Non-stop routing is enabled
+BGP table state: Active
+Table ID: 0xe0800003   RD version: 3
+BGP main routing table version 3
+BGP NSR Initial initsync version 3 (Not Reached)
+BGP NSR/ISSU Sync-Group versions 0/0
+
+BGP is operating in STANDALONE mode.
+
+
+Process       RcvTblVer   bRIB/RIB   LabelVer  ImportVer  SendTblVer  StandbyVer
+Speaker               3          3          3          3           3           0
+
+Neighbor        Spk    AS MsgRcvd MsgSent   TblVer  InQ OutQ  Up/Down  St/PfxRcd
+2001:db8:123::2   0 65100       4       3        3    0    0 00:00:14          1

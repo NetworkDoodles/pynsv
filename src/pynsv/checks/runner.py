@@ -23,7 +23,7 @@ from ..paths import Known, Network
 from ..snapshot import DeviceSnapshot, Snapshot
 from . import flows, paths
 from .reader import Check, CheckError, Named, Rows
-from .tables import TABLES, called, listed, rows_of
+from .tables import TABLES, called, in_a_vrf, listed, rows_of
 from .values import Want
 
 Outcome = Literal["passed", "failed", "not_checked", "skipped"]
@@ -300,7 +300,7 @@ def judge(rows: Rows, table: list[Any]) -> tuple[Outcome, list[str]]:
 
 def _judge_named(rows: Rows, named: Named, found: list[Any], narrowed: str) -> list[str]:
     elsewhere: list[str] = []
-    if found and hasattr(found[0], "vrf") and "vrf" not in dict(rows.where):
+    if found and in_a_vrf(found[0]) and "vrf" not in dict(rows.where):
         # An address or a prefix alone means the one in the default VRF, as on a command line.
         elsewhere = sorted({row.vrf for row in found} - {"default"})
         found = [row for row in found if row.vrf == "default"]

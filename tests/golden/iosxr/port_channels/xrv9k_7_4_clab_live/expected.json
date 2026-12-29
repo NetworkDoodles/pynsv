@@ -1,0 +1,18 @@
+{
+  "port_channels": {
+    "Bundle-Ether1": {
+      "name": "Bundle-Ether1",
+      "protocol": "lacp",
+      "bundled": [
+        "GigabitEthernet0/0/0/0"
+      ],
+      "unbundled": []
+    },
+    "Bundle-Ether5": {
+      "name": "Bundle-Ether5",
+      "protocol": null,
+      "bundled": [],
+      "unbundled": []
+    }
+  }
+}

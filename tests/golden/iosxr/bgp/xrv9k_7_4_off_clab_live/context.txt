@@ -1,0 +1,4 @@
+Tue Dec 29 15:53:07.141 UTC
+% BGP instance 'default' not active
+Tue Dec 29 15:53:07.613 UTC
+% BGP instance 'default' not active

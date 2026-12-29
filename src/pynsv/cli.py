@@ -130,7 +130,8 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_parser("collectors", help="list what can be collected, and the command each sends")
 
     p = sub.add_parser("genie", help='parse saved output with a Genie parser; needs "pynsv[genie]"')
-    p.add_argument("--platform", required=True, help="iosxe, nxos, junos, or a Genie OS name")
+    p.add_argument("--platform", required=True,
+                   help="iosxe, nxos, iosxr, junos, or a Genie OS name")
     p.add_argument("--command", dest="sent", metavar="COMMAND",
                    help="the command the output came from, spelled out in full")
     p.add_argument("--list", action="store_true", help="list the commands Genie can parse")

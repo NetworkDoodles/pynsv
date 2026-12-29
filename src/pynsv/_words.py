@@ -19,6 +19,7 @@ def either(words: Iterable[Any], last: str = "or") -> str:
 
 def suggest(word: str, known: Iterable[str]) -> str:
     """'. Did you mean state?', if something is close to what was written."""
-    names = {name.casefold(): name for name in known}
-    close = difflib.get_close_matches(word.casefold(), names, 1)
-    return f". Did you mean {names[close[0]]}?" if close else ""
+    word = word.casefold()
+    close = {name: difflib.SequenceMatcher(None, name.casefold(), word).ratio() for name in known}
+    best = max(close, key=lambda name: close[name], default="")     # the first one, for a tie
+    return f". Did you mean {best}?" if best and close[best] >= 0.6 else ""

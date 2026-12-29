@@ -153,7 +153,7 @@ def _context(source: Source, base: Path) -> ssl.SSLContext:
 # How devices describe themselves over SNMP. The first that fits counts: IOS XR is a system of
 # its own, and says "Cisco IOS" too.
 _SAYS = (
-    (re.compile(r"\bIOS[ -]?XR\b", re.I), None),
+    (re.compile(r"\bIOS[ -]?XR\b", re.I), "iosxr"),
     (re.compile(r"\bNX-?OS\b|Nexus Operating System", re.I), "nxos"),
     (re.compile(r"\bArista\b.*\bEOS\b", re.I | re.S), "eos"),
     (re.compile(r"\bJunos\b", re.I), "junos"),

@@ -26,6 +26,7 @@ from ..models import (
     Record,
     Route,
     StpPort,
+    Vni,
 )
 from ._yaml import Keys, Mistake, Node, Text
 from .values import (
@@ -75,6 +76,7 @@ _KINDS: dict[type[Record], dict[str, Kind]] = {
     ArpEntry: {"address": ADDRESS, "interface": INTERFACE, "mac_address": MAC},
     Gateway: {"interface": INTERFACE, "virtual_address": ADDRESS},
     IsisNeighbor: {"interface": INTERFACE},
+    Vni: {"remote_vteps": ADDRESS},
     LldpNeighbor: {"local_interface": INTERFACE, "remote_port_id": PORT,
                    "remote_chassis_id": CHASSIS, "management_address": CHASSIS},
 }
@@ -216,6 +218,7 @@ TABLES: dict[str, Table] = {
                       "{0.protocol} {0.group} on {0.interface}", "{state: active}"),
     "isis": Table("IS-IS neighbour", (("neighbor", TEXT),),
                   "{0.neighbor} on {0.interface} (level {0.level})", "{state: up}"),
+    "vxlan": Table("VNI", (("vni", NUMBER),), "{0.vni}", "{remote_vteps: [10.0.0.1]}"),
 }
 
 
@@ -228,9 +231,15 @@ def rows_of(feature: str) -> tuple[str, type[Record]]:
 FIELDS: dict[str, dict[str, Field]] = {name: fields_of(rows_of(name)[1]) for name in MODELS}
 
 
+def in_a_vrf(row: Any) -> bool:
+    """A route is in a VRF. A VNI only names the one it routes for, if any."""
+    field = type(row).model_fields.get("vrf")
+    return field is not None and field.default == "default"
+
+
 def called(feature: str, row: Any) -> str:
     """'BGP neighbour 10.0.0.1 in VRF blue'"""
     table = TABLES[feature]
-    vrf = getattr(row, "vrf", "default")
+    vrf = row.vrf if in_a_vrf(row) else "default"
     return (f"{table.noun} {table.called.format(row)}"
             + (f" in VRF {vrf}" if vrf != "default" else ""))

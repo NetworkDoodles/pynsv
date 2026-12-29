@@ -259,7 +259,7 @@ compared by the server. An answer that leaves them out says so.
 If you already keep a pyATS testbed, point `PYNSV_TESTBED` at it. pyNSV takes
 this much from each device and ignores the rest:
 
-- `os`, which must be `iosxe`, `nxos`, `eos` or `junos`.
+- `os`, which must be `iosxe`, `nxos`, `eos`, `junos` or `iosxr`.
 - The address and port of its SSH connection: the one `connections.defaults.via`
   names, otherwise the first with `protocol: ssh`.
 - The names of the environment variables that hold the login, from the
@@ -306,7 +306,7 @@ from pynsv.pyats_testbed import load_pyats_testbed
 
 found = load_pyats_testbed("testbed.yaml")
 found.testbed      # a pyNSV Testbed
-found.skipped      # {'jump': "its os is 'linux'; pyNSV reads iosxe, nxos, eos, junos"}
+found.skipped      # {'jump': "its os is 'linux'; pyNSV reads iosxe, nxos, eos, junos, iosxr"}
 ```
 
 ## Logins

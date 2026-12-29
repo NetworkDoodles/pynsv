@@ -1,0 +1,22 @@
+{
+  "gateways": {
+    "GigabitEthernet0/0/0/0.200|hsrp|30|ipv4": {
+      "interface": "GigabitEthernet0/0/0/0.200",
+      "protocol": "hsrp",
+      "group": 30,
+      "address_family": "ipv4",
+      "virtual_address": "10.3.23.253",
+      "state": "active",
+      "priority": 120
+    },
+    "GigabitEthernet0/0/0/0.200|vrrp|20|ipv4": {
+      "interface": "GigabitEthernet0/0/0/0.200",
+      "protocol": "vrrp",
+      "group": 20,
+      "address_family": "ipv4",
+      "virtual_address": "10.3.23.254",
+      "state": "standby",
+      "priority": 90
+    }
+  }
+}

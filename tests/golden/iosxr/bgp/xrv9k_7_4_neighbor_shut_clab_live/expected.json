@@ -1,0 +1,76 @@
+{
+  "neighbors": {
+    "default|10.1.23.2": {
+      "vrf": "default",
+      "address": "10.1.23.2",
+      "remote_as": 65100,
+      "state": "established",
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 1
+        }
+      }
+    },
+    "default|10.1.23.99": {
+      "vrf": "default",
+      "address": "10.1.23.99",
+      "remote_as": 65099,
+      "state": "idle",
+      "admin_up": false,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": null
+        }
+      }
+    },
+    "default|2001:db8:23::2": {
+      "vrf": "default",
+      "address": "2001:db8:23::2",
+      "remote_as": 65100,
+      "state": "established",
+      "admin_up": true,
+      "address_families": {
+        "ipv6": {
+          "prefixes_received": 1
+        }
+      }
+    },
+    "RED|10.2.23.2": {
+      "vrf": "RED",
+      "address": "10.2.23.2",
+      "remote_as": 65100,
+      "state": "established",
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": 2
+        }
+      }
+    },
+    "RED|10.40.0.9": {
+      "vrf": "RED",
+      "address": "10.40.0.9",
+      "remote_as": 65009,
+      "state": "active",
+      "admin_up": true,
+      "address_families": {
+        "ipv4": {
+          "prefixes_received": null
+        }
+      }
+    },
+    "RED|2001:db8:123::2": {
+      "vrf": "RED",
+      "address": "2001:db8:123::2",
+      "remote_as": 65100,
+      "state": "established",
+      "admin_up": true,
+      "address_families": {
+        "ipv6": {
+          "prefixes_received": 1
+        }
+      }
+    }
+  }
+}

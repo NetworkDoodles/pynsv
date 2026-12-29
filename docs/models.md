@@ -132,15 +132,20 @@ chassis id.
 
 ## More tables
 
-These six are read when you ask for them, and when a check is about them:
+These are read when you ask for them, and when a check is about them:
 
 ```bash
 pynsv learn --testbed testbed.yaml --also vlans,port_channels,spanning_tree -o before.json
 ```
 
 They are left out otherwise, because not every device has them and each one is
-another command. They are read on IOS-XE, NX-OS and EOS. Junos is still to come,
-and says "not supported" until then.
+another command. A platform that doesn't have one says "not supported":
+
+| Table | IOS-XE | IOS-XR | NX-OS | EOS | Junos |
+|---|---|---|---|---|---|
+| `vlans`, `spanning_tree` | yes | no | yes | yes | not yet |
+| `port_channels`, `arp`, `gateways`, `isis` | yes | yes | yes | yes | not yet |
+| `vxlan` | not yet | no | not yet | yes | not yet |
 
 ### vlans
 
@@ -200,6 +205,19 @@ Keyed `vrf|neighbor|interface|level`.
 | `neighbor` | Its hostname, or its system ID where the device doesn't know that |
 | `level` | `1`, `2`, or `1-2` for one session that serves both, on a point-to-point link |
 | `state` | `up`, `init` or `down` |
+
+### vxlan
+
+Keyed by the VNI.
+
+| Field | Meaning |
+|---|---|
+| `vni` | The segment's number |
+| `vlan` | The VLAN it carries, for a layer 2 one |
+| `vrf` | The VRF it routes for, for a layer 3 one |
+| `remote_vteps` | The switches it floods to, from the config or learned by EVPN |
+
+A switch that drops out of the fabric leaves `remote_vteps` on the others, so a diff names it.
 
 ## Known limits
 

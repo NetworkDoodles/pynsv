@@ -11,9 +11,10 @@ from .lldp import LldpNeighbor, LldpNeighbors
 from .ospf import OspfNeighbor, OspfNeighbors, Ospfv3Neighbor, Ospfv3Neighbors
 from .routes import NextHop, Route, Routes
 from .switching import PortChannel, PortChannels, SpanningTree, StpPort, Vlan, Vlans
+from .vxlan import Vni, Vxlan
 
 _USUAL = (Interfaces, BgpNeighbors, OspfNeighbors, Ospfv3Neighbors, Routes, LldpNeighbors)
-_MORE = (Vlans, PortChannels, SpanningTree, Arp, Gateways, IsisNeighbors)
+_MORE = (Vlans, PortChannels, SpanningTree, Arp, Gateways, IsisNeighbors, Vxlan)
 MODELS: dict[str, type[FeatureModel]] = {m.feature: m for m in (*_USUAL, *_MORE)}
 # What is read unless something else is asked for: these say something about any device.
 FEATURES: tuple[str, ...] = tuple(m.feature for m in _USUAL)
@@ -26,4 +27,5 @@ __all__ = [
     "Interface", "Interfaces", "IsisNeighbor", "IsisNeighbors", "LldpNeighbor", "LldpNeighbors",
     "NextHop", "OspfNeighbor", "OspfNeighbors", "Ospfv3Neighbor", "Ospfv3Neighbors",
     "PortChannel", "PortChannels", "Route", "Routes", "SpanningTree", "StpPort", "Vlan", "Vlans",
+    "Vni", "Vxlan",
 ]

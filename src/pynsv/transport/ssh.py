@@ -27,6 +27,7 @@ _HOST_KEY_ARGS: dict[bool | str, list[str]] = {
 
 _DEFINITIONS = {
     "iosxe": "cisco_iosxe", "nxos": "cisco_nxos", "eos": "arista_eos", "junos": "juniper_junos",
+    "iosxr": "cisco_iosxr",
 }
 
 

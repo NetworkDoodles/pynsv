@@ -106,9 +106,9 @@ async def test_the_tools_are_listed_and_described(client):
     assert by_name["pynsv_get_state"].input_schema["properties"]["feature"]["enum"] == [
         "interfaces", "bgp", "ospf", "ospfv3", "routes", "lldp",
         "vlans", "port_channels", "spanning_tree", "arp",
-        "gateways", "isis"]
+        "gateways", "isis", "vxlan"]
     assert by_name["pynsv_parse_output"].input_schema["properties"]["platform"]["enum"] == [
-        "iosxe", "nxos", "eos", "junos"]
+        "iosxe", "nxos", "eos", "junos", "iosxr"]
     # A verdict of changed doesn't mean everything was compared: the description says so.
     assert "complete is false" in by_name["pynsv_check_baseline"].description
 

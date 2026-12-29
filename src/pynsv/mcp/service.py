@@ -156,6 +156,9 @@ _FACTS: dict[str, _Facts] = {
         "IS-IS neighbours: name, interface, level and state.",
         "vrf|neighbor|interface|level", ("vrf", "neighbor", "interface", "state"),
         ("state", "vrf")),
+    "vxlan": _Facts(
+        "VXLAN segments: VNI, the VLAN or VRF each is for, and the switches it floods to.",
+        "VNI", ("vrf",)),
 }
 _STATES: dict[str, tuple[str, ...]] = {
     "interfaces": ("up", "down", "admin_down"),

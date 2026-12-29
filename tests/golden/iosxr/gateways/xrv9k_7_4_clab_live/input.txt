@@ -1,0 +1,19 @@
+Tue Dec 29 15:54:18.249 UTC
+GigabitEthernet0/0/0/0.200 - IPv4 Group 30 (version 1)
+  Local state is Active, priority 120, may preempt
+  Hellotime 3000 msec holdtime 10000 msec
+  Minimum delay 1 sec, reload delay 5 sec
+  Hot standby IP address is 10.3.23.253 configured
+  Active router is local
+  Standby router is unknown expired
+  Standby virtual mac address is 0000.0c07.ac1e, state is active
+  4 state changes, last state change 00:00:08
+  State change history:
+  Dec 29 15:53:50.052 UTC  Init     -> Listen   Delay timer expired
+  Dec 29 15:54:00.054 UTC  Listen   -> Speak    Active timer expired
+  Dec 29 15:54:10.055 UTC  Speak    -> Standby  Standby timer expired
+  Dec 29 15:54:10.056 UTC  Standby  -> Active   Active timer expired
+  Last coup sent:       Never
+  Last coup received:   Never
+  Last resign sent:     Never
+  Last resign received: Never

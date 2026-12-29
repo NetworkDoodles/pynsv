@@ -39,7 +39,9 @@ def test_an_error_counter_too_high_to_be_a_count_is_not_reported():
 
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)
 def test_a_connected_route_has_the_same_shape_everywhere(platform):
-    route = _basic(platform, "routes").routes["default|10.0.12.0/30"]
+    route = (_basic(platform, "routes", "xrv9k_7_4_clab_live").routes["default|10.1.23.0/30"]
+             if platform == "iosxr" else
+             _basic(platform, "routes").routes["default|10.0.12.0/30"])
     assert route.protocol == "connected"
     assert (route.preference, route.metric) == (0, 0)
     (hop,) = route.next_hops
@@ -48,7 +50,7 @@ def test_a_connected_route_has_the_same_shape_everywhere(platform):
 
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)
 def test_ecmp_next_hops_are_sorted(platform):
-    case = "ecmp" if platform == "iosxe" else "basic"
+    case = {"iosxe": "ecmp", "iosxr": "xrv9k_7_4_clab_live"}.get(platform, "basic")
     text = (GOLDEN / platform / "routes" / case / "input.txt").read_text()
     multi = [r for r in collectors.get(platform, "routes").parse(text).routes.values()
              if len(r.next_hops) > 1]
@@ -60,7 +62,8 @@ def test_ecmp_next_hops_are_sorted(platform):
 
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)
 def test_an_established_bgp_peer_reports_prefixes_and_a_down_one_does_not(platform):
-    case = "iol_17_18_vrf_clab_live" if platform == "iosxe" else "basic"
+    case = {"iosxe": "iol_17_18_vrf_clab_live",
+            "iosxr": "xrv9k_7_4_neighbor_shut_clab_live"}.get(platform, "basic")
     peers = _basic(platform, "bgp", case).neighbors.values()
     assert any(p.state == "established" and p.prefixes_received is not None for p in peers)
     assert all(p.prefixes_received is None for p in peers if p.state != "established")
@@ -68,7 +71,8 @@ def test_an_established_bgp_peer_reports_prefixes_and_a_down_one_does_not(platfo
 
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)
 def test_mac_addresses_are_normalized(platform):
-    macs = [i.mac_address for i in _basic(platform, "interfaces").interfaces.values()
+    case = "xrv9k_7_4_clab_live" if platform == "iosxr" else "basic"
+    macs = [i.mac_address for i in _basic(platform, "interfaces", case).interfaces.values()
             if i.mac_address]
     assert macs and all(len(m) == 17 and m == m.lower() and m.count(":") == 5 for m in macs)
 
@@ -309,7 +313,8 @@ def test_junos_leaves_out_the_multicast_realms():
 
 # --- IPv6
 
-IPV6_CASES = {"iosxe": "iol_17_18", "eos": "ceos_4_37", "nxos": "n9kv_9_3", "junos": "evo_26_2"}
+IPV6_CASES = {"iosxe": "iol_17_18", "eos": "ceos_4_37", "nxos": "n9kv_9_3", "junos": "evo_26_2",
+              "iosxr": "xrv9k_7_4"}
 
 
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)
@@ -324,7 +329,8 @@ def test_ipv6_neighbours_and_routes_sit_beside_ipv4(platform):
     assert learned and all(":" in r.next_hops[0].address for r in learned)
     assert any(":" not in key for key in routes)
     # Lower case and compressed everywhere, so the same prefix has the same key on every platform.
-    assert all(key == key.lower() for key in routes if ":" in key)
+    prefixes = [key.partition("|")[2] for key in routes if ":" in key]
+    assert all(prefix == prefix.lower() for prefix in prefixes)
 
 
 def test_iosxe_reads_a_bgp_row_that_wraps_and_a_dotted_as_number():
@@ -343,7 +349,8 @@ def test_iosxe_reads_a_bgp_row_that_wraps_and_a_dotted_as_number():
 
 # --- BGP: address families, and neighbours that are shut down
 
-BGP_CASES = {"iosxe": "iol_17_18", "eos": "ceos_4_37", "nxos": "n9kv_9_3", "junos": "evo_26_2"}
+BGP_CASES = {"iosxe": "iol_17_18", "eos": "ceos_4_37", "nxos": "n9kv_9_3", "junos": "evo_26_2",
+             "iosxr": "xrv9k_7_4"}
 
 
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)

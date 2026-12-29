@@ -1,0 +1,17 @@
+Tue Dec 29 15:52:07.870 UTC
+
+-------------------------------------------------------------------------------
+0/RP0/CPU0
+-------------------------------------------------------------------------------
+Address         Age        Hardware Addr   State      Type  Interface
+10.0.0.2        00:25:26   5255.0a00.0002  Dynamic    ARPA  MgmtEth0/RP0/CPU0/0
+10.0.0.15       -          0c00.90fd.b200  Interface  ARPA  MgmtEth0/RP0/CPU0/0
+Tue Dec 29 15:52:12.739 UTC
+
+Interface                      IP-Address      Status          Protocol Vrf-Name
+Bundle-Ether1                  10.9.23.1       Down            Down     default
+Bundle-Ether5                  unassigned      Down            Down     default
+Loopback0                      10.255.0.3      Up              Up       default
+Loopback10                     10.40.0.1       Up              Up       RED
+MgmtEth0/RP0/CPU0/0            10.0.0.15       Up              Up       clab-mgmt
+GigabitEthernet0/0/0/0         unassigned      Up              Up       default

@@ -124,7 +124,7 @@ def item(name, said=IOSXE, address="192.0.2.1", model="C9300-48P", **more):
 
 WHAT = [("sw1", IOSXE), ("n1", NXOS), ("leaf1", EOS), ("mx1", JUNOS), ("xr1", IOSXR),
         ("fw1", ASA)]
-KNOWN = {"sw1": "iosxe", "n1": "nxos", "leaf1": "eos", "mx1": "junos"}
+KNOWN = {"sw1": "iosxe", "n1": "nxos", "leaf1": "eos", "mx1": "junos", "xr1": "iosxr"}
 
 
 def platforms(found):
@@ -139,7 +139,6 @@ def test_solarwinds(server, testbed):
     assert platforms(found) == KNOWN
     assert found.devices["sw1"].host == "192.0.2.1"
     assert found.skipped == {
-        "xr1": "pyNSV doesn't know what runs on Catalyst 93xx",
         "fw1": "pyNSV doesn't know what runs on Catalyst 93xx",
         "ping": "pyNSV doesn't know what runs on Unknown",
         "mute": "SolarWinds has no description of it", "bare": "it has no address",

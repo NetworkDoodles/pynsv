@@ -20,6 +20,7 @@ PLATFORMS = {
     "ios": "iosxe", "iosxe": "iosxe", "cisco.ios.ios": "iosxe",
     "nxos": "nxos", "cisco.nxos.nxos": "nxos",
     "eos": "eos", "arista.eos.eos": "eos",
+    "iosxr": "iosxr", "cisco.iosxr.iosxr": "iosxr",
     "junos": "junos", "junipernetworks.junos.junos": "junos",
 }
 PASSWORDS = ("ansible_password", "ansible_ssh_pass", "ansible_ssh_password")

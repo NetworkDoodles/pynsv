@@ -1,0 +1,18 @@
+Tue Dec 29 15:54:18.534 UTC
+GigabitEthernet0/0/0/0.200 - IPv4 vrID 20
+  State is Backup
+    1 state changes, last state change 00:00:28
+    State change history:
+    Dec 29 15:53:50.348 UTC  Init     -> Backup   Delay timer expired
+  Last resign sent:     Never
+  Last resign received: Never
+  Virtual IP address is 10.3.23.254
+  Virtual MAC address is 0000.5E00.0114, state is reserved
+  Master router is 10.3.23.2, priority 150
+  Version is 2
+  Advertise time 1 secs
+    Master Down Timer 3.648 (3 x 1 + (166 x 1/256))
+  Minimum delay 1 sec, reload delay 5 sec
+  Current priority 90
+    Configured priority 90, may preempt
+      minimum delay 0 secs

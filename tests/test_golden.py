@@ -46,8 +46,10 @@ def test_every_pair_has_a_collector_and_two_cases(platform: str, feature: str) -
 
 @pytest.mark.parametrize("feature", MORE_FEATURES)
 def test_the_other_features_have_two_cases_where_they_are_read(feature: str) -> None:
-    platforms = [one.platform for one in collectors.available() if one.feature == feature]
-    assert platforms == ["eos", "iosxe", "nxos"]        # no Junos output to build from yet
+    platforms = {one.platform for one in collectors.available() if one.feature == feature}
+    # No Junos output to build from yet. IOS-XR is a router, and has no table of VLANs.
+    assert platforms == ({"eos"} if feature == "vxlan" else {"eos", "iosxe", "nxos"} | (
+        set() if feature in ("vlans", "spanning_tree") else {"iosxr"}))
     for platform in platforms:
         _two_cases(platform, feature)
 

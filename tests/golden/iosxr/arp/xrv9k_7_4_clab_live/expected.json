@@ -1,0 +1,28 @@
+{
+  "entries": {
+    "default|10.1.23.2|GigabitEthernet0/0/0/0": {
+      "vrf": "default",
+      "address": "10.1.23.2",
+      "interface": "GigabitEthernet0/0/0/0",
+      "mac_address": "aa:c1:ab:17:87:62"
+    },
+    "default|10.3.23.2|GigabitEthernet0/0/0/0.200": {
+      "vrf": "default",
+      "address": "10.3.23.2",
+      "interface": "GigabitEthernet0/0/0/0.200",
+      "mac_address": "aa:c1:ab:17:87:62"
+    },
+    "RED|10.2.23.2|GigabitEthernet0/0/0/0.100": {
+      "vrf": "RED",
+      "address": "10.2.23.2",
+      "interface": "GigabitEthernet0/0/0/0.100",
+      "mac_address": "aa:c1:ab:17:87:62"
+    },
+    "clab-mgmt|10.0.0.2|MgmtEth0/RP0/CPU0/0": {
+      "vrf": "clab-mgmt",
+      "address": "10.0.0.2",
+      "interface": "MgmtEth0/RP0/CPU0/0",
+      "mac_address": "52:55:0a:00:00:02"
+    }
+  }
+}

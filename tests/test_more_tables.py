@@ -53,6 +53,20 @@ def test_checks_on_a_switch(tmp_path, block, outcome):
     assert result.outcome == outcome, result.why
 
 
+@pytest.mark.parametrize("block, why", [
+    ("vxlan: {10010: {vlan: 10, remote_vteps: [10.255.1.2]}, 50001: {vrf: RED}, 99: absent}", []),
+    ("vxlan: {where: {vrf: RED}, count: 1}", []),
+    ("vxlan: {10030: {remote_vteps: [10.255.1.2]}}",
+     ["VNI 10030: remote_vteps is 10.255.1.2 and 10.255.1.9, not 10.255.1.2"]),
+])
+def test_checks_on_a_vxlan_switch(tmp_path, block, why):
+    """A VNI is not in a VRF, so it is found whether or not it routes for one."""
+    path = tmp_path / "checks.yaml"
+    path.write_text(f"checks:\n  - name: it\n    {block}\n")
+    (result,) = checks.run(load(path), snapshot(leaf1=held("eos", "live_ceos", "vxlan")))
+    assert [line.partition("  ")[2] or line for line in result.why] == why
+
+
 @pytest.mark.parametrize("block, outcome", [
     ("isis: {ceos1: {state: up}, nx1: {interface: Et0/3}}", "passed"),
     ("isis: {count: 2}", "failed"),
