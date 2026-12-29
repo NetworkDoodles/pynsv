@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -36,11 +37,26 @@ class Server(ThreadingHTTPServer):
     def __init__(self):
         super().__init__(("127.0.0.1", 0), Handler)
         self.rows, self.asked, self.answer, self.size = [], [], None, 1000
+        self.refuse = None
         self.url = f"http://127.0.0.1:{self.server_port}"
 
 
 class Handler(BaseHTTPRequestHandler):
     server: Server
+
+    def do_POST(self):
+        """The plugin, which knows the devices the server has."""
+        given = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["results"]
+        self.server.asked.append((self.command, self.path, given, dict(self.headers)))
+        names = {row["name"] for row in self.server.rows}
+        code, body, headers = self.server.refuse or (201, json.dumps({
+            "saved": [], "unknown": [one["device"] for one in given
+                                     if one["device"] not in names]}), {})
+        self.send_response(code)
+        for name, value in headers.items():
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(body.encode())
 
     def do_GET(self):
         parts = urlsplit(self.path)
@@ -118,6 +134,17 @@ def test_nautobot(server, testbed):
     assert headers["Authorization"] == "Token 0123abcd"
 
 
+def test_nautobot_with_a_token_for_devices_only(server, testbed):
+    """The rest of what it asks for comes as a display name."""
+    server.rows = [{**nautobot(name), "primary_ip4": {"id": "1", "display": "192.0.2.7/24"},
+                    "platform": {"id": "2", "display": platform}}
+                   for name, platform in (("leaf1", "Arista EOS"), ("leaf2", "Leaf software"))]
+    found = load_testbed(testbed("nautobot"))
+    assert {name: (one.host, one.platform) for name, one in found.devices.items()} == {
+        "leaf1": ("192.0.2.7", "eos")}
+    assert found.skipped == {"leaf2": "the token may not view its platform, Leaf software"}
+
+
 def test_every_page_is_read_from_the_same_address(server, testbed):
     """Also when a server gives fewer at a time than it was asked for."""
     server.rows = [netbox(f"r{n}", f"192.0.2.{n}/24") for n in range(1, 251)]
@@ -178,7 +205,8 @@ def test_asked_once_a_minute_at_most(server, testbed, monkeypatch):
     ((302, "", {"Location": "http://192.0.2.99/"}), "redirects to another address"),
     ((400, '{"site": ["nowhere is not a choice"]}', {}), "nowhere is not a choice"),
     ((502, "<html>Bad gateway</html>", {}), "answered 502"),
-    ((200, "<html>Log in</html>", {}), "didn't answer with a list of devices"),
+    ((200, "<html>Log in</html>", {}), "didn't answer with JSON"),
+    ((404, "<html>No</html>", {}), "answered 404"),
     ((200, "[]", {}), "didn't answer with a list of devices")])
 def test_a_server_that_wont(server, testbed, answer, words):
     server.answer = answer
@@ -273,3 +301,79 @@ def test_in_the_browser(server, testbed, tmp_path):
     server.answer = (403, "{}", {})
     sources._answers.clear()
     assert "refused the token" in http.get("/devices").text
+
+
+EXAMPLE = Path(__file__).parent.parent / "examples" / "prepost"
+
+
+@pytest.fixture
+def check(testbed):
+    """``pynsv check --send`` on the recorded example, with its devices in NetBox."""
+    def run(*args, after="after", rest="""devices:
+  leaf1: {host: 192.0.2.11, platform: eos}
+  r1: {host: 192.0.2.41, platform: iosxe}
+"""):
+        return main(["check", "--testbed", str(testbed(rest=rest)), "--send",
+                     "--replay", str(EXAMPLE / "recordings" / after), *args])
+    return run
+
+
+BASELINE = ("--baseline", str(EXAMPLE / "baseline.json"))
+CHECKS = ("--checks", str(EXAMPLE / "checks.yaml"))
+
+
+def test_results_are_sent(server, check, capsys):
+    server.rows = [netbox("leaf1", platform="eos")]
+    assert check(*BASELINE, *CHECKS) == 1
+    said = capsys.readouterr()
+    assert "2 of 4 checks failed" in said.out
+    assert "1 device(s)" in said.err
+    assert "has no single device r1" in said.err
+    [(_, path, given, headers)] = [one for one in server.asked if one[0] == "POST"]
+    assert path == "/api/plugins/pynsv/reports/"
+    assert headers["Authorization"] == f"Bearer {TOKEN}"
+    leaf1, r1 = given
+    assert (leaf1["device"], leaf1["verdict"], r1["verdict"]) == ("leaf1", "failed", "changed")
+    assert leaf1["data"]["change_count"] == len(leaf1["data"]["changes"]) == 4
+    assert leaf1["data"]["baseline"]["name"] == "baseline.json"
+    assert {row["outcome"] for row in leaf1["data"]["checks"]} == {"failed", "passed"}
+    assert "192.0.2" not in json.dumps(given)
+
+
+def test_a_good_result_is_sent_too(server, check):
+    server.rows = [netbox("leaf1", platform="eos"), netbox("r1")]
+    assert check(*CHECKS, after="before") == 0
+    given = server.asked[-1][2]
+    assert {one["verdict"] for one in given} == {"passed"}
+    assert {one["data"]["baseline"] for one in given} == {None}
+
+
+@pytest.mark.parametrize(("answer", "words"), [
+    ((404, "<html>", {}), "doesn't have the pyNSV plugin"),
+    ((403, "{}", {}), "refused the token"),
+    ((400, '{"results": ["This pyNSV and this plugin"]}', {}), "This pyNSV and this plugin"),
+    ((302, "", {"Location": "http://192.0.2.99/"}), "redirects"),
+    ((200, "{}", {}), "didn't answer the way")])
+def test_results_that_dont_arrive(server, check, capsys, answer, words):
+    """The answer is still printed, and a run that was fine isn't any more."""
+    server.refuse = answer
+    assert check(*CHECKS, after="before") == 2
+    said = capsys.readouterr()
+    assert "All 4 checks passed" in said.out
+    assert words in said.err
+    assert check(*CHECKS) == 1
+
+
+def test_nowhere_to_send_to(tmp_path, capsys):
+    assert main(["check", *CHECKS, "--testbed", str(EXAMPLE / "testbed.yaml"), "--send",
+                 "--replay", str(tmp_path)]) == 2
+    assert "--send needs netbox: or nautobot:" in capsys.readouterr().err
+    assert main(["check", *CHECKS, "--snapshot", str(EXAMPLE / "baseline.json"), "--send"]) == 2
+    assert "--send is for reading devices" in capsys.readouterr().err
+
+
+def test_many_devices_are_sent_in_parts(server, testbed):
+    source = load_testbed(testbed()).sources["netbox"]
+    unknown = sources.send("netbox", source, Path(), [{"device": f"r{n}"} for n in range(120)])
+    assert len(unknown) == 120
+    assert [len(one[2]) for one in server.asked[1:]] == [50, 50, 20]

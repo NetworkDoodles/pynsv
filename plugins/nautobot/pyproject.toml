@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nautobot-pynsv"
+version = "0.1.0"
+description = "Shows the results of pyNSV checks on the device pages of Nautobot"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "David Henderson", email = "dhenderson@networkdoodles.com" }]
+keywords = ["nautobot", "nautobot-app", "network", "testing"]
+
+[project.urls]
+Documentation = "https://pynsv.readthedocs.io/en/latest/results-in-netbox/"
+Source = "https://gitlab.com/networkdoodles/pynsv"
+
+[tool.hatch.build.targets.wheel]
+packages = ["nautobot_pynsv"]

@@ -1,7 +1,7 @@
 # Devices from NetBox or Nautobot
 
 A testbed can take its devices from NetBox or Nautobot, so there is one list to keep. pyNSV only
-reads from them.
+reads from them, unless you ask it to [send its results there](results-in-netbox.md).
 
 ```yaml
 # testbed.yaml

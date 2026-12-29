@@ -1,0 +1,11 @@
+{% extends 'generic/object_retrieve.html' %}
+{% load render_table from django_tables2 %}
+{% block title %}{{ object }} - pyNSV{% endblock %}
+{% block content %}
+{% if result %}{% include 'nautobot_pynsv/result_body.html' %}{% endif %}
+<div class="card">
+  <div class="card-header"><strong>Results</strong></div>
+  <div class="table-responsive">{% render_table table 'inc/table.html' %}</div>
+  {% include 'inc/paginator.html' with paginator=table.paginator page=table.page %}
+</div>
+{% endblock %}

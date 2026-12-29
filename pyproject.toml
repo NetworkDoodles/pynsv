@@ -78,7 +78,8 @@ markers = ["live: needs real devices; runs only with --testbed and without --rep
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests"]
+src = ["src", "tests", "plugins/netbox", "plugins/nautobot"]
+extend-exclude = ["plugins/*/*/migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

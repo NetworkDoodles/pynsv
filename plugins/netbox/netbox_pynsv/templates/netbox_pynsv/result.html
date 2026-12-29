@@ -1,0 +1,6 @@
+{% extends 'generic/object.html' %}
+{% load helpers %}
+{% block content %}
+<p>{{ object.device|linkify }}</p>
+{% include 'netbox_pynsv/result_body.html' %}
+{% endblock %}

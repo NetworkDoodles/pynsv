@@ -28,6 +28,7 @@ nav:
   - Writing tests: writing-tests.md
   - In a pipeline: ci.md
   - From NetBox or Nautobot: netbox.md
+  - Results in NetBox or Nautobot: results-in-netbox.md
   - With Ansible: ansible.md
   - Paths: paths.md
   - Firewalls: firewalls.md

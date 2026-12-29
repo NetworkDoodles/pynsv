@@ -1,7 +1,8 @@
 """Devices from NetBox or Nautobot, so nobody keeps the list twice.
 
-Only read, with GET requests. The token is in an environment variable, and goes to the address
-in the testbed and nowhere else: a redirect isn't followed.
+Only read, with GET requests, except for ``send``: that gives the results of a check to the
+pyNSV plugin, and is only used when asked for. The token is in an environment variable, and goes
+to the address in the testbed and nowhere else: a redirect isn't followed.
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ from .collectors import PLATFORMS
 
 PAGE = 200
 MOST = 50_000           # devices, against a server that never says it is done
+SEND = 50               # devices in one request, when results are sent
 KEEP = 60               # seconds an answer is good for, in a program that keeps running
 KEEP_FAILURE = 5
 
@@ -51,6 +53,10 @@ Value = str | int | bool
 
 
 class SourceError(ValueError):
+    pass
+
+
+class _NotThere(SourceError):
     pass
 
 
@@ -95,12 +101,7 @@ _lock = threading.Lock()
 def devices(product: str, source: Source, base: Path) -> Found:
     """The devices of a source, ready for a testbed: name -> host and platform. Next to them,
     the ones left out and why. ``base`` is the folder a relative ``ca_file`` starts at."""
-    variable = source.token_env or f"{product.upper()}_TOKEN"
-    token = os.environ.get(variable, "").strip()
-    if not token:
-        raise SourceError(f"set {variable} to a token that can read devices")
-    if not token.isascii() or not token.isprintable():
-        raise SourceError(f"{variable} has characters in it that no token has")
+    token = _token(product, source)
     key = json.dumps([product, source.model_dump(), str(base), token])
     with _lock:         # so ten pages that open together ask once
         until, answer = _answers.get(key, (0.0, None))
@@ -115,6 +116,46 @@ def devices(product: str, source: Source, base: Path) -> Found:
     if isinstance(answer, SourceError):
         raise SourceError(str(answer))
     return answer
+
+
+def _token(product: str, source: Source) -> str:
+    variable = source.token_env or f"{product.upper()}_TOKEN"
+    token = os.environ.get(variable, "").strip()
+    if not token:
+        raise SourceError(f"set {variable} to a token that can read devices")
+    if not token.isascii() or not token.isprintable():
+        raise SourceError(f"{variable} has characters in it that no token has")
+    return token
+
+
+def send(product: str, source: Source, base: Path, entries: list[dict[str, Any]]) -> list[str]:
+    """Give results to the pyNSV plugin. What comes back are the devices it doesn't know."""
+    token = _token(product, source)
+    unknown: list[str] = []
+    for start in range(0, len(entries), SEND):
+        request = urllib.request.Request(
+            f"{source.url}/api/plugins/pynsv/reports/", method="POST",
+            data=json.dumps({"results": entries[start:start + SEND]}).encode(),
+            headers=_headers(token) | {"Content-Type": "application/json"})
+        try:
+            answer = _get(_opener(source, base), request, source)
+        except _NotThere:
+            raise SourceError(f"{source.url} doesn't have the pyNSV plugin") from None
+        if not isinstance(answer, dict) or not isinstance(answer.get("unknown"), list):
+            raise SourceError(f"{source.url} didn't answer the way the pyNSV plugin does")
+        unknown += map(str, answer["unknown"])
+    return unknown
+
+
+def _headers(token: str) -> dict[str, str]:
+    # Tokens of NetBox 4.5 and later begin with nbt_ and are sent another way.
+    scheme = "Bearer" if token.startswith("nbt_") else "Token"
+    return {"Authorization": f"{scheme} {token}", "Accept": "application/json"}
+
+
+def _opener(source: Source, base: Path) -> urllib.request.OpenerDirector:
+    return urllib.request.build_opener(
+        _NoRedirect(), urllib.request.HTTPSHandler(context=_context(source, base)))
 
 
 def _query(product: str, source: Source) -> list[tuple[str, str]]:
@@ -139,15 +180,11 @@ def _read(product: str, source: Source, base: Path, token: str) -> Iterator[dict
     query += [("limit", str(PAGE))]
     query += [("fields", "id,name,display,platform,primary_ip")] if product == "netbox" else [
         ("depth", "1")]
-    # Tokens of NetBox 4.5 and later begin with nbt_ and are sent another way.
-    scheme = "Bearer" if token.startswith("nbt_") else "Token"
-    opener = urllib.request.build_opener(
-        _NoRedirect(), urllib.request.HTTPSHandler(context=_context(source, base)))
+    opener = _opener(source, base)
     seen = 0
     while True:
         url = f"{source.url}/api/dcim/devices/?{urlencode([*query, ('offset', str(seen))])}"
-        request = urllib.request.Request(url, headers={
-            "Authorization": f"{scheme} {token}", "Accept": "application/json"})
+        request = urllib.request.Request(url, headers=_headers(token))
         page = _get(opener, request, source)
         rows = page.get("results") if isinstance(page, dict) else None
         if not isinstance(page, dict) or not isinstance(rows, list):
@@ -175,10 +212,12 @@ def _get(opener: urllib.request.OpenerDirector, request: urllib.request.Request,
         if exc.code in (301, 302, 303, 307, 308):
             raise SourceError(f"{source.url} redirects to another address. Write that one in the "
                               "testbed: the token isn't sent on") from None
+        if exc.code == 404:
+            raise _NotThere(f"{source.url} answered 404. Is it the address of the API?") from None
         said = f": {detail[:300]}" if detail.startswith(("{", "[")) else ""
         raise SourceError(f"{source.url} answered {exc.code}{said}") from None
     except ValueError:
-        raise SourceError(f"{source.url} didn't answer with a list of devices") from None
+        raise SourceError(f"{source.url} didn't answer with JSON") from None
     except OSError as exc:
         reason = getattr(exc, "reason", None) or exc
         raise SourceError(f"{source.url} can't be reached: {reason}") from None
@@ -217,7 +256,9 @@ def _sort(product: str, source: Source, rows: list[dict[str, Any]]) -> Found:
             out[name] = "it has no primary address"
         elif not (platform := _platform(row, known)):
             what = _words(row.get("platform"))
-            out[name] = f"pyNSV can't read platform {what[0]}" if what else "it has no platform"
+            out[name] = "it has no platform" if not what else (
+                f"pyNSV can't read platform {what[0]}" if "name" in row["platform"] else
+                f"the token may not view its platform, {what[0]}")
         else:
             found[name] = {"host": host, "platform": platform}
     return found, out
@@ -229,7 +270,9 @@ def _address(product: str, row: Mapping[str, Any]) -> str:
         held = row.get(field)
         try:
             if held:
-                return str(ipaddress.ip_interface(held["address"]).ip)
+                # Of what a token may not view, Nautobot gives the display name alone.
+                said = held["address"] if "address" in held else held["display"]
+                return str(ipaddress.ip_interface(said).ip)
         except (KeyError, TypeError, ValueError):
             continue
     return ""

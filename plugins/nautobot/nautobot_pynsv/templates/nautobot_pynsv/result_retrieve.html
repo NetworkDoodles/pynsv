@@ -1,0 +1,6 @@
+{% extends 'generic/object_retrieve.html' %}
+{% load helpers %}
+{% block content_full_width_page %}
+<p>{{ object.device|hyperlinked_object }}</p>
+{% include 'nautobot_pynsv/result_body.html' %}
+{% endblock %}

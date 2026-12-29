@@ -6,14 +6,16 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
-from . import __version__, checks, collectors, gui, report
+from . import __version__, checks, collectors, gui, report, sources
 from .checks import Checked
 from .collectors import ParseError
 from .compare import Comparison, Side, compare, held
 from .inventory import InventoryError, Testbed, load_testbed
 from .models import FEATURES
 from .pytest_plugin import make_factory
+from .report.per_device import per_device
 from .snapshot import Snapshot, learn
 
 # What a pipeline goes by. Incomplete is its own code: nothing is wrong that we know of,
@@ -92,6 +94,9 @@ def _parser() -> argparse.ArgumentParser:
     _reading(p, known_hosts="log in only to a device whose SSH key is in this file",
              instead="look at a snapshot, and at no device")
     p.add_argument("--save", metavar="FILE", help="keep what was read, as a snapshot")
+    p.add_argument("--send", action="store_true",
+                   help="show the results on the device pages of the NetBox or Nautobot in the "
+                        "testbed. That one needs the pyNSV plugin")
     _reporting(p)
 
     p = sub.add_parser("parse", help="turn saved device output into the model, as JSON")
@@ -265,7 +270,8 @@ def _devices(args: argparse.Namespace) -> int:
 def _check(args: argparse.Namespace) -> int:
     if not args.baseline and not args.checks:
         raise ValueError("pynsv check needs something to go by: --baseline, --checks or both")
-    if args.snapshot and (live := [name for name in ("replay", "record", "known_hosts", "save")
+    if args.snapshot and (live := [name for name in ("replay", "record", "known_hosts", "save",
+                                                "send")
                                    if getattr(args, name)]):
         raise ValueError(f"--{live[0].replace('_', '-')} is for reading devices, and --snapshot "
                          "reads none")
@@ -276,6 +282,9 @@ def _check(args: argparse.Namespace) -> int:
         raise ValueError(f"{args.baseline} holds nothing to check against")
     name = Path(args.snapshot or args.testbed).name
     source = Snapshot.load(args.snapshot) if args.snapshot else _testbed(args)
+    named = {} if isinstance(source, Snapshot) else source.sources
+    if args.send and not named:
+        raise ValueError(f"--send needs netbox: or nautobot: in {args.testbed}")
     planned = checks.plan(listed, {device: entry.platform
                                    for device, entry in source.devices.items()}, name)
     if isinstance(source, Snapshot):
@@ -291,10 +300,28 @@ def _check(args: argparse.Namespace) -> int:
         if args.save:
             now.save(args.save)
     side = Side(name, now.created, live=not args.snapshot)
-    return _answer(
-        compare(baseline, now, baseline=True, include_volatile=args.include_volatile,
-                names=(Path(args.baseline).name, name), live=side.live) if baseline else None,
-        args, Checked(side, listed, checks.make(planned, now, baseline)) if args.checks else None)
+    found = compare(baseline, now, baseline=True, include_volatile=args.include_volatile,
+                    names=(Path(args.baseline).name, name), live=side.live) if baseline else None
+    checked = Checked(side, listed, checks.make(planned, now, baseline)) if args.checks else None
+    code = _answer(found, args, checked)
+    return code if not args.send or _send(args, named, per_device(found, checked)) else code or 2
+
+
+def _send(args: argparse.Namespace, named: dict[str, sources.Source],
+          entries: list[dict[str, Any]]) -> bool:
+    """After the answer is printed, so a server that is away doesn't keep it from anyone."""
+    sent = True
+    for product, source in named.items():
+        try:
+            unknown = sources.send(product, source, Path(args.testbed).parent, entries)
+        except sources.SourceError as exc:
+            print(f"  not sent: {exc}", file=sys.stderr)
+            sent = False
+            continue
+        print(f"  sent to {source.url}: {len(entries) - len(unknown)} device(s)", file=sys.stderr)
+        for name in unknown:
+            print(f"  not sent: {source.url} has no single device {name}", file=sys.stderr)
+    return sent
 
 
 def _firewall(args: argparse.Namespace) -> int:

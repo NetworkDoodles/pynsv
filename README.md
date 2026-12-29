@@ -130,6 +130,8 @@ pip install "pynsv[gui]"
 pynsv gui --demo
 ```
 
+![The dashboard of pynsv gui](https://pynsv.readthedocs.io/en/latest/img/gui-dashboard.jpg)
+
 This opens a dashboard with a made-up network. `pynsv gui FOLDER` does the same for yours: take
 snapshots, see what changed, make checks and follow packets, without writing any code. It runs on
 your own machine and only that machine can open it.
@@ -239,7 +241,9 @@ netbox:
 ```
 
 The token is in `NETBOX_TOKEN`. [From NetBox or
-Nautobot](https://pynsv.readthedocs.io/en/latest/netbox/) has the options.
+Nautobot](https://pynsv.readthedocs.io/en/latest/netbox/) has the options. With [a
+plugin](https://pynsv.readthedocs.io/en/latest/results-in-netbox/), `pynsv check --send` shows its
+results on the page of each device.
 
 ## With Ansible
 

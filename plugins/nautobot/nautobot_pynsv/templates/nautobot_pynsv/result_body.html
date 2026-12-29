@@ -1,0 +1,44 @@
+<div class="card mb-3">
+  <div class="card-header"><strong>Result <span class="badge bg-{{ result.verdict_class }}">{{ result.get_verdict_display }}</span></strong></div>
+  <table class="table table-hover">
+    <tr><th scope="row">Read</th><td>{{ result.read|date:"Y-m-d H:i:s T" }}{% if not result.data.live %} (from a saved snapshot){% endif %}</td></tr>
+    {% if result.data.baseline %}<tr><th scope="row">Compared with</th><td>{{ result.data.baseline.name }}</td></tr>{% endif %}
+    <tr><th scope="row">pyNSV</th><td>{{ result.data.pynsv_version }}</td></tr>
+  </table>
+</div>
+{% if checks %}
+<div class="card mb-3">
+  <div class="card-header"><strong>Checks</strong></div>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th scope="col">Check</th><th scope="col">Outcome</th><th scope="col">Why</th></tr></thead>
+    <tbody>{% for row in checks %}
+      <tr><td>{{ row.check }}</td><td><span class="badge bg-{{ row.said.1 }}">{{ row.said.0 }}</span></td>
+        <td>{% for why in row.why %}<div>{{ why }}</div>{% endfor %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+{% if result.data.baseline %}
+<div class="card mb-3">
+  <div class="card-header"><strong>Changes</strong></div>
+  {% if result.data.changes %}
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th scope="col">Feature</th><th scope="col">Where</th><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+    <tbody>{% for row in result.data.changes %}
+      <tr><td>{{ row.feature }}</td><td>{{ row.key|default:"" }}</td>
+        {% if row.field %}<td>{{ row.field }}</td><td>{{ row.before|default_if_none:"none" }}</td><td>{{ row.after|default_if_none:"none" }}</td>
+        {% else %}<td colspan="3">{{ row.kind }}</td>{% endif %}</tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% if more > 0 %}<div class="card-footer text-muted">{{ more }} more in the report.</div>{% endif %}
+  {% else %}<div class="card-body text-muted">Nothing changed{% if result.data.not_compared %} in what was compared{% endif %}.</div>{% endif %}
+</div>
+{% endif %}
+{% if result.data.not_compared %}
+<div class="card mb-3">
+  <div class="card-header"><strong>Not compared</strong></div>
+  <table class="table table-hover">
+    {% for row in result.data.not_compared %}<tr><th scope="row">{{ row.feature|default_if_none:"Everything" }}</th><td>{{ row.detail }}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}

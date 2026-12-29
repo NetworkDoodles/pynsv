@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from . import sources
 from .collectors import PLATFORMS
+from .sources import Source
 
 
 class InventoryError(ValueError):
@@ -55,23 +56,22 @@ class Testbed(BaseModel):
     devices: dict[str, Device] = {}
     # What a source has and pyNSV can't read, and why. Not something to write in a testbed.
     skipped: dict[str, str] = Field(default={}, exclude=True)
+    sources: dict[str, Source] = Field(default={}, exclude=True)
 
 
 SOURCES = ("netbox", "nautobot")
 
 
-def _from_sources(raw: dict[str, Any], path: Path) -> tuple[dict[str, dict[str, Any]],
-                                                            dict[str, str]]:
+def _from_sources(named: dict[str, Source], path: Path) -> tuple[dict[str, dict[str, Any]],
+                                                                 dict[str, str]]:
     found: dict[str, dict[str, Any]] = {}
     skipped: dict[str, str] = {}
-    for product in SOURCES:
-        if product in raw:
-            source = sources.Source.model_validate(raw[product])
-            some, out = sources.devices(product, source, path.parent)
-            if twice := found.keys() & some.keys():
-                raise InventoryError(f"{min(twice)} is in both NetBox and Nautobot")
-            found |= some
-            skipped |= out
+    for product, source in named.items():
+        some, out = sources.devices(product, source, path.parent)
+        if twice := found.keys() & some.keys():
+            raise InventoryError(f"{min(twice)} is in both NetBox and Nautobot")
+        found |= some
+        skipped |= out
     return found, {name: why for name, why in skipped.items() if name not in found}
 
 
@@ -92,12 +92,14 @@ def load_testbed(path: str | Path) -> Testbed:
                 for r in rows})
         raw = yaml.safe_load(path.read_text()) or {}
         raw = raw if isinstance(raw, dict) else {}
-        found, skipped = _from_sources(raw, path)
+        named = {product: Source.model_validate(raw[product])
+                 for product in SOURCES if product in raw}
+        found, skipped = _from_sources(named, path)
         for name, body in (raw.get("devices") or {}).items():
             # What is written here goes before what a source says.
             found[name] = {**found.get(name, {}), **(body or {})}
             skipped.pop(name, None)
-        return Testbed(skipped=skipped, devices={
+        return Testbed(skipped=skipped, sources=named, devices={
             name: Device.model_validate({"name": name, **body}) for name, body in found.items()})
     except sources.SourceError as exc:
         raise InventoryError(f"{path}: {exc}") from None

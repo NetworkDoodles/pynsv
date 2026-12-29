@@ -10,6 +10,10 @@ What changed in each release.
   checks, device tables, drawn paths and ready-made pipeline files, on your own machine.
   `pynsv gui --demo` shows it with a made-up network.
   [In a browser](https://pynsv.readthedocs.io/en/latest/gui/) has the details.
+- **Results in NetBox or Nautobot.** A plugin for each shows on a device's page which checks failed
+  and why, and what changed. `pynsv check --send` puts the results there.
+  [Results in NetBox or Nautobot](https://pynsv.readthedocs.io/en/latest/results-in-netbox/) says
+  how to install them.
 - **Devices from NetBox or Nautobot.** A testbed can name one of them instead of listing its
   devices, and `pynsv devices` shows what comes out, and what is left out and why.
   [From NetBox or Nautobot](https://pynsv.readthedocs.io/en/latest/netbox/) has the options.

@@ -1,0 +1,10 @@
+{% extends 'dcim/device/base.html' %}
+{% load render_table from django_tables2 %}
+{% block content %}
+{% if result %}{% include 'netbox_pynsv/result_body.html' %}{% endif %}
+<div class="card">
+  <h2 class="card-header">Results</h2>
+  <div class="table-responsive">{% render_table table 'inc/table.html' %}</div>
+  {% include 'inc/paginator.html' with paginator=table.paginator page=table.page %}
+</div>
+{% endblock %}
