@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Literal
 
+from ..checks import Result
 from ..collectors import ParseError
 from ..inventory import InventoryError, Testbed
 from ..snapshot import DeviceSnapshot, Snapshot
@@ -29,6 +30,8 @@ class Job:
     """One snapshot being taken. Devices are read on several threads, each on its own row."""
 
     rows: dict[str, Row]
+    more: tuple[str, ...] = ()      # tables to read besides the usual ones
+    anta: list[Result] = field(default_factory=list)    # of the tests that ask a device itself
     started: datetime = field(default_factory=lambda: datetime.now(UTC))
     saved: str = ""         # the name of the snapshot, once it is there
     error: str = ""         # why there isn't one
@@ -69,20 +72,21 @@ class Jobs:
     def running(self) -> bool:
         return self.last is not None and not self.last.over
 
-    def start(self, testbed: Testbed) -> Job:
+    def start(self, testbed: Testbed, more: Iterable[str] = ()) -> Job:
         if not testbed.devices:
             raise Problem("There are no devices to read")
         with self._lock:
             if self.running:
                 raise Problem("A snapshot is being taken already")
-            job = self.last = Job({name: Row() for name in testbed.devices})
+            job = self.last = Job({name: Row() for name in testbed.devices}, tuple(more))
         threading.Thread(target=self._run, args=(testbed, job), name="pynsv-gui-snapshot",
                          daemon=True).start()
         return job
 
     def _run(self, testbed: Testbed, job: Job) -> None:
         try:
-            job.saved = self.folder.keep(self._read(testbed, job)).name
+            snapshot = self._read(testbed, job)
+            job.saved = self.folder.keep(snapshot, job.anta).name
         except (Problem, InventoryError, ParseError, OSError, ValueError) as exc:
             job.error = str(exc)
         except Exception:

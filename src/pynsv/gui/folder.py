@@ -4,18 +4,21 @@ They are the same files the commands use, so the two can be mixed.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
 from collections.abc import Sequence
-from dataclasses import dataclass
+from contextlib import suppress
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
 from .. import checks
-from ..checks import Check, Checked
+from ..checks import Check, Checked, CheckError, Result
 from ..compare import Comparison, Side, compare
+from ..firewall import Firewall, read_config
 from ..inventory import Testbed, load_testbed, named_sources
 from ..paths import Known, changes
 from ..snapshot import Snapshot
@@ -25,6 +28,9 @@ TESTBEDS = ("testbed.yaml", "testbed.yml", "testbed.csv")
 CHECKS = ("checks.yaml", "checks.yml", "checks")
 BASELINE = "baseline.json"
 SNAPSHOTS = "snapshots"             # the folder in it that new ones go to
+FIREWALLS = "firewalls"             # the folder in it for the saved configs of firewalls
+ANTA = ".anta"                      # next to a snapshot: how ANTA's tests went at that time
+MAX_CONFIG = 20_000_000             # bytes
 _CREATED = re.compile(r'"created":\s*"([^"]*)"')
 
 # A file as it is now: its path, when it was written and its size. A changed one is read again.
@@ -86,15 +92,48 @@ def _paths(before: _Key, after: _Key) -> changes.Compared:
     return changes.compare(_known(before), _known(after))
 
 
+@lru_cache(maxsize=16)
+def _firewall(key: _Key) -> Firewall | None:
+    """None if it isn't the config of a firewall."""
+    try:
+        return read_config(Path(key[0]).read_text(encoding="utf-8", errors="replace"))
+    except (OSError, ValueError):
+        return None
+
+
 @lru_cache(maxsize=8)
 def _checked(files: tuple[_Key, ...], configs: tuple[_Key, ...], now: _Key,
-             before: _Key | None, name: str) -> Checked:
+             before: _Key | None, name: str, anta: _Key | None) -> Checked:
     snapshot, listed = _load(now), checks.load(*(key[0] for key in files))
     planned = checks.plan(listed, {device: entry.platform
                                    for device, entry in snapshot.devices.items()}, name)
-    return Checked(Side(name, snapshot.created), listed,
-                   [*checks.make(planned, snapshot, _load(before) if before else None),
-                    *checks.on_configs(listed)])
+    results = [*checks.make(planned, snapshot, _load(before) if before else None),
+               *checks.on_configs(listed)]
+    if anta:
+        listed, results = _with_anta(listed, results, Path(anta[0]))
+    return Checked(Side(name, snapshot.created), listed, results)
+
+
+def _with_anta(listed: list[Check], results: list[Result],
+               path: Path) -> tuple[list[Check], list[Result]]:
+    """Put in how ANTA's tests went when the snapshot was taken. Each test is a check."""
+    of = {check.name: check for check in listed if check.anta}
+    made: dict[str, list[Result]] = {}
+    try:
+        for row in json.loads(path.read_text())["results"]:
+            if row["of"] in of:
+                made.setdefault(row["of"], []).append(Result(
+                    replace(of[row["of"]], name=row["check"]), row["device"], row["outcome"],
+                    tuple(row["why"])))
+    except (OSError, ValueError, KeyError, TypeError):
+        return listed, results
+    every: dict[str, Check] = {}
+    for check in listed:
+        parts = made.get(check.name)
+        every |= {one.check.name: one.check for one in parts} if parts else {check.name: check}
+    return list(every.values()), [
+        *(result for result in results if result.check.name not in made),
+        *(result for some in made.values() for result in some)]
 
 
 class Folder:
@@ -206,6 +245,25 @@ class Folder:
         """The checks that are written down. Raises CheckError with what is wrong in them."""
         return checks.load(*self.checks) if self.checks else []
 
+    def firewalls(self) -> dict[str, Path]:
+        """The saved configs of firewalls, by name: the ones in the folder, and those that the
+        checks are about."""
+        found = [path for pattern in ("*.cfg", "*.conf", "*.txt", f"{FIREWALLS}/*")
+                 for path in sorted(self.root.glob(pattern))]
+        with suppress(CheckError, OSError):     # the page about the checks says what is wrong
+            found += checks.configs(self.listed())
+        named = {self.called(path): path for path in found if path.is_file()
+                 and not path.name.startswith(".") and path.stat().st_size < MAX_CONFIG}
+        return {name: path for name, path in named.items() if _firewall(_key(path))}
+
+    def firewall(self, name: str) -> Firewall:
+        """The firewall of a saved config. Only names that are listed are looked at."""
+        path = self.firewalls().get(name)
+        found = _firewall(_key(path)) if path else None
+        if found is None:
+            raise Problem(f"There is no firewall config '{name}' in this folder")
+        return found
+
     def check(self, now: Saved, before: Saved | None = None) -> Checked | None:
         """Hold a snapshot against the checks. None if there are none."""
         listed = self.listed()
@@ -214,17 +272,26 @@ class Folder:
         if not files:
             return None
         self.load(now)
-        return _checked(files, configs, now.key, before.key if before else None, now.name)
+        anta = now.path.with_suffix(ANTA)
+        return _checked(files, configs, now.key, before.key if before else None, now.name,
+                        _key(anta) if anta.is_file() else None)
 
     # Writing to it
 
-    def keep(self, snapshot: Snapshot) -> Saved:
-        """Save a new snapshot under the time it was taken."""
+    def keep(self, snapshot: Snapshot, anta: Sequence[Result] = ()) -> Saved:
+        """Save a new snapshot under the time it was taken, and next to it how ANTA's tests
+        went: those ask the device itself, so they can't be made again later."""
         folder = self.root / SNAPSHOTS
         folder.mkdir(exist_ok=True)
         at = datetime.fromisoformat(snapshot.created).astimezone()
         path = _free(folder, f"{at:%Y-%m-%d-%H%M%S}")
         part = path.with_suffix(".part")
+        if anta:
+            of = {(check.file, check.line): check.name for check in self.listed()}
+            path.with_suffix(ANTA).write_text(json.dumps({"results": [
+                {"of": of.get((one.check.file, one.check.line), one.check.name),
+                 "check": one.check.name, "device": one.device, "outcome": one.outcome,
+                 "why": list(one.why)} for one in anta]}, indent=2) + "\n")
         snapshot.save(part)
         part.replace(path)          # so a list never has half a file
         return self.find(self.called(path))
@@ -238,7 +305,13 @@ class Folder:
                            for one in self.snapshots() if not self.is_baseline(one)):
             folder = self.root / SNAPSHOTS
             folder.mkdir(exist_ok=True)
-            os.replace(self.baseline, _free(folder, f"{old.at.astimezone():%Y-%m-%d-%H%M%S}"))
+            new = _free(folder, f"{old.at.astimezone():%Y-%m-%d-%H%M%S}")
+            os.replace(self.baseline, new)
+            if self.baseline.with_suffix(ANTA).is_file():
+                os.replace(self.baseline.with_suffix(ANTA), new.with_suffix(ANTA))
+        self.baseline.with_suffix(ANTA).unlink(missing_ok=True)     # it was the old one's
+        if saved.path.with_suffix(ANTA).is_file():
+            shutil.copyfile(saved.path.with_suffix(ANTA), self.baseline.with_suffix(ANTA))
         part = self.baseline.with_suffix(".part")
         shutil.copyfile(saved.path, part)
         part.replace(self.baseline)

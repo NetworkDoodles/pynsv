@@ -9,6 +9,9 @@ pyNSV reads the config of a Cisco ASA or FTD and tells you:
 It works on text you saved. It needs no login and no server, and it sends nothing
 to the firewall. This page needs pyNSV 0.5.0 or newer.
 
+The same is on the page **Firewall** of [`pynsv gui`](gui.md), and in two tools of the
+[MCP server](mcp.md).
+
 ## What to give it
 
 Save what `show running-config` prints on the ASA, or on the FTD's own command

@@ -16,13 +16,14 @@ import webbrowser
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .. import genie
+from .. import checks, genie
+from ..checks import Check, CheckError, Result
 from ..compare import held
 from ..inventory import Device, Testbed
 from ..models import FEATURES, MODELS
 from ..pytest_plugin import make_factory
 from ..snapshot import Snapshot, learn
-from ..transport import Transport
+from ..transport import Transport, TransportFactory
 
 if TYPE_CHECKING:
     from .folder import Folder
@@ -99,21 +100,48 @@ def run(args: argparse.Namespace, workers: int) -> int:
 
 
 def reader(folder: Folder, replay: str | None, known_hosts: str | None, workers: int) -> Read:
-    """Reads the devices: the usual tables, and what else the baseline holds."""
+    """Reads the devices: the usual tables, and what else the baseline holds, the checks are
+    about or somebody asked for."""
     def read(testbed: Testbed, job: Job) -> Snapshot:
         base = next((one for one in folder.snapshots() if folder.is_baseline(one)), None)
         kept, commands = held(folder.load(base)) if base else (set(), set())
         if not genie.available():
             commands = set()
+        try:
+            listed = folder.listed()
+        except (CheckError, OSError):   # the page about the checks says what is wrong
+            listed = []
+        kept |= {rows.feature for check in listed for rows in check.tables} | set(job.more)
         factory = make_factory(replay, None, known_hosts, add_keys=True)
 
         def noted(device: Device) -> Transport:
             job.reading(device.name)
             return factory(device)
 
-        return learn(testbed, noted, [f for f in MODELS if f in FEATURES or f in kept],
-                     sorted(commands), workers, job.done)
+        found = learn(testbed, noted, [f for f in MODELS if f in FEATURES or f in kept],
+                      sorted(commands), workers, job.done)
+        job.anta = _anta(listed, testbed, factory, workers)
+        return found
     return read
+
+
+def _anta(listed: list[Check], testbed: Testbed, factory: TransportFactory,
+          workers: int) -> list[Result]:
+    """Make ANTA's tests, if there are any among the checks. They need the devices, so it is now
+    or never. What is wrong with them doesn't keep a snapshot from being taken."""
+    if not any(check.anta for check in listed):
+        return []
+    from .. import anta
+    try:
+        planned = checks.plan(listed, {name: device.platform for name, device
+                                       in testbed.devices.items()}, "the testbed")
+    except CheckError:                  # the page about the checks says the same
+        return []
+    try:
+        return anta.run(anta.prepare(listed, planned), testbed, factory, workers)
+    except (CheckError, ValueError) as exc:
+        return [Result(check, name, "not_checked", (str(exc),))
+                for name, mine in planned.items() for check in mine if check.anta]
 
 
 def _listen(host: str, port: int | None) -> socket.socket:

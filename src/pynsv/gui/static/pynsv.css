@@ -161,6 +161,9 @@ textarea{display:block;font:13px/1.6 var(--mono);width:100%}
 label{color:var(--muted);display:grid;font-size:13px;gap:5px}
 label select,label input{font-size:15px;max-width:100%}
 form.login,fieldset{display:grid;gap:14px}
+.ticks{display:grid;gap:8px 18px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:10px}
+.ticks label{align-items:center;color:var(--text);display:flex;font-size:15px;gap:9px}
+.way{display:grid;gap:6px;margin:8px 0 0;padding-left:22px}
 fieldset{border:0;margin:0;padding:0}
 form:has(textarea){display:grid;gap:12px;justify-items:start}
 form:has(textarea) label{width:100%}

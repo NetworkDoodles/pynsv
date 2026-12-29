@@ -31,7 +31,8 @@ If you use either, please [say how it went](https://gitlab.com/networkdoodles/py
   check that is about one. [More tables](https://pynsv.readthedocs.io/en/latest/models/#more-tables)
   lists the fields.
 - **Pages in a browser.** `pip install "pynsv[gui]"` adds `pynsv gui`: a dashboard, comparisons,
-  checks, device tables, drawn paths and ready-made pipeline files, on your own machine.
+  checks, device tables, drawn paths, firewall rules and ready-made pipeline files, on your own
+  machine.
   `pynsv gui --demo` shows it with a made-up network.
   [In a browser](https://pynsv.readthedocs.io/en/latest/gui/) has the details.
 - **Arista's own tests.** `pip install "pynsv[anta]"`, and a check with `anta: catalog.yaml` runs an
@@ -42,8 +43,10 @@ If you use either, please [say how it went](https://gitlab.com/networkdoodles/py
   rules before it is made.
   [What a firewall lets through](https://pynsv.readthedocs.io/en/latest/checks/#what-a-firewall-lets-through)
   has the details.
-- **Paths for MCP clients.** `pynsv_trace_path` follows a packet through a saved snapshot, and
-  `pynsv_compare_paths` says what a change did to every path.
+- **More for MCP clients.** `pynsv_trace_path` follows a packet through a saved snapshot, and
+  `pynsv_compare_paths` says what a change did to every path. `pynsv_run_checks` makes the checks
+  you wrote down. `pynsv_firewall_flow` and `pynsv_firewall_rules` go by saved firewall configs.
+  [MCP server](https://pynsv.readthedocs.io/en/latest/mcp/) says how to set them up.
 - **Results on a ServiceNow change.** `pynsv check --change CHG0030001` adds a work note with the
   outcome and attaches the report. It logs in with a user name, an API key or an OAuth client.
   In `pynsv gui`, a comparison has a button for it, which shows the note before it is sent.
@@ -52,7 +55,8 @@ If you use either, please [say how it went](https://gitlab.com/networkdoodles/py
 - **Devices from SolarWinds or ServiceNow.** `solarwinds:` or `servicenow:` in a testbed takes them
   from there. [From SolarWinds](https://pynsv.readthedocs.io/en/latest/solarwinds/) has the options.
 - **Results in NetBox or Nautobot.** A plugin for each shows on a device's page which checks failed
-  and why, and what changed. `pynsv check --send` puts the results there.
+  and why, and what changed. `pynsv check --send` puts the results there,
+  and so does a button in `pynsv gui`.
   [Results in NetBox or Nautobot](https://pynsv.readthedocs.io/en/latest/results-in-netbox/) says
   how to install them.
 - **Devices from NetBox or Nautobot.** A testbed can name one of them instead of listing its

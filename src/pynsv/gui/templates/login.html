@@ -8,7 +8,8 @@
 {% for names, devices in missing.items() %}
 <fieldset>{% if missing|length > 1 %}<legend>For {{ devices[:6]|join(", ") }}{% if devices|length > 6 %} and {{ devices|length - 6 }} more{% endif %}</legend>{% endif %}
 <label>Username <input name="{{ names[0] }}" autocomplete="off" autocapitalize="none" spellcheck="false" required{% if loop.first %} autofocus{% endif %}></label>
-<label>Password <input type="password" name="{{ names[1] }}" autocomplete="off" required></label></fieldset>
+<label>Password <input type="password" name="{{ names[1] }}" autocomplete="off" required></label>
+{% for name in enable.get(names, []) %}<label>Enable password of the ASA, if it isn't the login's own <input type="password" name="{{ name }}" autocomplete="off"></label>{% endfor %}</fieldset>
 {% endfor %}
 <button class="primary">Log in and take a snapshot</button>
 </form>

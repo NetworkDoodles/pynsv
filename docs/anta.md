@@ -87,8 +87,8 @@ devices has are left out, and `pynsv check` says how many.
 | skipped | skipped: the test isn't for this device |
 | error | not checked, with the reason. The exit code is 2, unless something failed. |
 
-- The tests ask the device itself, so with `--snapshot`, and in `pynsv gui`, they are "not
-  checked".
+- The tests ask the device itself, so with `--snapshot` they are "not checked". `pynsv gui` makes
+  them while it takes a snapshot, and keeps the results next to it.
 - The tests on security advisories go by the version the switch reports. Some also need its
   exact hardware, which pyNSV doesn't pass on, and are "not checked".
 - A command that this model of switch doesn't have makes some tests "not checked" here and

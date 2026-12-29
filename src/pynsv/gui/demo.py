@@ -20,7 +20,7 @@ from ..models.interfaces import Interface, Interfaces
 from ..models.lldp import LldpNeighbor, LldpNeighbors
 from ..models.routes import NextHop, Route, Routes
 from ..snapshot import DeviceSnapshot, Snapshot
-from .folder import BASELINE, SNAPSHOTS
+from .folder import BASELINE, FIREWALLS, SNAPSHOTS
 from .jobs import Job
 
 READ = ("interfaces", "bgp", "routes", "lldp")
@@ -93,6 +93,9 @@ def fill(folder: Path, now: datetime | None = None) -> None:
         f"  {name}:\n    host: 192.0.2.{box.number}\n    platform: {box.platform}\n"
         for name, box in _BOXES.items()))
     (folder / "checks.yaml").write_text(CHECKS)
+    (folder / FIREWALLS).mkdir()
+    (folder / FIREWALLS / "fw1.cfg").write_text(FIREWALL)
+    (folder / FIREWALLS / "fw1.proposed.cfg").write_text(FIREWALL.replace(PROPOSED[0], PROPOSED[1]))
     snapshot(GOOD, now - timedelta(days=1)).save(folder / BASELINE)
     after = now - timedelta(minutes=12)
     snapshot(BAD, after).save(
@@ -151,6 +154,57 @@ checks:
       10.0.10.5: {over: {not: edge*}}
       10.0.30.5: {over: {not: edge*}}
 """
+
+
+# The firewall in front of the servers. The proposal is meant to let the web server make its
+# backup, and lets everything in the DMZ do that.
+FIREWALL = """\
+hostname fw1
+!
+interface GigabitEthernet0/0
+ nameif outside
+ security-level 0
+ ip address 203.0.113.10 255.255.255.0
+!
+interface GigabitEthernet0/1
+ nameif inside
+ security-level 100
+ ip address 10.0.20.254 255.255.255.0
+!
+interface GigabitEthernet0/2
+ nameif dmz
+ security-level 50
+ ip address 10.0.5.1 255.255.255.0
+!
+object network WEB
+ host 10.0.5.10
+object network WEB_PUBLIC
+ host 203.0.113.20
+object network BACKUP
+ host 10.0.20.30
+object-group network INTERNAL
+ network-object 10.0.0.0 255.0.0.0
+object-group service WEB_PORTS tcp
+ port-object eq www
+ port-object eq https
+!
+access-list OUTSIDE_IN extended permit tcp any object WEB object-group WEB_PORTS
+access-list OUTSIDE_IN extended deny ip any any
+access-list DMZ_IN extended deny ip any object-group INTERNAL
+access-list DMZ_IN extended permit tcp object WEB object BACKUP eq 445
+access-list DMZ_IN extended permit tcp any any object-group WEB_PORTS
+access-list DMZ_IN extended permit tcp any any eq https
+!
+object network WEB
+ nat (dmz,outside) static WEB_PUBLIC
+!
+access-group OUTSIDE_IN in interface outside
+access-group DMZ_IN in interface dmz
+route outside 0.0.0.0 0.0.0.0 203.0.113.1 1
+"""
+PROPOSED = ("access-list DMZ_IN extended deny ip any object-group INTERNAL\n",
+            "access-list DMZ_IN extended permit tcp any object BACKUP\n"
+            "access-list DMZ_IN extended deny ip any object-group INTERNAL\n")
 
 
 # Working it out

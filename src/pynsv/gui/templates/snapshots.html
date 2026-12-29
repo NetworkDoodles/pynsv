@@ -3,7 +3,12 @@
 <section class="panel hero flat"><div>
 <h1>{{ every|length|count("snapshot") if every else "No snapshot yet" }}</h1>
 <p>A snapshot is the state of every device at one moment, in a file. The baseline is the one everything is compared with.</p>
-<div class="row">{% if testbed.devices %}{{ p.take(look="primary") }}{% if missing %}<span class="muted">It asks for the login first.</span>{% endif %}{% else %}<a class="button primary" href="/devices">Add a device first</a>{% endif %}</div>
+<div class="row">{% if testbed.devices %}{% if more %}<form method="post" action="/snapshot" id="take" class="inline"><input type="hidden" name="tables" value="chosen"><button class="primary">Take a snapshot</button></form>{% else %}{{ p.take(look="primary") }}{% endif %}{% if missing %}<span class="muted">It asks for the login first.</span>{% endif %}{% else %}<a class="button primary" href="/devices">Add a device first</a>{% endif %}</div>
+{% if more %}
+<details{% if chosen %} open{% endif %}><summary>Read more tables</summary>
+<p class="muted">The usual ones are always read, and so is what the baseline holds and what your checks are about. A table counts against the baseline once the baseline has it.</p>
+<div class="ticks">{% for name in more %}<label><input type="checkbox" form="take" name="{{ name }}" value="yes"{% if name in chosen %} checked{% endif %}>{{ features[name] }}</label>{% endfor %}</div></details>
+{% endif %}
 </div></section>
 {% if every %}
 <section class="panel"><div class="scroll"><table>

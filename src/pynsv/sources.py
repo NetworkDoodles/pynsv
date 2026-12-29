@@ -62,7 +62,7 @@ def devices(product: str, source: Source, base: Path) -> Found:
     the ones left out and why. ``base`` is the folder a relative ``ca_file`` starts at."""
     if isinstance(source, ServiceNow) and not source.table:
         return {}, {}       # it is only there for its changes, and needs no login yet
-    login = _login(product, source)
+    login = login_headers(product, source)
     key = json.dumps([product, source.model_dump(), str(base), login])
     with _lock:         # so ten pages that open together ask once
         until, answer = _answers.get(key, (0.0, None))
@@ -87,7 +87,7 @@ def _ask(product: str, source: Source, base: Path, login: dict[str, str]) -> Fou
     return _sort(product, source, list(_read(product, source, base, login)))
 
 
-def _login(product: str, source: Source) -> dict[str, str]:
+def login_headers(product: str, source: Source) -> dict[str, str]:
     """The headers that log in."""
     if product == "solarwinds":
         return basic(product, source)

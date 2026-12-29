@@ -18,7 +18,7 @@
 <a class="brand" href="/" aria-label="pyNSV, to the dashboard"><img src="/static/icon.svg" alt="" width="46" height="46">{{ wordmark }}</a>
 <nav aria-label="Pages">
 <p class="group">Verify</p>
-{% for key, name in [("dashboard", "Dashboard"), ("compare", "Compare"), ("checks", "Checks"), ("devices", "Devices"), ("paths", "Paths"), ("snapshots", "Snapshots")] %}
+{% for key, name in [("dashboard", "Dashboard"), ("compare", "Compare"), ("checks", "Checks"), ("devices", "Devices"), ("paths", "Paths"), ("firewall", "Firewall"), ("snapshots", "Snapshots")] %}
 <a href="{{ "/" if key == "dashboard" else "/" ~ key }}"{% if nav == key %} class="active" aria-current="page"{% endif %}>{{ p.icon(key) }}{{ name }}</a>
 {% endfor %}
 <p class="group">Connect</p>

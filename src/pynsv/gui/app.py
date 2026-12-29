@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from importlib.resources import files
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, urlencode
 
@@ -23,17 +24,20 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from .. import __version__, report, servicenow
+from .. import __version__, report, servicenow, sources
 from .._words import count
 from ..checks import CheckError
-from ..collectors import PLATFORMS
+from ..collectors import PLATFORMS, available
 from ..compare import Comparison, tried
+from ..firewall import Flow
+from ..firewall.as_data import change_data, flow_data, rules_data
 from ..inventory import InventoryError, Testbed
-from ..models import MODELS
+from ..models import MODELS, MORE_FEATURES
 from ..paths import Network, faults, told, trace
 from ..paths import words as path_words
 from ..paths.network import show
 from ..report import _checks as check_words
+from ..report.per_device import per_device
 from ..snapshot import Snapshot
 from ..sources import Source, SourceError
 from . import connect, draw, edit, ideas, words
@@ -83,6 +87,16 @@ class _Offer:
     back: Mapping[str, str]
 
 
+@dataclass(frozen=True)
+class _Parcel:
+    """The same for the results of every device, on their way to a NetBox or a Nautobot."""
+
+    product: str
+    source: Source
+    entries: list[dict[str, Any]]
+    back: Mapping[str, str]
+
+
 class Gui:
     """``read`` is what takes a snapshot: of the devices, of recordings, or of a made-up
     network."""
@@ -93,7 +107,8 @@ class Gui:
         self.jobs, self.keys = Jobs(folder, read), Keys()
         self.notice: tuple[str, str] | None = None      # its look and its words, shown once
         self._typed: set[str] = set()                   # the variables a login was typed for
-        self._offers: dict[str, _Offer] = {}
+        self._more: tuple[str, ...] = ()                # tables to read besides the usual ones
+        self._offers: dict[str, _Offer | _Parcel] = {}
         self.pages = jinja2.Environment(
             loader=jinja2.PackageLoader("pynsv.gui"), autoescape=True,
             undefined=jinja2.StrictUndefined, trim_blocks=True, lstrip_blocks=True)
@@ -114,6 +129,8 @@ class Gui:
             Route("/devices", self.devices, methods=get),
             Route("/device", self.device, methods=get),
             Route("/paths", self.paths, methods=get),
+            Route("/firewall", self.firewall, methods=get),
+            Route("/send", self.send, methods=get),
             Route("/snapshots", self.snapshots, methods=get),
             Route("/integrations", self.integrations, methods=get),
             Route("/integration", self.integration, methods=get),
@@ -128,6 +145,7 @@ class Gui:
             Route("/checks", self._does(self.add_check, "/checks"), methods=post),
             Route("/integration", self._does(self.add_file, "/integrations"), methods=post),
             Route("/change", self._does(self.put_on_change, "/compare"), methods=post),
+            Route("/send", self._does(self.send_results, "/compare"), methods=post),
             Mount("/static", StaticFiles(packages=[("pynsv.gui", "static")])),
         ]
         inner = Starlette(routes=routes, exception_handlers={
@@ -247,7 +265,7 @@ class Gui:
             devices.setdefault(one.change.device, []).append(one)
         return self.page(
             "compare", "compare", "Compare", before=before, after=after, found=found,
-            change=self._servicenow() is not None,
+            change=self._servicenow() is not None, plugins=self._plugins(),
             asked=asked, shown=len(shown), left=max(0, len(shown) - MAX_ROWS),
             devices=dict(sorted(devices.items())), every=self.folder.snapshots(),
             headline=report.headline(found), ignored=report.ignored(found),
@@ -294,17 +312,22 @@ class Gui:
         back = {"before": before.name, "after": after.name}
         offer = _Offer(number, source, report.text(found, checked), servicenow.file_name(number),
                        report.html(found, checked), back)
+        return self.page("change", "compare", f"Put it on {number}", offer=offer,
+                         key=self._offered(offer),
+                         note=servicenow.note(offer.said, offer.name), before=before, after=after,
+                         mistakes=mistakes, missing=missing)
+
+    def _offered(self, offer: _Offer | _Parcel) -> str:
+        """Keep what somebody is looking at, and return the key it can be sent with once."""
         key = secrets.token_urlsafe(16)
         self._offers[key] = offer
         for old in list(self._offers)[:-OFFERS]:
             self._offers.pop(old, None)
-        return self.page("change", "compare", f"Put it on {number}", offer=offer, key=key,
-                         note=servicenow.note(offer.said, offer.name), before=before, after=after,
-                         mistakes=mistakes, missing=missing)
+        return key
 
     def put_on_change(self, form: Mapping[str, str]) -> str:
         offer = self._offers.pop(form.get("key", ""), None)
-        if offer is None:
+        if not isinstance(offer, _Offer):
             raise Problem("This was sent already, or it is no longer known here. Look at the "
                           "change before you send it again")
         base = self.folder.testbed.parent if self.folder.testbed else self.folder.root
@@ -315,6 +338,51 @@ class Gui:
             return f"/change?{urlencode({**offer.back, 'number': offer.number})}"
         self.notice = "green", f"The work note and the report are on {offer.number}"
         return f"/compare?{urlencode(offer.back)}"
+
+    def _plugins(self) -> dict[str, Source]:
+        """The NetBox and the Nautobot of the testbed. Their plugin shows results of pyNSV."""
+        try:
+            named = {} if self.demo else self.folder.sources()
+        except InventoryError:
+            return {}
+        return {product: named[product] for product in _PLUGINS if product in named}
+
+    def send(self, request: Request) -> Response:
+        """What would go to a NetBox or a Nautobot. Nothing is sent yet."""
+        before, after = self._pick(request)
+        product = request.query_params.get("product", "")
+        source = self._plugins().get(product)
+        if source is None:
+            raise Problem("The testbed doesn't name that. The page Integrations says how")
+        if after is None or before is None:
+            raise Problem("There is nothing to send yet")
+        checked, mistakes = self._checked(after, before)
+        entries = per_device(self.folder.compare(before, after), checked)
+        missing = ""
+        try:
+            sources.login_headers(product, source)
+        except SourceError as exc:
+            missing = str(exc)
+        parcel = _Parcel(product, source, entries, {"before": before.name, "after": after.name})
+        return self.page("send", "compare", f"Send it to {_PLUGINS[product]}", parcel=parcel,
+                         called=_PLUGINS[product], key=self._offered(parcel), before=before,
+                         after=after, mistakes=mistakes, missing=missing)
+
+    def send_results(self, form: Mapping[str, str]) -> str:
+        parcel = self._offers.pop(form.get("key", ""), None)
+        if not isinstance(parcel, _Parcel):
+            raise Problem("This was sent already, or it is no longer known here. Look at it again "
+                          "before you send it")
+        base = self.folder.testbed.parent if self.folder.testbed else self.folder.root
+        try:
+            unknown = sources.send(parcel.product, parcel.source, base, parcel.entries)
+        except SourceError as exc:
+            self.notice = "red", str(exc)
+            return f"/send?{urlencode({**parcel.back, 'product': parcel.product})}"
+        sent = f"Sent to {parcel.source.url}: {count(len(parcel.entries) - len(unknown), 'device')}"
+        self.notice = ("green", sent) if not unknown else (
+            "amber", f"{sent}. It has no single device called {path_words.some(unknown)}")
+        return f"/compare?{urlencode(parcel.back)}"
 
     def checks(self, request: Request) -> Response:
         before, after = self._pick(request)
@@ -413,6 +481,43 @@ class Gui:
             faults=[(path_words.told(end), told.concerned(some, every, known))
                     for end, some in wrong.items()], unread=known.unread)
 
+    def firewall(self, request: Request) -> Response:
+        """What a firewall does with a connection, and what its rules are worth."""
+        asked = {name: request.query_params.get(name, "").strip() for name in (
+            "config", "from", "to", "service", "interface", "source_port", "with")}
+        every = self.folder.firewalls()
+        if not every:
+            return self.page("firewall", "firewall", "Firewall", every=[], asked=asked)
+        asked["config"] = asked["config"] or next(iter(every))
+        config = self.folder.firewall(asked["config"])
+        given: dict[str, Any] = {"answer": None, "wrong": "", "keep": "", "change": None}
+        if asked["from"] and asked["to"] and asked["service"]:
+            port = asked["source_port"]
+            try:
+                if port and not (port.isascii() and port.isdigit() and int(port) < 65536):
+                    raise ValueError("The source port is a number up to 65535")
+                given["answer"] = found = flow_data(config, Flow(
+                    asked["from"], asked["to"], asked["service"], int(port) if port else None,
+                    asked["interface"] or None))
+            except ValueError as exc:
+                given["wrong"] = str(exc)
+            else:
+                if found["verdict"] in ("allowed", "blocked"):
+                    given["keep"] = ideas.flow_check(self._from_checks(every[asked["config"]]), {
+                        name: asked[name] for name in (
+                            "from", "to", "service", "interface", "source_port")},
+                        found["verdict"])
+        if asked["with"]:
+            given["change"] = change_data(config, self.folder.firewall(asked["with"]))
+        return self.page("firewall", "firewall", "Firewall", every=list(every), asked=asked,
+                         config=config, rules=rules_data(config), most=MAX_ROWS // 5, **given)
+
+    def _from_checks(self, path: Path) -> str:
+        """A file the way a check names it: from the folder the checks are in."""
+        there = self.folder.checks
+        base = (there[0] if there[0].is_dir() else there[0].parent) if there else self.folder.root
+        return Path(os.path.relpath(path.resolve(), base.resolve())).as_posix()
+
     def _path(self, asked: Mapping[str, str], now: Saved, was: Saved | None) -> dict[str, Any]:
         """One path, and what it was before if that is something else."""
         known = self.folder.known(now)
@@ -473,7 +578,14 @@ class Gui:
 
     def snapshots(self, request: Request) -> Response:
         return self.page("snapshots", "snapshots", "Snapshots", every=self.folder.snapshots(),
-                         testbed=self._testbed(), missing=self._missing())
+                         testbed=self._testbed(), missing=self._missing(),
+                         more=self._offered_tables(), chosen=self._more)
+
+    def _offered_tables(self) -> list[str]:
+        """The tables that are only read when asked for, and that one of the devices can have."""
+        there = {device.platform for device in self._testbed().devices.values()}
+        read = {found.feature for found in available() if found.platform in there}
+        return [] if self.demo else [name for name in MORE_FEATURES if name in read]
 
     def integrations(self, request: Request) -> Response:
         return self.page("integrations", "integrations", "Integrations",
@@ -501,18 +613,31 @@ class Gui:
 
     def take(self, form: Mapping[str, str]) -> str:
         testbed = self.folder.devices()
+        if "tables" in form:        # the page with the choice says so, also if none is chosen
+            self._more = tuple(name for name in MORE_FEATURES if name in form)
         if self._missing():
             return "/login"
-        self.jobs.start(testbed)
+        self.jobs.start(testbed, self._more)
         return "/snapshot"
 
     def login(self, request: Request) -> Response:
         return self.page("login", "snapshots", "Log in", missing=self._missing(),
-                         typed=bool(self._typed))
+                         enable=self._enable(), typed=bool(self._typed))
+
+    def _enable(self) -> dict[tuple[str, str], list[str]]:
+        """The variables for the enable password of an ASA, by the login they go with. It is only
+        needed if it isn't the login's own, so not having one is no reason to ask."""
+        found: dict[tuple[str, str], list[str]] = {}
+        for device in self._testbed().devices.values():
+            names = found.setdefault((device.username_env, device.password_env), [])
+            if device.platform == "asa" and device.enable_env not in (*names, *os.environ):
+                names.append(device.enable_env)
+        return found
 
     def log_in(self, form: Mapping[str, str]) -> str:
         """Keep a login where the devices look for it: in this program's environment. It goes
         into no file, and is gone when the program stops."""
+        enable = self._enable()
         for names in self._missing():
             given = [form.get(name, "") for name in names]
             if not all(given):
@@ -520,6 +645,10 @@ class Gui:
             for name, value in zip(names, given, strict=True):
                 os.environ[name] = value
                 self._typed.add(name)
+            for name in enable.get(names, ()):
+                if value := form.get(name, ""):
+                    os.environ[name] = value
+                    self._typed.add(name)
         return self.take({})
 
     def log_out(self, form: Mapping[str, str]) -> str:
@@ -583,6 +712,7 @@ class _Way:
 
 _PATHS = {"lost": "red", "elsewhere": "red", "still": "amber", "fewer": "amber",
           "unknown": "amber", "found": "green"}
+_PLUGINS = {"netbox": "NetBox", "nautobot": "Nautobot"}
 _FILES = {"html": ("html", "text/html"), "markdown": ("md", "text/markdown"),
           "junit": ("xml", "application/xml"), "json": ("json", "application/json"),
           "text": ("txt", "text/plain")}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block main %}
+{% set looks = {"failed": ("red", "Failed"), "changed": ("amber", "Changed"), "incomplete": ("amber", "Incomplete"), "passed": ("green", "Passed")} %}
+<section class="panel hero flat"><div>
+<h1>Send it to {{ called }}</h1>
+<p>The results of {{ parcel.entries|length|count("device") }} go to the pyNSV plugin on <code>{{ parcel.source.url }}</code>, which shows them on the page of each device. pyNSV changes nothing else there. They compare {{ p.called(before, folder) }} with {{ p.called(after, folder) }}.</p>
+{% if mistakes %}<p class="notice amber">Your checks aren't in it, because there is a mistake in them. The page <a href="/checks">Checks</a> says where.</p>{% endif %}
+{% if missing %}
+<p class="notice amber">{{ parcel.source.url }} needs a login: {{ missing }}. Then start pynsv gui again.</p>
+<div class="row"><a class="button" href="/compare?{{ parcel.back|query }}">Back</a></div>
+{% else %}
+<div class="row"><form method="post" action="/send" class="inline" data-once="Sending"><input type="hidden" name="key" value="{{ key }}"><button class="primary">Send it to {{ called }}</button></form>
+<a class="button" href="/compare?{{ parcel.back|query }}">Don't send it</a></div>
+{% endif %}
+</div></section>
+<section class="panel"><h2>What each device gets</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Device</th><th scope="col">Changes</th><th scope="col">Checks</th><th scope="col">Not compared</th><th scope="col">Result</th></tr></thead><tbody>
+{% for one in parcel.entries %}
+<tr><td>{{ one.device }}</td><td>{{ one.data.change_count }}</td><td>{{ one.data.checks|length }}</td><td>{{ one.data.not_compared|length }}</td><td>{{ p.pill(*looks[one.verdict]) }}</td></tr>
+{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

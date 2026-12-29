@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .. import __version__
 from ..inventory import InventoryError
-from .folder import SNAPSHOTS, Folder, Problem
+from .folder import FIREWALLS, SNAPSHOTS, Folder, Problem
 
 RELEASE = re.sub(r"\.?dev\d*$", "", __version__)
 
@@ -119,11 +119,15 @@ cd {_quoted(str(folder.root))} || exit 2
 """,
              (keys,), "ci/"),
         Link("mcp", "MCP client", "MC",
-             "Lets an MCP client read the devices and compare snapshots. Like the rest of pyNSV "
-             "it is read-only.", "mcp.json", json.dumps({"mcpServers": {"pynsv": {
+             "Lets an MCP client read the devices, compare snapshots, make your checks and ask "
+             "what a firewall does. Like the rest of pyNSV it is read-only.", "mcp.json",
+             json.dumps({"mcpServers": {"pynsv": {
                  "command": "pynsv-mcp", "env": {
                      "PYNSV_TESTBED": str(folder.root / testbed),
                      "PYNSV_SNAPSHOT_DIR": str(folder.root / SNAPSHOTS),
+                     **({"PYNSV_CHECKS": str(folder.root / checks)} if checks else {}),
+                     **({"PYNSV_FIREWALL_DIR": str(folder.root / FIREWALLS)}
+                        if (folder.root / FIREWALLS).is_dir() else {}),
                      "PYNSV_USERNAME": "...", "PYNSV_PASSWORD": "..."}}}}, indent=2) + "\n",
              ('Install the server where the client runs: pip install "pynsv[ssh,mcp]"',
               "Put the login in place of the dots, or leave the two lines out and set the "
@@ -162,8 +166,8 @@ def _sources(testbed: str) -> list[Link]:
                     page, whole=False, source=key)
 
     start = "before you start pynsv gui"
-    sent = ("To see results there too, install the plugin and add --send to pynsv check. The token "
-            "then has to be allowed to add pyNSV results.")
+    sent = ("To see results there too, install the plugin. Then open Compare and send them, or add "
+            "--send to pynsv check. The token has to be allowed to add pyNSV results.")
     return [
         link("servicenow", "ServiceNow", "SN",
              "Puts what came out on a change: a work note, and the whole report attached. Can take "

@@ -36,6 +36,7 @@
 {% elif not demo %}
 <p class="muted">To put this on a ServiceNow change, <a href="/integrations#servicenow">name your ServiceNow</a> in the testbed.</p>
 {% endif %}
+{% if plugins %}<div class="row">{% for product in plugins %}<a class="button small" href="/send?{{ dict(both, product=product)|query }}">Send it to {{ {"netbox": "NetBox", "nautobot": "Nautobot"}[product] }}</a>{% endfor %}<span class="muted">You see it first</span></div>{% endif %}
 </div>
 </section>
 {% if shown != found.changes|length %}<p class="muted">{{ shown|count("change") }} of {{ found.changes|length }} shown. <a href="/compare?{{ both|query }}">Show all</a></p>{% endif %}

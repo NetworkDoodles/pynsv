@@ -46,6 +46,26 @@ _READY = (
 - name: Every device has a default route
   routes:
     0.0.0.0/0: present
+""", """\
+- name: No device says that something is wrong with it
+  health:
+    every: {state: ok}
+""", """\
+- name: The firewalls are a pair, and one can take over from the other
+  failover:
+    every: {state: [active, standby]}
+""", """\
+- name: Every VPN tunnel is up
+  vpn:
+    every: {state: up}
+""", """\
+- name: Every IS-IS neighbour is up
+  isis:
+    every: {state: up}
+""", """\
+- name: Every HSRP and VRRP group is running
+  gateways:
+    every: {state: [active, standby, listen]}
 """)
 
 
@@ -57,15 +77,38 @@ def ready(snapshot: Snapshot, there: Iterable[Check]) -> list[Idea]:
     with tempfile.TemporaryDirectory(prefix="pynsv-") as room:
         file = Path(room) / "idea.yaml"
         for text in _READY:
-            file.write_text("checks:\n" + "".join(f"  {line}\n" for line in text.splitlines()))
-            listed = checks.load(file)
-            if listed[0].name in has:
-                continue
-            made = checks.make(checks.plan(listed, platforms, ""), snapshot)
-            outcomes = {result.outcome for result in made}
-            if "passed" in outcomes and outcomes <= {"passed", "skipped"}:
-                found.append(Idea(listed[0].name, text))
+            for one in (text, _narrowed(text, snapshot)):
+                if one is None:
+                    break
+                file.write_text("checks:\n" + "".join(f"  {line}\n" for line in one.splitlines()))
+                listed = checks.load(file)
+                if listed[0].name in has:
+                    break
+                made = checks.make(checks.plan(listed, platforms, ""), snapshot)
+                outcomes = {result.outcome for result in made}
+                if "passed" in outcomes and outcomes <= {"passed", "skipped"}:
+                    found.append(Idea(listed[0].name, one))
+                    break
     return found
+
+
+def _narrowed(text: str, snapshot: Snapshot) -> str | None:
+    """The same check for the platforms that have the table, if others in the network don't."""
+    name, feature, rest = text.split("\n", 2)
+    there = {entry.platform for entry in snapshot.devices.values()}
+    having = {entry.platform for entry in snapshot.devices.values()
+              if feature.strip(" :") in entry.features}
+    if not having or having == there:
+        return None
+    return f"{name}\n  platform: [{', '.join(sorted(having))}]\n{feature}\n{rest}"
+
+
+def flow_check(config: str, given: dict[str, str], verdict: str) -> str:
+    """A check that a firewall goes on doing with a connection what it does now."""
+    name = f"{given['from']} to {given['to']} {given['service']} is {verdict}"
+    asked = ", ".join(f"{key}: {scalar(value)}" for key, value in given.items() if value)
+    return (f"- name: {json.dumps(name)}\n  firewall: {scalar(config)}\n  flows:\n"
+            f"    {verdict}:\n      - {{{asked}}}\n")
 
 
 def path_check(device: str, vrf: str, address: str, end: str, leaves: bool) -> str:

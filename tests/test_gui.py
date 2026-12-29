@@ -28,7 +28,8 @@ from pynsv.snapshot import Snapshot  # noqa: E402
 
 HOST = "http://127.0.0.1:8765"
 PAGES = ["/", "/compare", "/checks", "/devices", "/device?name=leaf2", "/paths",
-         "/paths?from=leaf1&to=10.0.21.5", "/snapshots", "/integrations", "/login"]
+         "/paths?from=leaf1&to=10.0.21.5", "/firewall",
+         "/snapshots", "/integrations", "/login"]
 
 
 class Browser:

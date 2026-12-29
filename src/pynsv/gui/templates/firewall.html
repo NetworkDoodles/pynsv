@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% macro some(title, listed, about="") %}{% if listed %}
+<section class="panel"><h2>{{ title }} <small>{{ listed|length }}</small></h2>{% if about %}<p class="muted">{{ about }}</p>{% endif %}
+<ul class="mistakes">{% for one in listed[:most] %}<li><code>{{ one|clean }}</code></li>{% endfor %}</ul>
+{% if listed|length > most %}<p class="muted">and {{ listed|length - most }} more</p>{% endif %}</section>
+{% endif %}{% endmacro %}
+{% block main %}
+{% if not every %}
+<section class="panel hero flat"><div><h1>No firewall config yet</h1>
+<p>Save the running config of an ASA or FTD as a file in the folder <code>firewalls</code>, in {{ folder.root.name }}. This page then says what the firewall does with a connection, which rules do nothing, and what a change of the rules does. It goes by the file, and asks the firewall nothing.</p>
+<p><a href="{{ docs }}firewalls/" rel="noreferrer" target="_blank">How to save the config</a></p></div></section>
+{% else %}
+<section class="panel">
+<form class="filters" method="get" action="/firewall">
+<label>Config <select name="config">{% for one in every %}<option{% if one == asked.config %} selected{% endif %}>{{ one }}</option>{% endfor %}</select></label>
+<label>From <input name="from" value="{{ asked["from"] }}" required autocomplete="off" placeholder="203.0.113.50" size="16"></label>
+<label>To <input name="to" value="{{ asked["to"] }}" required autocomplete="off" placeholder="198.51.100.10" size="16"></label>
+<label>Service <input name="service" value="{{ asked.service }}" required autocomplete="off" placeholder="tcp/443" size="10"></label>
+{% if config.interfaces %}<label>Arrives on <select name="interface"><option value="">Work it out</option>{% for one in config.interfaces %}<option{% if one == asked.interface %} selected{% endif %}>{{ one }}</option>{% endfor %}</select></label>{% endif %}
+<label>From port <input name="source_port" value="{{ asked.source_port }}" autocomplete="off" inputmode="numeric" placeholder="any" size="6"></label>
+<button class="primary">Ask</button>
+</form>
+{% if wrong %}<p class="notice red" role="alert">{{ wrong|clean }}</p>{% endif %}
+</section>
+{% if answer %}
+{% set looks = {"allowed": ("green", "Allowed"), "blocked": ("red", "Blocked"), "unsure": ("amber", "Can't be told")} %}
+<section class="panel hero flat"><div>
+<p class="command">$ pynsv flow {{ asked.config }} {{ asked["from"] }} {{ asked["to"] }} {{ asked.service }}</p>
+<h1>{{ asked["from"] }} to {{ asked["to"] }} {{ asked.service }} is {{ {"allowed": "allowed", "blocked": "blocked", "unsure": "not certain"}[answer.verdict] }}</h1>
+<p><code>{{ answer.reason|clean }}</code></p>
+{% if answer.depends_on %}<p>It depends on {% for one in answer.depends_on %}<code>{{ one|clean }}</code>{{ ", " if not loop.last }}{% endfor %}.{% if answer.otherwise %} Otherwise this decides: <code>{{ answer.otherwise|clean }}</code>{% endif %}</p>{% endif %}
+{% if answer.up_to_snort %}<p class="muted">The rule passes it to Snort, which can still block it. What the policy does there isn't in the config.</p>{% endif %}
+{% if answer.steps %}<details open><summary>On the way</summary><ol class="way">{% for one in answer.steps %}<li>{{ one|clean }}</li>{% endfor %}</ol></details>{% endif %}
+{% if answer.to_ask_the_firewall %}<details><summary>Ask the firewall itself</summary><pre>{{ answer.to_ask_the_firewall }}</pre></details>{% endif %}
+{% if keep %}<details><summary>Check this from now on</summary><form method="post" action="/checks"><pre>{{ keep }}</pre><input type="hidden" name="text" value="{{ keep }}"><button>{{ p.icon("add") }}Add this check</button></form></details>{% endif %}
+</div>{{ p.pill(*looks[answer.verdict]) }}</section>
+{% endif %}
+{% if every|length > 1 %}
+<section class="panel"><h2>What a change of the rules does</h2>
+<form class="filters" method="get" action="/firewall">
+<label>Before <select name="config">{% for one in every %}<option{% if one == asked.config %} selected{% endif %}>{{ one }}</option>{% endfor %}</select></label>
+<label>After <select name="with">{% for one in every %}<option{% if one == asked["with"] or (not asked["with"] and one != asked.config and loop.index <= 2) %} selected{% endif %}>{{ one }}</option>{% endfor %}</select></label>
+<button>Compare</button></form>
+{% if change %}
+{% if change.changes %}
+<div class="scroll"><table class="changes"><thead><tr><th scope="col">Connections</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Result</th></tr></thead><tbody>
+{% for one in change.changes[:most] %}
+{% set look = {"allowed": ("amber", "allowed"), "blocked": ("red", "blocked"), "unsure": ("amber", "up to Snort")}[one.now] %}
+<tr><td><strong>{{ one.service }} from {{ one.source }} to {{ one.destination }}</strong><span class="sub">{% if one.get("arriving_on") %}arriving on {{ one.arriving_on }} {% endif %}{% if one.get("leaving_by") %}leaving by {{ one.leaving_by }} {% endif %}{% if one.get("partly") %}rules above take some of it first{% endif %}</span>{% for why in one.get("depends_on", []) %}<span class="sub">depends on {{ why|clean }}</span>{% endfor %}</td>
+<td class="muted"><code>{{ one.rule_before|clean }}</code></td><td><code class="strong">{{ one.rule_now|clean }}</code></td><td>{{ p.pill(look[0], ("Now " if one.certain else "Maybe ") ~ look[1]) }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% if change.changes|length > most %}<p class="muted">and {{ change.changes|length - most }} more, which <code>pynsv rules</code> lists</p>{% endif %}
+{% elif change.too_tangled or change.not_understood %}<p>No difference that can be seen, but not everything could be compared.</p>
+{% else %}<p>The same connections get through.</p>{% endif %}
+{% if change.up_to_snort %}<p class="muted">What the policy does in Snort isn't in the config, so a change of that doesn't show here.</p>{% endif %}
+{% for title, listed in [("Different, but not compared", change.different_but_not_compared), ("Too tangled to compare", change.too_tangled), ("Not understood", change.not_understood)] if listed %}
+<details><summary>{{ title }}: {{ listed|length }}</summary><ul class="mistakes">{% for one in listed[:most] %}<li><code>{{ one|clean }}</code></li>{% endfor %}</ul></details>{% endfor %}
+{% endif %}</section>
+{% endif %}
+<section class="panel"><h2>Rules that do nothing <small>{{ rules.hidden|length }} of {{ rules.rules }}</small></h2>
+{% if rules.hidden %}
+<div class="scroll"><table><thead><tr><th scope="col">Rule</th><th scope="col">What takes its traffic first</th><th scope="col"></th></tr></thead><tbody>
+{% for one in rules.hidden[:most] %}
+<tr><td><code>{{ one.rule|clean }}</code></td><td>{% for rule in one.after[:5] %}<div><code>{{ rule|clean }}</code></div>{% else %}<span class="muted">It names nothing to match</span>{% endfor %}{% if one.after|length > 5 %}<div class="muted">and {{ one.after|length - 5 }} more</div>{% endif %}</td>
+<td>{{ p.pill(*{"never_matches": ("red", "Doesn't happen"), "not_needed": ("cyan", "Not needed"), "up_to_snort": ("amber", "Up to Snort")}[one.why]) }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% if rules.hidden|length > most %}<p class="muted">and {{ rules.hidden|length - most }} more, which <code>pynsv rules</code> lists</p>{% endif %}
+<p class="muted">"Doesn't happen" is a rule that says something else than the rules above it do, so what somebody wanted isn't so.</p>
+{% else %}<p>Every rule that can be judged gets some traffic of its own.</p>{% endif %}</section>
+{{ some("Not hit since the counters were cleared", rules.not_hit) }}
+{{ some("Too tangled to tell", rules.too_tangled) }}
+{{ some("Not understood", rules.not_understood, "What follows from these lines is left open.") }}
+{% endif %}
+{% endblock %}

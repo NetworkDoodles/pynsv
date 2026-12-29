@@ -79,6 +79,11 @@ The last 20 results of each device. To change that:
 PLUGINS_CONFIG = {"netbox_pynsv": {"keep": 50}}       # or "nautobot_pynsv"
 ```
 
+## From the browser
+
+In [`pynsv gui`](gui.md), **Compare** has a button that sends the results, once you have seen what
+each device gets.
+
 ## Good to know
 
 - `--send` comes after the answer is printed. If it doesn't work, the exit code is 2, or 1 if a

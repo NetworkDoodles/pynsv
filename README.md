@@ -365,6 +365,8 @@ It is built around the check before and after a change: `pynsv_take_snapshot`
 before, `pynsv_check_baseline` after. Like the rest of pyNSV it only sends
 `show` commands. The testbed and the snapshot directory come from the server's
 own configuration, never from the client, and the testbed can be a pyATS file.
+Point `PYNSV_CHECKS` at your checks and `PYNSV_FIREWALL_DIR` at saved firewall
+configs, and it can use those too.
 See [docs/mcp.md](https://pynsv.readthedocs.io/en/latest/mcp/).
 
 ## What it doesn't do yet
