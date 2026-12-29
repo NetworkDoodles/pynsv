@@ -16,10 +16,23 @@ from urllib.parse import urlencode
 
 from pydantic import field_validator, model_validator
 
-from ._source import MOST, Found, NotThere, Row, Source, SourceError, basic, get, opener, pick
+from ._source import (
+    MOST,
+    Found,
+    NotThere,
+    Row,
+    Source,
+    SourceError,
+    basic,
+    get,
+    opener,
+    pick,
+    secret,
+)
 
 PAGE = 500
 NOTE = 3500             # characters. ServiceNow cuts a work note at 4,000
+CLIENT = ("SERVICENOW_CLIENT_ID", "SERVICENOW_CLIENT_SECRET")
 TICKETS = {"CHG": "change_request", "CTASK": "change_task"}
 
 _FIELD = re.compile(r"[a-z]\w*(\.[a-z]\w*)*")
@@ -45,27 +58,47 @@ class ServiceNow(Source):
 
 
 def login(source: Source) -> dict[str, str]:
-    """With an API key if there is one, or else a user name and a password."""
+    """What there is to log in with: an API key, an OAuth client, or a user name and a password.
+    ``_headers`` makes the headers of a request from it."""
     variable = source.token_env or "SERVICENOW_TOKEN"
-    if key := os.environ.get(variable, "").strip():
-        if not key.isascii() or not key.isprintable():
-            raise SourceError(f"{variable} has characters in it that no token has")
-        return {"x-sn-apikey": key}
-    if source.token_env:
-        raise SourceError(f"set {variable} to an API key")
+    if source.token_env or os.environ.get(variable, "").strip():
+        return {"x-sn-apikey": secret(variable, "an API key")}
+    if os.environ.get(CLIENT[0], "").strip():
+        return {name: secret(name, "that of an OAuth client") for name in CLIENT}
     try:
         return basic("servicenow", source)
     except SourceError as exc:
-        raise SourceError(f"{exc}, or {variable} to an API key") from None
+        raise SourceError(f"{exc}, or {variable} to an API key, or {' and '.join(CLIENT)} to "
+                          "those of an OAuth client") from None
 
 
-def devices(source: ServiceNow, base: Path, headers: dict[str, str]) -> Found:
+def _headers(opened: urllib.request.OpenerDirector, source: Source,
+             held: dict[str, str]) -> dict[str, str]:
+    """An OAuth client first asks for a token, which is good for a while."""
+    accept = {"Accept": "application/json"}
+    if CLIENT[0] not in held:
+        return held | accept
+    asked = {"grant_type": "client_credentials", "client_id": held[CLIENT[0]],
+             "client_secret": held[CLIENT[1]]}
+    try:
+        answer, _ = get(opened, urllib.request.Request(
+            f"{source.url}/oauth_token.do", method="POST", data=urlencode(asked).encode(),
+            headers=accept | {"Content-Type": "application/x-www-form-urlencoded"}), source)
+    except SourceError as exc:
+        raise SourceError(f"no token for the OAuth client: {exc}") from None
+    token = answer.get("access_token") if isinstance(answer, dict) else None
+    if not isinstance(token, str) or not token.isascii() or not token.isprintable():
+        raise SourceError(f"{source.url} gave no token to the OAuth client")
+    return accept | {"Authorization": f"Bearer {token}"}
+
+
+def devices(source: ServiceNow, base: Path, held: dict[str, str]) -> Found:
     return pick((Row(name=_said(row, "name"), label=_said(row, "sys_id"),
                      address=_said(row, "ip_address"),
                      kinds=(_said(row, "model_id"), _said(row, "sys_class_name")),
                      texts=(_said(row, "short_description"), _said(row, "os"),
                             _said(row, "model_id")))
-                 for row in _read(source, base, headers)),
+                 for row in _read(source, base, held)),
                 source.platforms, "ServiceNow doesn't say what runs on it")
 
 
@@ -75,13 +108,14 @@ def _said(row: dict[str, Any], field: str) -> str:
     return str((held.get("display_value") if isinstance(held, dict) else held) or "").strip()
 
 
-def _read(source: ServiceNow, base: Path, headers: dict[str, str]) -> Iterator[dict[str, Any]]:
+def _read(source: ServiceNow, base: Path, held: dict[str, str]) -> Iterator[dict[str, Any]]:
     filters = dict(source.filters)
     filters.setdefault("operational_status", 1)     # as NetBox's active ones
     query = "^".join([*(_term(field, value) for field, value in filters.items()),
                       "ORDERBYsys_id"])
     fields = ",".join(dict.fromkeys((*_READ, *filters)))
     opened = opener(source, base)
+    headers = _headers(opened, source, held)
     start = 0
     while True:
         asked = urlencode({"sysparm_query": query, "sysparm_fields": fields,
@@ -89,7 +123,7 @@ def _read(source: ServiceNow, base: Path, headers: dict[str, str]) -> Iterator[d
                            "sysparm_limit": PAGE, "sysparm_offset": start})
         rows, more = _rows(opened, urllib.request.Request(
             f"{source.url}/api/now/table/{source.table}?{asked}",
-            headers=headers | {"Accept": "application/json"}), source)
+            headers=headers), source)
         for row in rows:
             # A condition on a field that isn't there is ignored, and every device comes back.
             if wrong := [field for field in filters if field not in row]:
@@ -138,8 +172,8 @@ def ticket(number: str) -> tuple[str, str]:
 def report(source: Source, base: Path, number: str, said: str, name: str, page: str) -> None:
     """Attach a page to a change, and say in a work note what came out."""
     number, table = ticket(number)
-    headers = login(source) | {"Accept": "application/json"}
     opened = opener(source, base)
+    headers = _headers(opened, source, login(source))
     asked = urlencode({"sysparm_query": f"number={number}", "sysparm_fields": "sys_id,number",
                        "sysparm_limit": 2})
     rows, _ = _rows(opened, urllib.request.Request(

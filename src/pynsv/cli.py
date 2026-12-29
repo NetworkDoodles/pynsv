@@ -261,7 +261,8 @@ def _devices(args: argparse.Namespace) -> int:
                                       for name, one in testbed.devices.items()},
                           "left_out": testbed.skipped}, indent=2))
         return 0
-    wide = max((len(name) for name in [*testbed.devices, *testbed.skipped]), default=0)
+    # A CMDB can hold a name of 200 characters: that one sticks out, and the others stay readable.
+    wide = min(40, max((len(name) for name in [*testbed.devices, *testbed.skipped]), default=0))
     for name, one in sorted(testbed.devices.items()):
         print(f"{name:<{wide}}  {one.platform:<6}  {one.host}")
     if testbed.skipped:

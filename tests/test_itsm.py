@@ -57,6 +57,8 @@ class Handler(BaseHTTPRequestHandler):
         else:
             if parts.path.endswith("/Json/Query"):
                 said = {"results": self.server.nodes}
+            elif parts.path == "/oauth_token.do":
+                said = {"access_token": f"t{len(self.server.asked)}", "expires_in": 1799}
             elif parts.path.endswith("/attachment/file"):
                 code, said = 201, {"result": {"sys_id": "b" * 32}}
             elif self.command == "PATCH":
@@ -87,7 +89,8 @@ class Handler(BaseHTTPRequestHandler):
 @pytest.fixture
 def server(monkeypatch):
     sources._answers.clear()
-    for name in ("http_proxy", "HTTP_PROXY", "all_proxy", "ALL_PROXY", "SERVICENOW_TOKEN"):
+    for name in ("http_proxy", "HTTP_PROXY", "all_proxy", "ALL_PROXY", "SERVICENOW_TOKEN",
+                 "SERVICENOW_CLIENT_ID", "SERVICENOW_CLIENT_SECRET"):
         monkeypatch.delenv(name, raising=False)
     for product in ("SOLARWINDS", "SERVICENOW"):
         monkeypatch.setenv(f"{product}_USERNAME", "reader")
@@ -198,6 +201,26 @@ def test_servicenow(server, testbed, monkeypatch):
     assert "Authorization" not in headers
 
 
+def test_servicenow_with_an_oauth_client(server, testbed, monkeypatch):
+    server.items = [item("sw1")]
+    monkeypatch.setenv("SERVICENOW_CLIENT_ID", "id")
+    path = testbed("servicenow", "  table: cmdb_ci_netgear\n")
+    with pytest.raises(InventoryError, match="set SERVICENOW_CLIENT_SECRET"):
+        load_testbed(path)
+    monkeypatch.setenv("SERVICENOW_CLIENT_SECRET", "s&cret")
+    assert platforms(load_testbed(path)) == {"sw1": "iosxe"}
+    assert platforms(load_testbed(path)) == {"sw1": "iosxe"}
+    token, rows = server.asked      # the second time, the answer was still good
+    assert (token[1], token[2]) == ("/oauth_token.do", {})
+    assert parse_qs(token[4].decode()) == {
+        "grant_type": ["client_credentials"], "client_id": ["id"], "client_secret": ["s&cret"]}
+    assert rows[3]["Authorization"] == "Bearer t1"
+    sources._answers.clear()
+    server.fail = {"POST /oauth": (401, '{"error": "access_denied"}')}
+    with pytest.raises(InventoryError, match="no token for the OAuth client"):
+        load_testbed(path)
+
+
 def test_servicenow_goes_on_after_a_page_it_may_not_see(server, testbed):
     server.items = [item(f"sw{n}") for n in range(1100)]
     server.hidden = set(range(500, 1000))
@@ -304,3 +327,12 @@ def test_a_note_stays_text_and_short():
     assert "[code]" not in note.lower() and "[/code]" not in note.lower()
     assert "[codec]" in note
     assert len(servicenow._note("line\n" * 5000, "a.html")) < 4000
+
+
+def test_one_very_long_name_does_not_push_the_list_off_the_screen(server, testbed, capsys):
+    server.items = [item("sw1"), item("x" * 200)]
+    path = testbed("servicenow", "  table: cmdb_ci_netgear\n")
+    assert main(["devices", "--testbed", str(path)]) == 0
+    first, second = capsys.readouterr().out.splitlines()
+    assert len(first) < 70 and first.startswith("sw1 ")
+    assert second.startswith("x" * 200 + "  iosxe")

@@ -4,8 +4,9 @@ pyNSV can put the results of a check on a change, and take devices from the CMDB
 without the other.
 
 !!! note
-    This was built from the documentation of ServiceNow and tested against a stand-in for it, not
-    yet on a live one. Try it on a change in a test instance first.
+    The work note, the report and the device list have been tried on a live developer instance,
+    with a user name and a password. An API key and an OAuth client have only been tested against
+    a stand-in. Try it on a change in a test instance first.
 
 ## Results on a change
 
@@ -52,8 +53,15 @@ A device without one of these is left out, and `pynsv devices --testbed testbed.
 
 ## The login
 
-Either an API key in `SERVICENOW_TOKEN`, or `SERVICENOW_USERNAME` and `SERVICENOW_PASSWORD`. It
-needs to:
+One of these, in environment variables:
+
+| Login | Variables |
+|---|---|
+| An API key | `SERVICENOW_TOKEN` |
+| An OAuth client, with the grant type client credentials | `SERVICENOW_CLIENT_ID` and `SERVICENOW_CLIENT_SECRET` |
+| A user name and a password | `SERVICENOW_USERNAME` and `SERVICENOW_PASSWORD` |
+
+If several are set, the first one here is used. It needs to:
 
 - read and write changes, and add attachments, for `--change`
 - read the table, for devices
