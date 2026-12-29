@@ -60,8 +60,8 @@ report is an empty table.
   platform. A diff only ever compares a device with itself, so that works.
 - **Commands must be spelled out.** `show version`, not `sh ver`.
 - **Platforms.** `iosxe` looks in Genie's `iosxe` parsers, then `ios`. `nxos`,
-  `iosxr` and `junos` map straight across. Genie has no Arista parsers, so `eos` has
-  none. Any other Genie OS name (`asa`, `ios`, ...) works with `genie.parse`
+  `iosxr`, `asa` and `junos` map straight across. Genie has no Arista parsers, so `eos` has
+  none. Any other Genie OS name (`ios`, `linux`, ...) works with `genie.parse`
   and `pynsv genie`.
 - **Hardware-specific parsers.** Where Genie has one for a model, pass
   `variant=("cat9k", "c9500")` to `genie.parse`. Without it you get the OS-wide

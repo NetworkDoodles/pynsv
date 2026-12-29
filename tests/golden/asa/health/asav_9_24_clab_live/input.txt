@@ -1,0 +1,11 @@
+CPU utilization for 5 seconds = 22%; 1 minute: 7%; 5 minutes: 9%
+
+
+Current control plane usage versus the control plane cores elapsed for:
+      5 seconds = 19.6%; 1 minute: 5.7%; 5 minutes: 7.8%
+
+
+
+Virtual platform CPU resources
+------------------------------
+Number of vCPUs              :     1

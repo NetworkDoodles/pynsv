@@ -21,6 +21,7 @@ PLATFORMS = {
     "nxos": "nxos", "cisco.nxos.nxos": "nxos",
     "eos": "eos", "arista.eos.eos": "eos",
     "iosxr": "iosxr", "cisco.iosxr.iosxr": "iosxr",
+    "asa": "asa", "cisco.asa.asa": "asa",
     "junos": "junos", "junipernetworks.junos.junos": "junos",
 }
 PASSWORDS = ("ansible_password", "ansible_ssh_pass", "ansible_ssh_password")
@@ -105,7 +106,8 @@ def _device(name, known, number, env):
     user = known.get("ansible_user") or known.get("ansible_ssh_user")
     password = next((known.get(one) for one in PASSWORDS if known.get(one)), None)
     # Without these, pynsv looks for PYNSV_USERNAME and PYNSV_PASSWORD.
-    for field, value in (("username_env", user), ("password_env", password)):
+    for field, value in (("username_env", user), ("password_env", password),
+                         ("enable_env", known.get("ansible_become_password"))):
         if value:
             device[field] = f"PYNSV_HOST_{number}_{field[:-4].upper()}"
             env[device[field]] = to_text(value)

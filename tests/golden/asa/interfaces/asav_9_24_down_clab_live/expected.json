@@ -1,0 +1,70 @@
+{
+  "interfaces": {
+    "GigabitEthernet0/0": {
+      "name": "GigabitEthernet0/0",
+      "admin_up": false,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "aa:c1:ab:57:d4:50",
+      "ipv4": [
+        "10.5.0.2/24"
+      ],
+      "ipv6": [
+        "2001:db8:5::2/64",
+        "fe80::a8c1:abff:fe57:d450/64"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Management0/0": {
+      "name": "Management0/0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "0c:00:89:e7:49:00",
+      "ipv4": [
+        "10.0.0.15/24"
+      ],
+      "ipv6": [
+        "2001:db8::2/64",
+        "fe80::e00:89ff:fee7:4900/64"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Loopback1": {
+      "name": "Loopback1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.7.2.1/24"
+      ],
+      "ipv6": [],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "Loopback2": {
+      "name": "Loopback2",
+      "admin_up": false,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.8.2.1/24"
+      ],
+      "ipv6": [],
+      "in_errors": null,
+      "out_errors": null
+    }
+  }
+}

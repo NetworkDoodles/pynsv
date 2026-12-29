@@ -46,7 +46,7 @@ kinds work.
 
 - **The address** is the primary IP address.
 - **The platform** is found by its slug or name in NetBox, such as `ios`, `cisco-ios-xe`, `iosxr`,
-  `nx-os`, `arista-eos` or `junos`. In Nautobot, by its network driver first, then by its name.
+  `cisco-asa`, `nx-os`, `arista-eos` or `junos`. In Nautobot, by its network driver first, then by its name.
 
 A device without one of these is left out, and `pynsv devices` says why. `learn` and `check` say how
 many were left out.

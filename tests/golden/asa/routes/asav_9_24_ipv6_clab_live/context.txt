@@ -1,0 +1,30 @@
+Codes: C - Connected, L - Local, S - Static, SI - Static InterVRF
+       D - EIGRP, EX - EIGRP external, O - OSPF intra, OI - OSPF inter
+       OE1 - OSPF ext 1, OE2 - OSPF ext 2, ON1 - OSPF NSSA ext 1
+       ON2 - OSPF NSSA ext 2, B - BGP, BI - BGP InterVRF
+       V - VPN, I1 - ISIS L1, I2 - ISIS L2, IA - ISIS interarea, IS - ISIS summary
+
+IPv6 Routing Table - 8 entries
+L   2001:db8::2/128 [0/0]
+     via ::, management
+C   2001:db8::/64 [0/0]
+     via ::, management
+L   2001:db8:5::2/128 [0/0]
+     via ::, outside
+C   2001:db8:5::/64 [0/0]
+     via ::, outside
+B   2001:db8:99:1::/64 [20/0]
+     via fe80::a8c1:abff:feca:7083, outside
+S   2001:db8:99:2::/64 [1/0]
+     via 2001:db8:5::1, outside
+L   fe80::/10 [0/0]
+     via ::, management
+     via ::, outside
+L   ff00::/8 [0/0]
+     via ::, management
+     via ::, outside
+Interface                Name                     Security
+GigabitEthernet0/0       outside                    0
+Management0/0            management               100
+Loopback1                inside                   100
+Loopback2                spare                      0

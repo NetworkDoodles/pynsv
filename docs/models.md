@@ -141,12 +141,15 @@ pynsv learn --testbed testbed.yaml --also vlans,port_channels,spanning_tree -o b
 They are left out otherwise, because not every device has them and each one is
 another command. A platform that doesn't have one says "not supported":
 
-| Table | IOS-XE | IOS-XR | NX-OS | EOS | Junos |
-|---|---|---|---|---|---|
-| `vlans`, `spanning_tree` | yes | no | yes | yes | not yet |
-| `port_channels`, `arp`, `gateways`, `isis` | yes | yes | yes | yes | not yet |
-| `vxlan` | not yet | no | not yet | yes | not yet |
-| `health` | yes | yes | yes | yes | not yet |
+| Table | IOS-XE | IOS-XR | NX-OS | ASA | EOS | Junos |
+|---|---|---|---|---|---|---|
+| `vlans`, `spanning_tree` | yes | no | yes | no | yes | not yet |
+| `port_channels`, `gateways`, `isis` | yes | yes | yes | no | yes | not yet |
+| `arp` | yes | yes | yes | yes | yes | not yet |
+| `vxlan` | not yet | no | not yet | no | yes | not yet |
+| `health` | yes | yes | yes | yes | yes | not yet |
+| `failover` | no | no | no | yes | no | no |
+| `vpn` | not yet | no | no | yes | no | not yet |
 
 ### vlans
 
@@ -237,6 +240,46 @@ without input power is `critical`, and an empty slot has no row. In a check, `ev
 passes over the readings that have no state.
 [Known limits](platforms.md#known-limits) says which platforms give which kinds.
 
+### failover
+
+The two units of a firewall pair, keyed `primary` and `secondary`. That is their place in the
+config, and doesn't say which is active. There are no units when failover is off.
+
+| Field | Meaning |
+|---|---|
+| `state` | `active`, `standby`, `failed`, `absent` for a unit that was never heard from, or `changing` while it takes over or copies the config |
+| `version` | The software it runs |
+| `failed_interfaces` | The monitored interfaces that failed or have no link |
+
+Whichever unit answers, the table is the same, so a diff shows a switch from one to the other and
+nothing else. This check fails when the standby is gone or the pair has switched over:
+
+```yaml
+checks:
+  - name: The firewalls are a healthy pair
+    platform: asa
+    failover:
+      primary: {state: active, failed_interfaces: 0}
+      secondary: {state: standby, failed_interfaces: 0}
+```
+
+### vpn
+
+Site-to-site IPsec tunnels, keyed `peer|local|remote`: every pair of networks has its own.
+
+| Field | Meaning |
+|---|---|
+| `peer` | The address of the other end |
+| `local`, `remote` | The networks it carries, `0.0.0.0/0` for a tunnel interface. With a protocol and port where it takes only those |
+| `interface` | The interface it is on |
+| `state` | `up` when it has keys for both directions, otherwise `down` |
+| `ike` | `ikev1` or `ikev2` |
+| `transform` | How it encrypts, such as `esp-aes-256 esp-sha-256-hmac` |
+
+An ASA lists only the tunnels it has keys for. One that is down is missing, so a diff says that it
+is gone, and a check has to name it: `vpn: {203.0.113.9: {state: up}}`. `every` can't tell. A tunnel
+with no traffic goes down by itself, which is no fault. The people who log in to a remote access
+VPN are left out.
 ## Known limits
 
 - `ospfv3` covers the unicast address families. Junos multicast realms are not

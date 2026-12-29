@@ -35,6 +35,8 @@ class Device(BaseModel):
     # Names of the environment variables that hold the login, not the login itself.
     username_env: str = "PYNSV_USERNAME"
     password_env: str = "PYNSV_PASSWORD"
+    # The enable password of an ASA. Without that variable, it is the login's own password.
+    enable_env: str = "PYNSV_ENABLE"
 
     @field_validator("platform")
     @classmethod
@@ -48,6 +50,9 @@ class Device(BaseModel):
         if missing:
             raise InventoryError(f"{self.name}: set {' and '.join(missing)} to log in")
         return os.environ[self.username_env], os.environ[self.password_env]
+
+    def enable_password(self) -> str:
+        return os.environ.get(self.enable_env) or self.credentials()[1]
 
 
 class Testbed(BaseModel):

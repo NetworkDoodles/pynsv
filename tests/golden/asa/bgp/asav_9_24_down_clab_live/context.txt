@@ -1,0 +1,13 @@
+BGP router identifier 10.255.5.2, local AS number 65102
+BGP table version is 5, main routing table version 5
+
+Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+2001:db8:5::1   4        65101 0       0              1    0    0 00:00:09  (NoNeg)
+BGP neighbor is 10.5.0.1,  context single_vf,  remote AS 65101, external link
+  BGP state = Idle
+BGP neighbor is 10.5.0.77,  context single_vf,  remote AS 65177, external link
+  BGP state = Idle
+BGP neighbor is 10.5.0.88,  context single_vf,  remote AS 65188, external link
+  BGP state = Idle
+BGP neighbor is 2001:db8:5::1,  context single_vf,  remote AS 65101, external link
+  BGP state = Idle

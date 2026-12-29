@@ -1,0 +1,16 @@
+{
+  "entries": {
+    "default|10.0.0.2|Management0/0": {
+      "vrf": "default",
+      "address": "10.0.0.2",
+      "interface": "Management0/0",
+      "mac_address": "52:55:0a:00:00:02"
+    },
+    "default|10.5.0.2|GigabitEthernet0/0": {
+      "vrf": "default",
+      "address": "10.5.0.2",
+      "interface": "GigabitEthernet0/0",
+      "mac_address": "aa:c1:ab:57:d4:50"
+    }
+  }
+}

@@ -28,12 +28,13 @@ from .service import DEFAULT_LIMIT, MAX_LIMIT, Service
 
 INSTRUCTIONS = """\
 pyNSV reads the operational state of network devices (Cisco IOS-XE, Cisco NX-OS, \
-Cisco IOS-XR, Arista EOS, Juniper Junos) and returns it in one form whatever the vendor. It only \
-sends show commands and cannot change a device.
+Cisco IOS-XR, Cisco ASA, Arista EOS, Juniper Junos) and returns it in one form whatever the \
+vendor. It only sends show commands and cannot change a device.
 
 It reads interfaces, bgp, ospf, ospfv3, routes and lldp. When asked for by name it also \
 reads vlans, port_channels, spanning_tree, arp, gateways (HSRP and VRRP), isis, \
-vxlan and health, where the platform has them: pynsv_list_features says which do.
+vxlan, health, failover and vpn (site-to-site), where the platform has them: \
+pynsv_list_features says which do.
 
 - To look at the network now: pynsv_list_devices, then pynsv_get_state.
 - To check a change: pynsv_take_snapshot before it, pynsv_check_baseline after it.

@@ -40,6 +40,10 @@ def test_golden(case: Path) -> None:
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)
 @pytest.mark.parametrize("feature", FEATURES)
 def test_every_pair_has_a_collector_and_two_cases(platform: str, feature: str) -> None:
+    if (platform, feature) == ("asa", "lldp"):      # it doesn't speak LLDP
+        with pytest.raises(LookupError):
+            collectors.get(platform, feature)
+        return
     collectors.get(platform, feature)
     _two_cases(platform, feature)
 
@@ -48,8 +52,12 @@ def test_every_pair_has_a_collector_and_two_cases(platform: str, feature: str) -
 def test_the_other_features_have_two_cases_where_they_are_read(feature: str) -> None:
     platforms = {one.platform for one in collectors.available() if one.feature == feature}
     # No Junos output to build from yet. IOS-XR is a router, and has no table of VLANs.
-    assert platforms == ({"eos"} if feature == "vxlan" else {"eos", "iosxe", "nxos"} | (
-        set() if feature in ("vlans", "spanning_tree") else {"iosxr"}))
+    switches = {"eos", "iosxe", "nxos"}
+    assert platforms == {
+        "vxlan": {"eos"}, "failover": {"asa"}, "vpn": {"asa"},
+        "vlans": switches, "spanning_tree": switches,
+        "arp": switches | {"iosxr", "asa"}, "health": switches | {"iosxr", "asa"},
+    }.get(feature, switches | {"iosxr"})
     for platform in platforms:
         _two_cases(platform, feature)
 

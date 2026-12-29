@@ -6,6 +6,12 @@ What changed in each release.
 
 ### Added
 
+- **Cisco ASA.** `platform: asa` reads interfaces, BGP, OSPF, OSPFv3 and routes, and ARP, CPU and
+  memory when asked. Built from ASAv output.
+  [Platforms](https://pynsv.readthedocs.io/en/latest/platforms/) has the limits.
+- **Failover pairs and VPN tunnels,** on ASA. `pynsv learn --also failover,vpn` reads which unit is
+  active, whether the other is ready, and every site-to-site tunnel.
+  [failover](https://pynsv.readthedocs.io/en/latest/models/#failover) lists the fields.
 - **Cisco IOS-XR.** `platform: iosxr` reads interfaces, BGP, OSPF, OSPFv3, routes and LLDP, and
   bundles, ARP, HSRP and VRRP groups and IS-IS neighbours when asked. Built from XRv 9000 output.
   [Platforms](https://pynsv.readthedocs.io/en/latest/platforms/) has the limits.
@@ -77,6 +83,11 @@ What changed in each release.
 
 ### Fixed
 
+- **A BGP neighbour on IOS-XE that is down could read as established.** Where the summary says
+  `(NoNeg)`, pyNSV took the session for up. It is also what a session can show after it went down, so
+  one that carries only IPv6 could pass a check while it was dead. The state now comes from the
+  neighbour itself. A recording from an older release doesn't have it, and gives `idle` where no
+  other address family says that the session is up.
 - **No neighbours on a Nexus is an empty table.** With OSPF or LLDP on and nobody there, NX-OS
   sends no JSON, and pyNSV said it could not read the feature.
 - **Two devices that are read at the same moment no longer get mixed up.** The

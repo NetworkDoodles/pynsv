@@ -27,7 +27,7 @@ _HOST_KEY_ARGS: dict[bool | str, list[str]] = {
 
 _DEFINITIONS = {
     "iosxe": "cisco_iosxe", "nxos": "cisco_nxos", "eos": "arista_eos", "junos": "juniper_junos",
-    "iosxr": "cisco_iosxr",
+    "iosxr": "cisco_iosxr", "asa": "cisco_asa",
 }
 
 
@@ -140,6 +140,9 @@ def _why(device: Device, exc: Exception, known_hosts: str | None = None,
         return f"there is no host named {device.host}"
     if "no matching" in said and not device.legacy_ssh:
         return f"{said} (an old device? set 'legacy_ssh: true' for it in the testbed)"
+    if device.platform == "asa" and "timeout exceeded" in said:
+        return (f"{where} did not get to enable mode in time. If its enable password isn't the "
+                f"login's own, set {device.enable_env}")
     if said.endswith("open failed") or not said.split(":")[-1].strip():
         return f"no SSH login at {where}: nothing answered, or it closed the connection"
     return said
@@ -160,7 +163,7 @@ class SshTransport:
 
     def open(self) -> None:
         try:
-            from scrapli import AuthOptions, Cli, TransportBinOptions
+            from scrapli import AuthOptions, Cli, LookupKeyValue, TransportBinOptions
         except ImportError as exc:
             raise TransportError("SSH needs Scrapli: pip install 'pynsv[ssh]'") from exc
         if shutil.which("ssh") is None:
@@ -174,7 +177,9 @@ class SshTransport:
                 self.device.host,
                 port=self.device.port,
                 definition_file_or_name=_DEFINITIONS[self.device.platform],
-                auth_options=AuthOptions(username=username, password=password),
+                auth_options=AuthOptions(
+                    username=username, password=password,
+                    lookups=[LookupKeyValue("enable", self.device.enable_password())]),
                 transport_options=TransportBinOptions(override_open_args=command),
             )
             with _turns.turn(self.device):

@@ -1,0 +1,50 @@
+interface: outside
+    Crypto map tag: OUT, seq num: 10, local addr: 10.5.0.1
+
+      access-list VPN extended permit ip 10.7.1.0 255.255.255.0 10.7.2.0 255.255.255.0
+      Protected vrf (ivrf): Global
+      local ident (addr/mask/prot/port): (10.7.1.0/255.255.255.0/0/0)
+      remote ident (addr/mask/prot/port): (10.7.2.0/255.255.255.0/0/0)
+      current_peer: 10.5.0.2
+
+
+      #pkts encaps: 4, #pkts encrypt: 4, #pkts digest: 4
+      #pkts decaps: 4, #pkts decrypt: 4, #pkts verify: 4
+      #pkts compressed: 0, #pkts decompressed: 0
+      #pkts not compressed: 4, #pkts comp failed: 0, #pkts decomp failed: 0
+      #pre-frag successes: 0, #pre-frag failures: 0, #fragments created: 0
+      #PMTUs sent: 0, #PMTUs rcvd: 0, #decapsulated frgs needing reassembly: 0
+      #TFC rcvd: 0, #TFC sent: 0
+      #Valid ICMP Errors rcvd: 0, #Invalid ICMP Errors rcvd: 0
+      #pkts not offload decrypted: 4
+      #send errors: 0, #recv errors: 0
+
+      local crypto endpt.: 10.5.0.1/0, remote crypto endpt.: 10.5.0.2/0
+      path mtu 1500, ipsec overhead 74(44), media mtu 1500
+      PMTU time remaining (sec): 0, DF policy: copy-df
+      ICMP error validation: disabled, TFC packets: disabled
+      current outbound spi: 3AC68B4D
+      current inbound spi : 87407D06
+
+    inbound esp sas:
+      spi: 0x87407D06 (0x0001949D)
+         SA State: active
+         transform: esp-aes-256 esp-sha-hmac no compression
+         in use settings ={L2L, Tunnel, IKEv1}
+         slot: 0, conn_id: 4, crypto-map: OUT
+         sa timing: remaining key lifetime (sec): 28742
+         IV size: 16 bytes
+         replay detection support: Y
+         Anti replay bitmap:
+          0x00000000 0x0000001F
+    outbound esp sas:
+      spi: 0x3AC68B4D (0x0001FEA5)
+         SA State: active
+         transform: esp-aes-256 esp-sha-hmac no compression
+         in use settings ={L2L, Tunnel, IKEv1}
+         slot: 0, conn_id: 4, crypto-map: OUT
+         sa timing: remaining key lifetime (sec): 28742
+         IV size: 16 bytes
+         replay detection support: Y
+         Anti replay bitmap:
+          0x00000000 0x00000001

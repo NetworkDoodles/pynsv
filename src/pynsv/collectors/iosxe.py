@@ -139,6 +139,7 @@ def interfaces(output: str) -> Interfaces:
 
 _BGP_NEIGHBOR = re.compile(r"^BGP neighbor is (\S+?),\s+(?:vrf (\S+?),\s+)?remote AS")
 _BGP_FAMILY = re.compile(r"^For address family: (.+?)\s*$")
+_BGP_STATE = re.compile(r"^  BGP state = (\w+)")
 # The summary's sections whose prefix counts are kept, and the family each one counts
 # for. The two VPN sections hold a VRF's own neighbours; no heading at all is IPv4.
 # A neighbour in any other section (EVPN, multicast) is listed without a family.
@@ -152,7 +153,8 @@ _BGP_FAMILIES: dict[str, BgpFamily] = {
 _BGP_ROW = re.compile(
     r"^(?P<address>\*?[0-9A-Fa-f.:]+)?\s+4\s+(?P<asn>\d+(?:\.\d+)?)"
     r"(?:\s+\d+){5}\s+\S+\s+(?P<last>\S.*?)\s*$")
-# In place of a count: the session is up, but the two ends did not agree this family.
+# In place of a count: the two ends did not agree this family. The session may be up in another
+# one, or down, so the state has to come from somewhere else.
 _BGP_NOT_NEGOTIATED = "(NoNeg)"
 _BGP_ADDRESS_ONLY = re.compile(r"^\*?[0-9A-Fa-f.:]+$")
 
@@ -187,24 +189,40 @@ def _bgp_vrfs(neighbors: str) -> dict[str, list[tuple[str, str]]]:
     """(address, vrf) in device order, per address family."""
     found: dict[str, list[tuple[str, str]]] = {}
     family = ""
-    for line in neighbors.splitlines():
+    lines = neighbors.splitlines()
+    for line, below in zip(lines, [*lines[1:], ""], strict=False):
         if m := _BGP_FAMILY.match(line):
             family = m.group(1)
+        elif _BGP_STATE.match(below):       # the other list
+            continue
         elif m := _BGP_NEIGHBOR.match(line):
             found.setdefault(family, []).append(
                 (canonical_ip(m.group(1)), m.group(2) or "default"))
     return found
 
 
+def _bgp_states(neighbors: str) -> dict[tuple[str, str], str]:
+    """(address, vrf) -> state, from the list that has each neighbour's state below it."""
+    found = {}
+    who = None
+    for line in neighbors.splitlines():
+        if m := _BGP_NEIGHBOR.match(line):
+            who = canonical_ip(m.group(1)), m.group(2) or "default"
+        elif who and (m := _BGP_STATE.match(line)):
+            found[who] = bgp_state(m.group(1))
+    return found
+
+
 @collector(P, "bgp", "show ip bgp all summary",
-           context="show ip bgp all neighbors | include ^BGP neighbor is|^For address family")
+           context=("show ip bgp all neighbors | include ^BGP neighbor is|^For address family",
+                    "show ip bgp all neighbors | include ^BGP neighbor is|BGP state ="))
 def bgp(output: str, neighbors: str = "") -> BgpNeighbors:
     """The summary has state and prefix counts; only the neighbour list names the VRF.
 
     A neighbour has a row in the section of every family it is configured for.
     """
     out: dict[str, BgpNeighbor] = {}
-    vrfs = _bgp_vrfs(neighbors)
+    vrfs, states = _bgp_vrfs(neighbors), _bgp_states(neighbors)
     for family, address, remote_as, last in _bgp_rows(output):
         # One address can be a neighbour in two VRFs; both commands list them in
         # the same order, so take them off the front as they come.
@@ -216,14 +234,18 @@ def bgp(output: str, neighbors: str = "") -> BgpNeighbors:
             raise ParseError(f"can't tell which VRF BGP neighbour {address} is in")
         vrf = match[1] if match else "default"
         received = to_int(last)
-        up = received is not None or last == _BGP_NOT_NEGOTIATED
+        unsaid = last == _BGP_NOT_NEGOTIATED
+        state = (states.get((address, vrf), "idle") if unsaid else
+                 "established" if received is not None else bgp_state(last))
         peer = out.setdefault(f"{vrf}|{address}", BgpNeighbor(
             vrf=vrf,
             address=address,
             remote_as=remote_as,
-            state="established" if up else bgp_state(last),  # type: ignore[arg-type]
+            state=state,  # type: ignore[arg-type]
             admin_up=not bgp_shut(last),
         ))
+        if not unsaid:                      # it may have been "(NoNeg)" in the section before
+            peer.state = state  # type: ignore[assignment]
         counted = _BGP_FAMILIES.get(family)
         if counted is None or (family.startswith("VPN") and vrf == "default"):
             # A section this model has no family for. The VPN sections are among them

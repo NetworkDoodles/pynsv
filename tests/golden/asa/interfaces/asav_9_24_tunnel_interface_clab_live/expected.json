@@ -1,0 +1,85 @@
+{
+  "interfaces": {
+    "GigabitEthernet0/0": {
+      "name": "GigabitEthernet0/0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": "to the other firewall",
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "aa:c1:ab:ca:70:83",
+      "ipv4": [
+        "10.5.0.1/24"
+      ],
+      "ipv6": [
+        "2001:db8:5::1/64",
+        "fe80::a8c1:abff:feca:7083/64"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Management0/0": {
+      "name": "Management0/0",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": 1000,
+      "mac_address": "0c:00:46:d2:5b:00",
+      "ipv4": [
+        "10.0.0.15/24"
+      ],
+      "ipv6": [
+        "2001:db8::2/64",
+        "fe80::e00:46ff:fed2:5b00/64"
+      ],
+      "in_errors": 0,
+      "out_errors": 0
+    },
+    "Loopback1": {
+      "name": "Loopback1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.7.1.1/24"
+      ],
+      "ipv6": [],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "Tunnel1": {
+      "name": "Tunnel1",
+      "admin_up": true,
+      "oper_up": true,
+      "description": null,
+      "mtu": 1422,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.6.0.1/30"
+      ],
+      "ipv6": [],
+      "in_errors": null,
+      "out_errors": null
+    },
+    "Tunnel2": {
+      "name": "Tunnel2",
+      "admin_up": true,
+      "oper_up": false,
+      "description": null,
+      "mtu": 1500,
+      "speed_mbps": null,
+      "mac_address": null,
+      "ipv4": [
+        "10.6.0.5/30"
+      ],
+      "ipv6": [],
+      "in_errors": null,
+      "out_errors": null
+    }
+  }
+}

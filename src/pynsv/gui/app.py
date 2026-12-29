@@ -60,8 +60,8 @@ class Same:
 def _together(found: Comparison) -> list[Same]:
     """What is down first, and one line for what happened to several devices alike."""
     order = {name: number for number, name in enumerate(
-        ("interfaces", "port_channels", "bgp", "ospf", "ospfv3", "isis", "gateways",
-         "spanning_tree", "vlans", "vxlan", "health", "lldp", "routes", "arp"))}
+        ("failover", "interfaces", "port_channels", "vpn", "bgp", "ospf", "ospfv3", "isis",
+         "gateways", "spanning_tree", "vlans", "vxlan", "health", "lldp", "routes", "arp"))}
     same: dict[tuple[str, ...], Same] = {}
     for change in found.changes:
         said = words.said(change)

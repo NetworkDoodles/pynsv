@@ -24,7 +24,7 @@ from importlib import import_module
 
 from ..models import FeatureModel
 
-PLATFORMS: tuple[str, ...] = ("iosxe", "nxos", "eos", "junos", "iosxr")
+PLATFORMS: tuple[str, ...] = ("iosxe", "nxos", "eos", "junos", "iosxr", "asa")
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,21 @@
+BGP router identifier 10.255.5.2, local AS number 65102
+BGP table version is 3, main routing table version 3
+2 network entries using 472 bytes of memory
+2 path entries using 208 bytes of memory
+2/2 BGP path/bestpath attribute entries using 416 bytes of memory
+1 BGP AS-PATH entries using 24 bytes of memory
+0 BGP route-map cache entries using 0 bytes of memory
+0 BGP filter-list cache entries using 0 bytes of memory
+BGP using 1120 total bytes of memory
+BGP activity 5/0 prefixes, 6/0 paths, scan interval 60 secs
+
+Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+2001:db8:5::1   4        65101 5       5              3    0    0 00:00:34  1
+BGP neighbor is 10.5.0.1,  context single_vf,  remote AS 65101, external link
+  BGP state = Established, up for 00:00:27
+BGP neighbor is 10.5.0.77,  context single_vf,  remote AS 65177, external link
+  BGP state = Idle
+BGP neighbor is 10.5.0.88,  context single_vf,  remote AS 65188, external link
+  BGP state = Idle
+BGP neighbor is 2001:db8:5::1,  context single_vf,  remote AS 65101, external link
+  BGP state = Established, up for 00:00:35

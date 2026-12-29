@@ -40,6 +40,7 @@ _KNOWN = {
     "ciscoxe": "iosxe", "nxos": "nxos", "cisconxos": "nxos", "cisconexus": "nxos",
     "eos": "eos", "aristaeos": "eos", "junos": "junos", "juniperjunos": "junos",
     "iosxr": "iosxr", "ciscoiosxr": "iosxr", "ciscoxr": "iosxr",
+    "asa": "asa", "ciscoasa": "asa", "asaos": "asa",
 }
 # NetBox ignores a filter it doesn't know and answers with every device, so a typo has to be
 # caught here. Nautobot refuses one itself.

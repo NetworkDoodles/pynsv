@@ -15,6 +15,7 @@ from ..models import (
     MODELS,
     ArpEntry,
     BgpNeighbor,
+    FailoverUnit,
     Gateway,
     Interface,
     IsisNeighbor,
@@ -27,6 +28,7 @@ from ..models import (
     Route,
     StpPort,
     Vni,
+    VpnTunnel,
 )
 from ._yaml import Keys, Mistake, Node, Text
 from .values import (
@@ -77,6 +79,8 @@ _KINDS: dict[type[Record], dict[str, Kind]] = {
     Gateway: {"interface": INTERFACE, "virtual_address": ADDRESS},
     IsisNeighbor: {"interface": INTERFACE},
     Vni: {"remote_vteps": ADDRESS},
+    FailoverUnit: {"failed_interfaces": INTERFACE},
+    VpnTunnel: {"peer": ADDRESS, "interface": INTERFACE},
     LldpNeighbor: {"local_interface": INTERFACE, "remote_port_id": PORT,
                    "remote_chassis_id": CHASSIS, "management_address": CHASSIS},
 }
@@ -220,6 +224,9 @@ TABLES: dict[str, Table] = {
                   "{0.neighbor} on {0.interface} (level {0.level})", "{state: up}"),
     "vxlan": Table("VNI", (("vni", NUMBER),), "{0.vni}", "{remote_vteps: [10.0.0.1]}"),
     "health": Table("health reading", (("name", TEXT),), "{0.kind} {0.name}", "{state: ok}"),
+    "failover": Table("failover unit", (("unit", TEXT),), "{0.unit}", "{state: active}"),
+    "vpn": Table("VPN tunnel", (("peer", ADDRESS), ("remote", PREFIX)),
+                 "to {0.peer} for {0.remote}", "{state: up}"),
 }
 
 

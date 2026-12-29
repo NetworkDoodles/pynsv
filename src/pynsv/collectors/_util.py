@@ -23,6 +23,10 @@ _ABBREVIATIONS: dict[str, dict[str, str]] = {
         "fh": "FourHundredGigE", "be": "Bundle-Ether", "lo": "Loopback", "mg": "MgmtEth",
         "bv": "BVI", "ti": "tunnel-ip", "tt": "tunnel-te",
     },
+    "asa": {
+        "et": "Ethernet", "gi": "GigabitEthernet", "te": "TenGigabitEthernet",
+        "ma": "Management", "po": "Port-channel", "lo": "Loopback", "tu": "Tunnel",
+    },
     "nxos": {"eth": "Ethernet", "lo": "loopback", "po": "port-channel", "vlan": "Vlan"},
     "eos": {
         "et": "Ethernet", "lo": "Loopback", "po": "Port-Channel", "ma": "Management",

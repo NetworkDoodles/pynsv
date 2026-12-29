@@ -1,0 +1,28 @@
+outside is administratively down, line protocol is down
+  IPv6 is enabled, link-local address is fe80::a8c1:abff:fe57:d450 [TENTATIVE]
+  Global unicast address(es):
+    2001:db8:5::2, subnet is 2001:db8:5::/64 [TENTATIVE]
+  Joined group address(es):
+    ff02::1:ff57:d450
+    ff02::2
+    ff02::1:ff00:2
+    ff02::1
+management is up, line protocol is up
+  IPv6 is enabled, link-local address is fe80::e00:89ff:fee7:4900
+  Global unicast address(es):
+    2001:db8::2, subnet is 2001:db8::/64
+  Joined group address(es):
+    ff02::1:ffe7:4900
+    ff02::2
+    ff02::1:ff00:2
+    ff02::1
+  ICMP error messages limited to one every 100 milliseconds
+  ICMP redirects are enabled
+  ND DAD is enabled, number of DAD attempts: 1
+  ND DAD loopback detection enabled
+  ND reachable time is 30000 milliseconds
+  ND advertised reachable time is 0 milliseconds
+  ND advertised retransmit interval is 1000 milliseconds
+  ND router advertisements are sent every 200 seconds
+  ND router advertisements live for 1800 seconds
+  Hosts use stateless autoconfig for addresses.

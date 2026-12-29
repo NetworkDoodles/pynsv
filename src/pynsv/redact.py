@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from .inventory import Testbed
 
 MARK = "<redacted>"
-_DEFAULT_NAMES = ("PYNSV_USERNAME", "PYNSV_PASSWORD")
+_DEFAULT_NAMES = ("PYNSV_USERNAME", "PYNSV_PASSWORD", "PYNSV_ENABLE")
 
 
 class Redactor:
@@ -37,7 +37,8 @@ class Redactor:
     def watch(self, testbed: Testbed) -> None:
         """Start hiding the logins this testbed's devices use. Nothing is ever forgotten."""
         self._watch(tuple(name for device in testbed.devices.values()
-                          for name in (device.username_env, device.password_env)))
+                          for name in (device.username_env, device.password_env,
+                                       device.enable_env)))
 
     def __call__(self, text: str) -> str:
         for value in self._values:

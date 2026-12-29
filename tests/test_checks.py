@@ -553,6 +553,7 @@ def test_every_mistake_is_found_at_once(wrong):
                  "neighbour"),
             (23, "'nothing' looks at nothing. Add interfaces, bgp, ospf, ospfv3, routes, lldp, "
                  "vlans, port_channels, spanning_tree, arp, gateways, isis, vxlan, health, "
+                 "failover, vpn, "
                  "paths, flows or anta"),
             (24, "this check has no name, and a report goes by the names")]]
 
@@ -618,11 +619,12 @@ def test_a_file_that_is_not_right(wrong, text, line, said):
                             "{state: established} here"),
     ("bgp: {10.0.0.1: [up]}", "BGP neighbour 10.0.0.1 takes present, absent or fields such as "
                               "{state: established} here"),
-    ("platform: ios\n    bgp: {count: 1}", "platform is iosxe, nxos, eos, junos or iosxr, "
+    ("platform: ios\n    bgp: {count: 1}", "platform is iosxe, nxos, eos, junos, iosxr or asa, "
                                            "not 'ios'. Did you mean iosxe?"),
     ("colour: red\n    bgp: {count: 1}", "a check has no 'colour'. It has name, devices, "
      "platform, interfaces, bgp, ospf, ospfv3, routes, lldp, "
-     "vlans, port_channels, spanning_tree, arp, gateways, isis, vxlan, health, paths, "
+     "vlans, port_channels, spanning_tree, arp, gateways, isis, vxlan, health, failover, vpn, "
+     "paths, "
      "firewall, flows or anta"),
     ("bgp:\n      count: 1\n    bgp: {count: 2}", "'bgp' is here twice, first on line 3"),
 ])

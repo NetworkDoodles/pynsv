@@ -1,7 +1,7 @@
 # networkdoodles.pynsv
 
 Snapshots, comparisons and checks of network state from a playbook, with
-[pyNSV](https://pynsv.readthedocs.io). It works with Cisco IOS-XE, Cisco IOS-XR, Cisco NX-OS,
+[pyNSV](https://pynsv.readthedocs.io). It works with Cisco IOS-XE, Cisco IOS-XR, Cisco NX-OS, Cisco ASA,
 Arista EOS and Juniper Junos, and only sends `show` commands.
 
 | Module | What it does |

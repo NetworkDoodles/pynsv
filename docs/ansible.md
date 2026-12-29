@@ -80,8 +80,9 @@ ANSIBLE_COLLECTIONS_PATH=../.. ansible-playbook -i inventory.yml change.yml \
 | Variable | Used for |
 |---|---|
 | `ansible_host` | The address. |
-| `ansible_network_os` | The platform: IOS, IOS-XR, NX-OS, EOS or Junos. `pynsv_platform` goes first. |
+| `ansible_network_os` | The platform: IOS, IOS-XR, NX-OS, ASA, EOS or Junos. `pynsv_platform` goes first. |
 | `ansible_user`, `ansible_password` | The login. Without them, `PYNSV_USERNAME` and `PYNSV_PASSWORD` in the environment. |
+| `ansible_become_password` | The enable password of an ASA, if it isn't the login's own. |
 | `ansible_port` | The SSH port, unless the connection is an API. `pynsv_port` goes first. |
 | `pynsv_check_host_key`, `pynsv_legacy_ssh` | The options of the same name in a [testbed](getting-started.md). |
 

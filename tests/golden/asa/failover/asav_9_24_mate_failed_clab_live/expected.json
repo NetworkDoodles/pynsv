@@ -1,0 +1,16 @@
+{
+  "units": {
+    "secondary": {
+      "unit": "secondary",
+      "state": "active",
+      "version": "9.24(1)",
+      "failed_interfaces": []
+    },
+    "primary": {
+      "unit": "primary",
+      "state": "failed",
+      "version": "9.24(1)",
+      "failed_interfaces": []
+    }
+  }
+}

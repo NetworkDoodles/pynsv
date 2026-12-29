@@ -1,0 +1,13 @@
+ Neighbor 10.255.5.2
+    In the area 0 via interface outside
+    Neighbor: interface-id 784887068, link-local address fe80::a8c1:abff:fe57:d450
+    Neighbor priority is 1, State is FULL, 6 state changes
+    DR is 10.255.5.2 BDR is 10.255.5.1
+    Options is 0x000013 in Hello (V6-Bit, E-Bit, R-bit)
+    Options is 0x000013 in DBD (V6-Bit, E-Bit, R-bit)
+    Dead timer due in 0:00:35
+    Neighbor is up for 00:01:39
+    Index 1/1/1, retransmission queue length 0, number of retransmission 0
+    First 0x0000000000000000(0)/0x0000000000000000(0)/0x0000000000000000(0) Next 0x0000000000000000(0)/0x0000000000000000(0)/0x0000000000000000(0)
+    Last retransmission scan length is 0, maximum is 0
+    Last retransmission scan time is 0 msec, maximum is 0 msec

@@ -1,0 +1,6 @@
+Interface                Name                     Security
+GigabitEthernet0/0       outside                    0
+Management0/0            management               100
+Loopback1                inside                   100
+Tunnel1                  vti                        0
+Tunnel2                  vti2                       0

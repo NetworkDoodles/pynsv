@@ -1,0 +1,13 @@
+{
+  "tunnels": {
+    "10.5.0.2|10.7.1.0/24|10.7.2.0/24": {
+      "peer": "10.5.0.2",
+      "local": "10.7.1.0/24",
+      "remote": "10.7.2.0/24",
+      "interface": "GigabitEthernet0/0",
+      "state": "up",
+      "ike": "ikev1",
+      "transform": "esp-aes-256 esp-sha-hmac"
+    }
+  }
+}

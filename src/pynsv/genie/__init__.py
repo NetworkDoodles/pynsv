@@ -53,7 +53,7 @@ class NoGenieParser(GenieError):
 
 # pyNSV platform -> the Genie OS folders to look in, in order. Other names are used as given.
 _OS = {"iosxe": ("iosxe", "ios"), "nxos": ("nxos",), "iosxr": ("iosxr",),
-       "junos": ("junos",), "eos": ()}
+       "junos": ("junos",), "eos": (), "asa": ("asa",)}
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,84 @@
+Interface GigabitEthernet0/0 "outside", is administratively down, line protocol is up
+  Hardware is net_e1000_em, BW 1000 Mbps, DLY 10 usec
+	Auto-Duplex(Full-duplex), Auto-Speed(1000 Mbps)
+	Input flow control is unsupported, output flow control is unsupported
+	MAC address aac1.ab57.d450, MTU 1500
+	IP address 10.5.0.2, subnet mask 255.255.255.0
+	891 packets input, 123748 bytes, 0 no buffer
+	Received 0 broadcasts, 0 runts, 0 giants
+	0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored, 0 abort
+	0 pause input, 0 resume input
+	0 L2 decode drops
+	1092 packets output, 145403 bytes, 0 underruns
+	0 pause output, 0 resume output
+	0 output errors, 0 collisions, 0 interface resets
+	0 late collisions, 0 deferred
+	0 input reset drops, 0 output reset drops
+	input queue (blocks free curr/low): hardware (0/0)
+	output queue (blocks free curr/low): hardware (0/0)
+  Traffic Statistics for "outside":
+	197 packets input, 16100 bytes
+	199 packets output, 15596 bytes
+	7 packets dropped
+      1 minute input rate 0 pkts/sec,  38 bytes/sec
+      1 minute output rate 0 pkts/sec,  33 bytes/sec
+      1 minute drop rate, 0 pkts/sec
+      5 minute input rate 0 pkts/sec,  50 bytes/sec
+      5 minute output rate 0 pkts/sec,  48 bytes/sec
+      5 minute drop rate, 0 pkts/sec
+Interface Management0/0 "management", is up, line protocol is up
+  Hardware is net_e1000_em, BW 1000 Mbps, DLY 10 usec
+	Auto-Duplex(Full-duplex), Auto-Speed(1000 Mbps)
+	Input flow control is unsupported, output flow control is unsupported
+	MAC address 0c00.89e7.4900, MTU 1500
+	IP address 10.0.0.15, subnet mask 255.255.255.0
+	5943 packets input, 457297 bytes, 0 no buffer
+	Received 0 broadcasts, 0 runts, 0 giants
+	0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored, 0 abort
+	0 pause input, 0 resume input
+	0 L2 decode drops
+	6012 packets output, 840396 bytes, 0 underruns
+	0 pause output, 0 resume output
+	0 output errors, 0 collisions, 0 interface resets
+	0 late collisions, 0 deferred
+	0 input reset drops, 0 output reset drops
+	input queue (blocks free curr/low): hardware (0/0)
+	output queue (blocks free curr/low): hardware (0/0)
+  Traffic Statistics for "management":
+	4185 packets input, 206186 bytes
+	4389 packets output, 516028 bytes
+	24 packets dropped
+      1 minute input rate 0 pkts/sec,  1 bytes/sec
+      1 minute output rate 0 pkts/sec,  0 bytes/sec
+      1 minute drop rate, 0 pkts/sec
+      5 minute input rate 8 pkts/sec,  430 bytes/sec
+      5 minute output rate 9 pkts/sec,  1079 bytes/sec
+      5 minute drop rate, 0 pkts/sec
+Interface Loopback1 "inside", is up, line protocol is up
+  Hardware is Virtual	MAC address 0000.0000.0000, MTU 1500
+	IP address 10.7.2.1, subnet mask 255.255.255.0
+  L2 Interface. L3 cluster mode is active
+  Traffic Statistics for "inside":
+	9 packets input, 828 bytes
+	9 packets output, 828 bytes
+	1 packets dropped
+      1 minute input rate 0 pkts/sec,  0 bytes/sec
+      1 minute output rate 0 pkts/sec,  0 bytes/sec
+      1 minute drop rate, 0 pkts/sec
+      5 minute input rate 0 pkts/sec,  2 bytes/sec
+      5 minute output rate 0 pkts/sec,  2 bytes/sec
+      5 minute drop rate, 0 pkts/sec
+Interface Loopback2 "spare", is administratively down, line protocol is up
+  Hardware is Virtual	MAC address 0000.0000.0000, MTU 1500
+	IP address 10.8.2.1, subnet mask 255.255.255.0
+  L2 Interface. L3 cluster mode is active
+  Traffic Statistics for "spare":
+	1 packets input, 28 bytes
+	1 packets output, 28 bytes
+	1 packets dropped
+      1 minute input rate 0 pkts/sec,  0 bytes/sec
+      1 minute output rate 0 pkts/sec,  0 bytes/sec
+      1 minute drop rate, 0 pkts/sec
+      5 minute input rate 0 pkts/sec,  0 bytes/sec
+      5 minute output rate 0 pkts/sec,  0 bytes/sec
+      5 minute drop rate, 0 pkts/sec

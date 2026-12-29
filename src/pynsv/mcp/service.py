@@ -41,6 +41,7 @@ from ..compare import Comparison, Table, as_row, compare, status, tried
 from ..inventory import Device, InventoryError, Testbed, load_testbed
 from ..models import FEATURES, MODELS
 from ..models.bgp import BgpState
+from ..models.failover import FailoverState
 from ..models.gateways import GatewayState
 from ..models.health import HealthState
 from ..models.ospf import OspfState
@@ -163,6 +164,14 @@ _FACTS: dict[str, _Facts] = {
     "health": _Facts(
         "CPU, memory, temperature, fans and power supplies: what the device says of each, and "
         "how much is in use.", "kind|name", ("state",), ("state", "kind")),
+    "failover": _Facts(
+        "The two units of a firewall failover pair: which is active, the software of each and "
+        "its failed interfaces. No units means that failover is off.",
+        "primary or secondary", ("state",), ("state",)),
+    "vpn": _Facts(
+        "Site-to-site IPsec tunnels: peer, the networks each carries, state and encryption. A "
+        "tunnel that is down may not be listed.", "peer|local|remote",
+        ("interface", "state"), ("state",)),
 }
 _STATES: dict[str, tuple[str, ...]] = {
     "interfaces": ("up", "down", "admin_down"),
@@ -173,6 +182,8 @@ _STATES: dict[str, tuple[str, ...]] = {
     "gateways": get_args(GatewayState),
     "isis": ("up", "init", "down"),
     "health": get_args(HealthState),
+    "failover": get_args(FailoverState),
+    "vpn": ("up", "down"),
 }
 _PROTOCOLS: tuple[str, ...] = get_args(RouteProtocol)
 

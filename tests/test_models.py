@@ -39,9 +39,10 @@ def test_an_error_counter_too_high_to_be_a_count_is_not_reported():
 
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)
 def test_a_connected_route_has_the_same_shape_everywhere(platform):
-    route = (_basic(platform, "routes", "xrv9k_7_4_clab_live").routes["default|10.1.23.0/30"]
-             if platform == "iosxr" else
-             _basic(platform, "routes").routes["default|10.0.12.0/30"])
+    case, prefix = {"iosxr": ("xrv9k_7_4_clab_live", "10.1.23.0/30"),
+                    "asa": ("asav_9_24_clab_live", "10.5.0.0/24")}.get(
+                        platform, ("basic", "10.0.12.0/30"))
+    route = _basic(platform, "routes", case).routes[f"default|{prefix}"]
     assert route.protocol == "connected"
     assert (route.preference, route.metric) == (0, 0)
     (hop,) = route.next_hops
@@ -50,7 +51,8 @@ def test_a_connected_route_has_the_same_shape_everywhere(platform):
 
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)
 def test_ecmp_next_hops_are_sorted(platform):
-    case = {"iosxe": "ecmp", "iosxr": "xrv9k_7_4_clab_live"}.get(platform, "basic")
+    case = {"iosxe": "ecmp", "iosxr": "xrv9k_7_4_clab_live",
+            "asa": "asav_9_24_clab_live"}.get(platform, "basic")
     text = (GOLDEN / platform / "routes" / case / "input.txt").read_text()
     multi = [r for r in collectors.get(platform, "routes").parse(text).routes.values()
              if len(r.next_hops) > 1]
@@ -63,7 +65,8 @@ def test_ecmp_next_hops_are_sorted(platform):
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)
 def test_an_established_bgp_peer_reports_prefixes_and_a_down_one_does_not(platform):
     case = {"iosxe": "iol_17_18_vrf_clab_live",
-            "iosxr": "xrv9k_7_4_neighbor_shut_clab_live"}.get(platform, "basic")
+            "iosxr": "xrv9k_7_4_neighbor_shut_clab_live",
+            "asa": "asav_9_24_neighbor_shut_clab_live"}.get(platform, "basic")
     peers = _basic(platform, "bgp", case).neighbors.values()
     assert any(p.state == "established" and p.prefixes_received is not None for p in peers)
     assert all(p.prefixes_received is None for p in peers if p.state != "established")
@@ -71,7 +74,7 @@ def test_an_established_bgp_peer_reports_prefixes_and_a_down_one_does_not(platfo
 
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)
 def test_mac_addresses_are_normalized(platform):
-    case = "xrv9k_7_4_clab_live" if platform == "iosxr" else "basic"
+    case = {"iosxr": "xrv9k_7_4_clab_live", "asa": "asav_9_24_clab_live"}.get(platform, "basic")
     macs = [i.mac_address for i in _basic(platform, "interfaces", case).interfaces.values()
             if i.mac_address]
     assert macs and all(len(m) == 17 and m == m.lower() and m.count(":") == 5 for m in macs)
@@ -314,7 +317,7 @@ def test_junos_leaves_out_the_multicast_realms():
 # --- IPv6
 
 IPV6_CASES = {"iosxe": "iol_17_18", "eos": "ceos_4_37", "nxos": "n9kv_9_3", "junos": "evo_26_2",
-              "iosxr": "xrv9k_7_4"}
+              "iosxr": "xrv9k_7_4", "asa": "asav_9_24"}
 
 
 @pytest.mark.parametrize("platform", collectors.PLATFORMS)
@@ -350,10 +353,11 @@ def test_iosxe_reads_a_bgp_row_that_wraps_and_a_dotted_as_number():
 # --- BGP: address families, and neighbours that are shut down
 
 BGP_CASES = {"iosxe": "iol_17_18", "eos": "ceos_4_37", "nxos": "n9kv_9_3", "junos": "evo_26_2",
-             "iosxr": "xrv9k_7_4"}
+             "iosxr": "xrv9k_7_4", "asa": "asav_9_24"}
 
 
-@pytest.mark.parametrize("platform", collectors.PLATFORMS)
+# A session on an ASA carries the family of its address, and there are no VRFs.
+@pytest.mark.parametrize("platform", sorted(set(collectors.PLATFORMS) - {"asa"}))
 def test_a_bgp_session_that_carries_both_families_has_a_count_for_each(platform):
     peers = _basic(platform, "bgp", f"{BGP_CASES[platform]}_both_families_clab_live").neighbors
     both = [p for p in peers.values() if list(p.address_families) == ["ipv4", "ipv6"]]
@@ -401,15 +405,28 @@ def test_a_bgp_snapshot_holds_the_families_and_not_their_total():
         "ipv4": {"prefixes_received": 2}, "ipv6": {"prefixes_received": 2}}
 
 
-def test_iosxe_reads_a_family_that_was_not_agreed_as_a_session_that_is_up():
-    """'(NoNeg)' stands where the count would be. It is not a state."""
-    summary = (
-        "For address family: IPv6 Unicast\n"
-        "Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd\n"
-        "10.1.0.2        4        65002       0       0        1    0    0 never    (NoNeg)\n")
-    (peer,) = collectors.get("iosxe", "bgp").read(summary, "").neighbors.values()
-    assert (peer.state, peer.admin_up, peer.prefixes_received) == ("established", True, None)
-    assert peer.address_families == {"ipv6": BgpAddressFamily()}
+def test_iosxe_does_not_take_a_family_that_was_not_agreed_for_a_state():
+    """'(NoNeg)' stands where the count or the state would be. The session can be up or down."""
+    heading = ("For address family: {} Unicast\n"
+               "Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  "
+               "State/PfxRcd\n")
+    unsaid = "10.1.0.2        4        65002       0       0        1    0    0 never    (NoNeg)\n"
+    read = collectors.get("iosxe", "bgp").read
+
+    def state(text, context=""):
+        (peer,) = read(text, context).neighbors.values()
+        assert "ipv6" in peer.address_families and peer.admin_up
+        assert peer.address_families["ipv6"].prefixes_received is None
+        return peer.state
+
+    ipv6 = heading.format("IPv6") + unsaid
+    ipv4 = heading.format("IPv4") + unsaid.replace("(NoNeg)", "7")
+    assert state(ipv4 + ipv6) == state(ipv6 + ipv4) == "established"
+    assert state(ipv6) == "idle"            # nothing says that it is up
+    says = "BGP neighbor is 10.1.0.2,  remote AS 65002\n  BGP state = {}, for a while"
+    listing = "For address family: IPv6 Unicast\nBGP neighbor is 10.1.0.2,  remote AS 65002\n"
+    assert state(ipv6, listing + says.format("Established")) == "established"
+    assert state(ipv6, listing + says.format("Active")) == "active"
 
 
 def test_iosxe_lists_a_neighbour_that_carries_only_vpn_routes_without_a_family():

@@ -10,16 +10,17 @@ What each platform has been run against, and what it can't tell you. Run
 | `iosxe` | Catalyst 9300 (17.9), Catalyst 9800 controller (17.12), 2960X (IOS 15.2), IOSv 15.9, IOL 17.18 | Classic IOS works under the same platform name |
 | `iosxr` | XRv 9000 7.4 | No hardware router has been tested |
 | `nxos` | Nexus 9000v 9.3 | |
+| `asa` | ASAv 9.24 | No hardware ASA has been tested, nor one with contexts |
 | `eos` | cEOS 4.37 | |
 | `junos` | Junos OS Evolved 26.2 (vJunosEvolved), Junos 26.2 (vJunos-router) | SRX and EX have not been tested |
 
-BGP, OSPF and LLDP were up on all five when the test cases under
+BGP, OSPF and LLDP (which an ASA doesn't speak) were up on all six when the test cases under
 `tests/golden/*/*/*live*` were captured. IPv6 routes and IPv6 BGP sessions were
-captured on IOSv, IOL, XRv 9000, cEOS, Nexus 9000v and Junos OS Evolved. OSPFv3 in both
+captured on IOSv, IOL, XRv 9000, ASAv, cEOS, Nexus 9000v and Junos OS Evolved. OSPFv3 in both
 address families, in the default table and in a VRF, was captured on IOSv, IOL,
-cEOS and Junos OS Evolved, and for IPv6 only on XRv 9000. BGP sessions that carry IPv4 and IPv6 together, in
+cEOS and Junos OS Evolved, and for IPv6 only on XRv 9000 and ASAv. BGP sessions that carry IPv4 and IPv6 together, in
 the default table and in a VRF, and a neighbour shut down in the config were
-captured on all of these and Nexus 9000v. A session with an address family
+captured on all of these but ASAv, and on Nexus 9000v. A session with an address family
 configured on one end only was captured on IOSv, IOL, cEOS and Nexus 9000v, and so were sessions
 that carry only EVPN or VPNv4 routes.
 
@@ -29,16 +30,19 @@ IPv6 groups of HSRP and VRRP, and IS-IS in a VRF have not been tested.
 IOS-XR's were captured on XRv 9000 7.4, and VXLAN on cEOS 4.37 with an EVPN fabric of two switches.
 
 Health was captured on a Catalyst 9300 (17.9), a Catalyst 9800-CL (17.12), a 2960X (IOS 15.2),
-XRv 9000, cEOS and Nexus 9000v.
+XRv 9000, cEOS, Nexus 9000v and ASAv.
+
+Failover was captured on a pair of ASAv: healthy, after a switch to the other unit, with one unit
+gone, and off. VPN was captured with IKEv2 on a tunnel interface and with IKEv1 and a crypto map.
 
 ## Known limits
 
 **Health**
 
 - Fans, temperature and power supplies are read on IOS-XE and classic IOS only. NX-OS, EOS and
-  IOS-XR were captured on virtual devices, which have none, so those three give CPU and memory.
+  IOS-XR were captured on virtual devices, which have none, so those three and the ASA give CPU and memory.
 - Stacks and modular chassis have not been tested.
-- The CPU is the five-minute average on classic IOS and IOS-XR, and the use at that moment on
+- The CPU is the five-minute average on classic IOS, IOS-XR and ASA, and the use at that moment on
   IOS-XE, NX-OS and EOS.
 
 **IOS-XE**
@@ -73,6 +77,8 @@ XRv 9000, cEOS and Nexus 9000v.
   neighbour in any other part of the summary is listed with its state and no
   address families: an EVPN session, or a VPNv4 session outside a VRF, whose
   count is of VPN routes.
+- `(NoNeg)` in the BGP summary says that a family was not agreed, and nothing of the session. The
+  state then comes from the neighbour list.
 - Virtual images (IOSv, IOL) print no speed line, so `speed_mbps` is empty there.
 - `show interfaces` doesn't list IPv6 addresses, so `ipv6` of an interface is `None`. The
   global ones are in the routing table, each as a `/128`.
@@ -122,6 +128,21 @@ XRv 9000, cEOS and Nexus 9000v.
 - A backup path, which the device marks `(!)`, is left out of the next hops.
 - VLANs and spanning tree are not read.
 - HSRP and VRRP were captured for IPv4 only, and IS-IS on a point-to-point link at level 2.
+
+**ASA**
+
+- It logs in and goes to enable mode, which most show commands need. The enable password is
+  `PYNSV_ENABLE`, or the login's own if that isn't set.
+- Its tables call an interface by its `nameif`, such as `outside`. pyNSV gives the interface its own
+  name, such as `GigabitEthernet0/0`, so that the tables fit together. `show nameif` has the pairs.
+- It has no LLDP.
+- OSPFv3 is read for IPv6 only.
+- Multiple contexts have not been tested. Failover with two active units, one for each group of
+  contexts, is refused.
+- Fans, temperature and power supplies are not read.
+- A path through an ASA goes by its routes. What its rules let through is in
+  [Firewalls](firewalls.md), and goes by the saved config.
+- FTD has not been tested.
 
 **Junos**
 

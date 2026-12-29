@@ -12,26 +12,26 @@ short function you can read and fix.
 
 Documentation: <https://pynsv.readthedocs.io>
 
-> **Status: early.** All five platforms have been run against real devices or lab
+> **Status: early.** All six platforms have been run against real devices or lab
 > images, with live BGP, OSPF and LLDP, and their test cases include output
 > captured from them: IOS-XE (Catalyst 9300, Catalyst 9800, 2960X on IOS 15.2,
-> IOSv, IOL), IOS-XR (XRv 9000 7.4), NX-OS (Nexus 9000v 9.3), EOS (cEOS 4.37) and Junos (Junos OS
-> Evolved 26.2 on vJunosEvolved, Junos 26.2 on vJunos-router). SRX and EX have
+> IOSv, IOL), IOS-XR (XRv 9000 7.4), ASA (ASAv 9.24), NX-OS (Nexus 9000v 9.3), EOS (cEOS 4.37)
+> and Junos (Junos OS Evolved 26.2 on vJunosEvolved, Junos 26.2 on vJunos-router). SRX and EX have
 > not been tested.
 
 ## What it reads
 
-| Feature | Cisco IOS-XE | Cisco IOS-XR | Cisco NX-OS | Arista EOS | Juniper Junos |
-|---|---|---|---|---|---|
-| Interfaces | text | text | JSON | JSON | JSON |
-| BGP neighbours | text | text | JSON | JSON | JSON |
-| OSPF neighbours | text | text | JSON | JSON | JSON |
-| OSPFv3 neighbours | text | text | JSON | JSON | JSON |
-| Routing table | text | text | JSON | JSON | JSON |
-| LLDP neighbours | text | text | JSON | JSON | JSON |
+| Feature | Cisco IOS-XE | Cisco IOS-XR | Cisco ASA | Cisco NX-OS | Arista EOS | Juniper Junos |
+|---|---|---|---|---|---|---|
+| Interfaces | text | text | text | JSON | JSON | JSON |
+| BGP neighbours | text | text | text | JSON | JSON | JSON |
+| OSPF neighbours | text | text | text | JSON | JSON | JSON |
+| OSPFv3 neighbours | text | text | text | JSON | JSON | JSON |
+| Routing table | text | text | text | JSON | JSON | JSON |
+| LLDP neighbours | text | text | no | JSON | JSON | JSON |
 
 IOS-XE text is parsed with [ntc-templates](https://github.com/networktocode/ntc-templates),
-and IOS-XR text by pyNSV itself. The others use the device's own JSON. `pynsv collectors` lists the exact
+and IOS-XR and ASA text by pyNSV itself. The others use the device's own JSON. `pynsv collectors` lists the exact
 command each one sends. [docs/models.md](https://pynsv.readthedocs.io/en/latest/models/) describes every field, and
 [docs/platforms.md](https://pynsv.readthedocs.io/en/latest/platforms/) lists what each platform was tested on
 and what it can't report.
@@ -95,7 +95,7 @@ uv run pytest --testbed testbed.yaml --replay recordings/after
 devices:
   leaf1:
     host: 192.0.2.11
-    platform: eos        # iosxe, iosxr, nxos, eos or junos
+    platform: eos        # iosxe, iosxr, nxos, asa, eos or junos
 ```
 
 ```bash

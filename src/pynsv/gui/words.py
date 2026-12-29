@@ -14,12 +14,12 @@ from ..snapshot import Change
 Look = Literal["red", "amber", "green", "cyan"]
 _ORDER: dict[Look, int] = {"red": 0, "amber": 1, "green": 2, "cyan": 3}
 PLATFORMS = {"iosxe": "Cisco IOS-XE", "nxos": "Cisco NX-OS", "eos": "Arista EOS",
-             "junos": "Juniper Junos", "iosxr": "Cisco IOS-XR"}
+             "junos": "Juniper Junos", "iosxr": "Cisco IOS-XR", "asa": "Cisco ASA"}
 FEATURES = {"interfaces": "Interfaces", "bgp": "BGP", "ospf": "OSPF", "ospfv3": "OSPFv3",
             "routes": "Routes", "lldp": "LLDP", "vlans": "VLANs",
             "port_channels": "Port-channels", "spanning_tree": "Spanning tree", "arp": "ARP",
             "gateways": "HSRP and VRRP", "isis": "IS-IS", "vxlan": "VXLAN",
-            "health": "Health"}
+            "health": "Health", "failover": "Failover", "vpn": "VPN"}
 # How a field is called where only taking out the underscores won't do.
 _FIELDS = {
     "vrf": "VRF", "mtu": "MTU", "ipv4": "IPv4", "ipv6": "IPv6", "mac_address": "MAC address",
@@ -29,7 +29,7 @@ _FIELDS = {
     "address_family": "Family", "next_hops": "Next hops", "local_interface": "Interface",
     "remote_system_name": "Neighbour", "remote_port_id": "Its port",
     "percent": "In use (%)", "celsius": "°C",
-    "vlan_id": "VLAN", "vni": "VNI", "remote_vteps": "Remote VTEPs",
+    "vlan_id": "VLAN", "vni": "VNI", "remote_vteps": "Remote VTEPs", "ike": "IKE",
     "remote_port_description": "Port description", "remote_chassis_id": "Chassis ID"}
 
 
@@ -133,6 +133,10 @@ def _record(change: Change) -> str:
         return f"VLAN {key}"
     if change.feature == "vxlan":
         return f"VNI {key}"
+    if change.feature == "failover":
+        return f"{key.capitalize()} unit"
+    if change.feature == "vpn" and len(parts) > 2:
+        return f"VPN tunnel to {parts[0]} for {parts[2]}"
     if change.feature == "health":
         return f"{parts[0].upper() if parts[0] == 'cpu' else parts[0].capitalize()} {rest}"
     if change.feature == "port_channels":
@@ -174,6 +178,18 @@ def _state(good: str) -> Callable[[Change, str, str], Said]:
     return tell
 
 
+def _unit(change: Change, record: str, name: str) -> Said:
+    """Either unit may be the active one, so a switch from one to the other is no failure."""
+    before, after = sides(change)
+    if after in ("failed", "absent"):
+        result, look = "Down", "red"
+    elif before in ("failed", "absent"):
+        result, look = "Up", "green"
+    else:
+        result, look = "Changed", "amber"
+    return Said(change, _record(change), name, before, after, result, look)
+
+
 def _next_hops(change: Change, record: str, name: str) -> Said:
     before, after = change.before or [], change.after or []
     result, look = (("Fewer", "amber") if len(after) < len(before) else
@@ -209,4 +225,6 @@ _TELL: dict[tuple[str, str], Callable[[Change, str, str], Said]] = {
     ("routes", "next_hops"): _next_hops,
     ("isis", "state"): _state("up"),
     ("spanning_tree", "state"): _state("forwarding"),
+    ("vpn", "state"): _state("up"),
+    ("failover", "state"): _unit,
 }

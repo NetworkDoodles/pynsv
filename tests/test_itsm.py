@@ -25,6 +25,7 @@ EOS = "Arista Networks EOS version 4.32.1F running on an Arista Networks DCS-705
 JUNOS = "Juniper Networks, Inc. mx204 internet router, kernel JUNOS 22.4R3.25"
 IOSXR = "Cisco IOS XR Software (NCS-5500), Version 7.5.2"
 ASA = "Cisco Adaptive Security Appliance Version 9.16(4)"
+PANOS = "Palo Alto Networks PA-400 series firewall"
 
 
 class Server(ThreadingHTTPServer):
@@ -123,8 +124,9 @@ def item(name, said=IOSXE, address="192.0.2.1", model="C9300-48P", **more):
 
 
 WHAT = [("sw1", IOSXE), ("n1", NXOS), ("leaf1", EOS), ("mx1", JUNOS), ("xr1", IOSXR),
-        ("fw1", ASA)]
-KNOWN = {"sw1": "iosxe", "n1": "nxos", "leaf1": "eos", "mx1": "junos", "xr1": "iosxr"}
+        ("asa1", ASA), ("fw1", PANOS)]
+KNOWN = {"sw1": "iosxe", "n1": "nxos", "leaf1": "eos", "mx1": "junos", "xr1": "iosxr",
+         "asa1": "asa"}
 
 
 def platforms(found):

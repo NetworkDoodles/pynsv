@@ -62,7 +62,7 @@ uv run pynsv check --checks checks.yaml --testbed testbed.yaml --replay recordin
 devices:
   leaf1:
     host: 192.0.2.11
-    platform: eos        # iosxe, iosxr, nxos, eos or junos
+    platform: eos        # iosxe, iosxr, nxos, asa, eos or junos
 ```
 
 ```bash
@@ -72,7 +72,8 @@ pynsv learn --testbed lab.yaml --record recordings/today -o today.snapshot.json
 ```
 
 Passwords are read from the environment and are not accepted in the testbed
-file. `--record` saves what each device said, with passwords and keys removed,
+file. An ASA also asks for an enable password: set `PYNSV_ENABLE` if it isn't the
+login's own password. `--record` saves what each device said, with passwords and keys removed,
 so the run can be replayed later or turned into a test case. Read a recording
 before you share it: the scrubbing is a safety net, not a guarantee.
 
