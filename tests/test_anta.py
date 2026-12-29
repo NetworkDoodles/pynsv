@@ -243,7 +243,7 @@ def test_a_snapshot_cant_tell(folder, capsys):
     path = catalog(folder, UPTIME)
     snapshot = "examples/prepost/baseline.json"
     assert main(["check", "--checks", str(path), "--snapshot", snapshot]) == 2
-    assert "use --testbed" in capsys.readouterr().out
+    assert "a snapshot can't answer them" in capsys.readouterr().out
     (result,) = checks.run(checks.load(path), Snapshot.load(snapshot))
     assert result.outcome == "not_checked"
 

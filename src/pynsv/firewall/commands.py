@@ -7,10 +7,12 @@ from pathlib import Path
 
 from .asa import Firewall
 from .asa_config import SNORT, read_config
+from .audit import audit, difference
+from .audit import written as _written
 from .flow import Flow
 from .packet_tracer import command
 from .ranges import show_address, show_service
-from .rules import Change, Rule, changes, never_match
+from .rules import Change
 
 _SHOWN = 5      # how many of the old rules to name that a new one takes traffic from
 _TITLES = {(True, "allowed"): "Now allowed", (True, "blocked"): "Now blocked",
@@ -56,10 +58,6 @@ def flow(config: str, asked: Flow, expect: str | None = None) -> int:
     return 0 if answer.verdict == "allowed" else 1
 
 
-def _written(rule: Rule) -> str:
-    return rule.label if rule.built_in else f"{rule.label}: {rule.text}"
-
-
 def _count(number: int, what: str) -> str:
     return f"{number} {what}{'' if number == 1 else 's'}"
 
@@ -75,12 +73,8 @@ def _unread(firewalls: Iterable[Firewall]) -> list[str]:
 def rules(config: str) -> int:
     """List the rules that do nothing. 0: none. 1: some. 2: not every line could be read."""
     firewall = _load(config)
-    lists = firewall.lists.values()
-    judged = [never_match(rules) for rules in lists]
-    hidden = [h for found, _ in judged for h in found]
-    hard = [r for _, rules in judged for r in rules]
-    every = {r.key: r for rules in lists for r in rules if not r.built_in}
-    certain = [h for h in hidden if h.matters is not None]
+    found = audit(firewall)
+    hidden, hard, every, certain = found.hidden, found.hard, found.every, found.certain
     print(f"{firewall.name} ({firewall.kind}): {_count(len(every), 'rule')}, "
           + (f"{len(certain)} of them" if certain else "none found that") + " can never match")
     for wrong, title in ((True, "Never match, so what they say doesn't happen"),
@@ -97,14 +91,10 @@ def rules(config: str) -> int:
                 print(f"    and {_count(len(h.by) - _SHOWN, 'more rule')}")
             if not h.by:
                 print("    it names nothing to match")
-    counts: dict[tuple[object, ...], int] = {}
-    for rule in (r for rules in lists for r in rules if r.hits is not None):
-        counts[rule.key] = counts.get(rule.key, 0) + (rule.hits or 0)
-    dead = {h.rule.key for h in hidden}
-    if unused := [every[key] for key, hits in counts.items() if not hits and key not in dead]:
+    if found.unused:
         print("\nNot hit since the counters were last cleared" if firewall.kind != "FTD" else
               "\nNot hit in this list. Snort can have used them: show rule hits has its count")
-        print("\n".join(f"  {_written(rule)}" for rule in unused))
+        print("\n".join(f"  {_written(rule)}" for rule in found.unused))
     if hard:
         print("\nToo tangled to tell")
         print("\n".join(f"  {_written(rule)}" for rule in hard))
@@ -120,12 +110,8 @@ def rules(config: str) -> int:
 def compare(old: str, new: str) -> int:
     """Say what a change of rules does. 0: nothing. 1: something. 2: not all could be compared."""
     was, now = _load(old), _load(new)
-    one, other = was.lists, now.lists
-    found = [changes(rules, other[name]) for name, rules in one.items() if name in other]
-    listed = [change for part, _ in found for change in part]
-    hard = [rule for _, part in found for rule in part]
-    inspects = any(rule.action == "inspect"
-                   for lists in (one, other) for rules in lists.values() for rule in rules)
+    found = difference(was, now)
+    listed, hard, inspects = found.changes, found.hard, found.inspects
     print(f"{old} to {new}: " + (
         _count(len(listed), "change") if listed else "the same rules decide" if inspects else
         "the rules let the same connections through"))
@@ -140,9 +126,8 @@ def compare(old: str, new: str) -> int:
     if hard:
         print("\nToo tangled to compare")
         print("\n".join(f"  {_written(rule)}" for rule in hard))
-    apart = [what for what, before in was.besides.items() if before != now.besides[what]]
-    apart += [f"the access list {name}, which only {old if name in one else new} has"
-              for name in sorted(one.keys() ^ other.keys())]
+    apart = [*found.apart, *(f"the access list {name}, which only {old if before else new} has"
+                             for name, before in found.only)]
     if apart:
         print("\nAlso different, but not compared")
         print("\n".join(f"  {what}" for what in apart))

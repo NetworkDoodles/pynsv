@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 import pynsv
+from pynsv.collectors import PLATFORMS
 from pynsv.inventory import Device
 from pynsv.mcp import main
 from pynsv.mcp.config import Settings
@@ -24,7 +25,8 @@ Client, StdioServerParameters = mcp.Client, mcp.StdioServerParameters
 
 TOOLS = ["pynsv_list_devices", "pynsv_list_features", "pynsv_get_state", "pynsv_take_snapshot",
          "pynsv_list_snapshots", "pynsv_diff_snapshots", "pynsv_check_baseline",
-         "pynsv_trace_path", "pynsv_compare_paths", "pynsv_parse_output"]
+         "pynsv_trace_path", "pynsv_compare_paths", "pynsv_run_checks",
+         "pynsv_firewall_flow", "pynsv_firewall_rules", "pynsv_parse_output"]
 USERNAME, PASSWORD = "canary-user-7f3a", "canary-pass-9c1e"
 GOLDEN = Path("tests/golden")
 
@@ -114,13 +116,24 @@ async def test_the_tools_are_listed_and_described(client):
 
 
 @pytest.mark.anyio
+async def test_the_descriptions_name_every_platform_and_table(client):
+    said = client.instructions + json.dumps(
+        [t.model_dump(mode="json") for t in (await client.list_tools()).tools])
+    for name in (*MODELS, *PLATFORMS):
+        assert name in said, name
+    for tool in TOOLS:
+        assert tool in client.instructions or tool in (
+            "pynsv_list_snapshots",), f"the instructions don't say when to use {tool}"
+
+
+@pytest.mark.anyio
 async def test_only_taking_a_snapshot_writes_anything(client):
     hints = {t.name: t.annotations for t in (await client.list_tools()).tools}
     assert [name for name, hint in hints.items() if not hint.read_only_hint] == [
         "pynsv_take_snapshot"]
     assert hints["pynsv_take_snapshot"].destructive_hint is False
     assert [name for name, hint in hints.items() if hint.open_world_hint] == [
-        "pynsv_get_state", "pynsv_take_snapshot", "pynsv_check_baseline"]
+        "pynsv_get_state", "pynsv_take_snapshot", "pynsv_check_baseline", "pynsv_run_checks"]
 
 
 @pytest.mark.anyio

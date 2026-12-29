@@ -24,6 +24,8 @@ class Settings:
     replay: Path | None = None          # answer from recordings here; no network
     workers: int = 4                    # devices read at once
     log_level: str = "WARNING"
+    checks: Path | None = None          # the operator's YAML checks: a file or a folder of them
+    firewall_dir: Path | None = None    # saved firewall configs, asked about by name
 
 
 def _path(value: str | None) -> Path | None:
@@ -46,8 +48,9 @@ def parse(argv: Sequence[str] | None = None,
         description="MCP server for pyNSV, on stdio. Reads network state with show "
                     "commands, keeps named snapshots and compares them.",
         epilog="Each option can also be set in the environment: PYNSV_TESTBED, "
-               "PYNSV_TESTBED_FORMAT, PYNSV_SNAPSHOT_DIR, PYNSV_REPLAY, PYNSV_MCP_WORKERS, "
-               "PYNSV_MCP_LOG_LEVEL. Device logins are read from the environment only.")
+               "PYNSV_TESTBED_FORMAT, PYNSV_SNAPSHOT_DIR, PYNSV_CHECKS, "
+               "PYNSV_FIREWALL_DIR, PYNSV_REPLAY, PYNSV_MCP_WORKERS, PYNSV_MCP_LOG_LEVEL. "
+               "Device logins are read from the environment only.")
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--testbed", metavar="FILE", default=env.get("PYNSV_TESTBED") or None,
                         help="the devices to read: a pyNSV testbed (YAML or CSV) or a pyATS one")
@@ -57,6 +60,11 @@ def parse(argv: Sequence[str] | None = None,
     parser.add_argument("--snapshot-dir", metavar="DIR",
                         default=env.get("PYNSV_SNAPSHOT_DIR") or None,
                         help="where named snapshots are written and read")
+    parser.add_argument("--checks", metavar="FILE", default=env.get("PYNSV_CHECKS") or None,
+                        help="the checks pynsv_run_checks makes: a YAML file, or a folder of them")
+    parser.add_argument("--firewall-dir", metavar="DIR",
+                        default=env.get("PYNSV_FIREWALL_DIR") or None,
+                        help="saved ASA and FTD configs, for the firewall tools to go by")
     parser.add_argument("--replay", metavar="DIR", default=env.get("PYNSV_REPLAY") or None,
                         help="answer from recordings in DIR instead of connecting")
     parser.add_argument("--workers", type=_workers, metavar="N",
@@ -73,5 +81,6 @@ def parse(argv: Sequence[str] | None = None,
         parser.error(f"PYNSV_MCP_LOG_LEVEL must be one of {', '.join(LOG_LEVELS)}")
     return Settings(
         testbed=_path(args.testbed), testbed_format=args.testbed_format,
-        snapshot_dir=_path(args.snapshot_dir), replay=_path(args.replay),
+        snapshot_dir=_path(args.snapshot_dir), checks=_path(args.checks),
+        firewall_dir=_path(args.firewall_dir), replay=_path(args.replay),
         workers=args.workers, log_level=args.log_level)

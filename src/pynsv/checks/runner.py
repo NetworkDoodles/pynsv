@@ -28,7 +28,7 @@ from .values import Want
 
 Outcome = Literal["passed", "failed", "not_checked", "skipped"]
 Verdict = Literal["passed", "failed", "incomplete"]
-_LIVE = "ANTA's tests ask the device itself, and this is a snapshot: use --testbed"
+_LIVE = "ANTA's tests ask the device itself, so a snapshot can't answer them"
 
 
 @dataclass(frozen=True)

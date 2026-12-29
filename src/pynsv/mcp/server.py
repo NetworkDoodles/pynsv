@@ -41,6 +41,9 @@ pynsv_list_features says which do.
 - To compare two saved snapshots: pynsv_diff_snapshots.
 - To see which way packets go: pynsv_trace_path. To see what a change did to that: \
 pynsv_compare_paths. Both go by saved snapshots.
+- To see whether what the operator wrote down still holds: pynsv_run_checks.
+- To ask what an ASA or FTD does with a connection: pynsv_firewall_flow. To find rules that \
+do nothing, or what a change of rules does: pynsv_firewall_rules. Both go by saved configs.
 - To read output somebody pasted: pynsv_parse_output.
 
 Every result has a "status": ok, partial, failed or refused. "refused" means the \
@@ -119,7 +122,7 @@ def configure_logging(level: str, redactor: Redactor) -> None:
 def build_server(settings: Settings, factory: TransportFactory | None = None,
                  redactor: Redactor | None = None) -> MCPServer:
     """The server for these settings. ``factory`` replaces how devices are reached, for tests."""
-    service = Service(settings, factory, redactor)
+    does = Service(settings, factory, redactor)
     mcp = MCPServer(
         "pynsv",
         title="pyNSV network state",
@@ -144,10 +147,10 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         limit: Limit = 100,
         offset: Offset = 0,
     ) -> Answer:
-        """List the network devices this server can read: name, platform (iosxe, nxos, eos or
-        junos), management address and port, and whether a login is available for each.
-        Start here: the other tools take these device names."""
-        return _answer(service.list_devices(platform, limit, offset))
+        """List the network devices this server can read: name, platform, management address
+        and port, and whether a login is available for each. Start here: the other tools take
+        these device names."""
+        return _answer(does.list_devices(platform, limit, offset))
 
     @tool("pynsv_list_features", "Describe features", _LOCAL)
     def list_features(
@@ -161,7 +164,7 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         """Describe what can be read: each feature, the fields of its records, the filters
         pynsv_get_state takes for it, and the show commands sent on each platform (the main
         command first). Touches no device."""
-        return _answer(service.list_features(feature, platform))
+        return _answer(does.list_features(feature, platform))
 
     @tool("pynsv_get_state", "Read network state", _READS_DEVICES)
     def get_state(
@@ -203,7 +206,7 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         state, routes by protocol), then one page of records. Filter before raising limit:
         a routing table can hold thousands of routes. A device that could not be read is
         listed under devices with a status other than ok and has nothing in records."""
-        return _answer(service.get_state(feature, devices, snapshot, vrf, prefix, protocol,
+        return _answer(does.get_state(feature, devices, snapshot, vrf, prefix, protocol,
                                          neighbor, interface, state, limit, offset))
 
     @tool("pynsv_take_snapshot", "Save a snapshot", _SAVES_A_FILE)
@@ -220,13 +223,13 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
 
         Returns, per device, how many records were read for each feature and what could not
         be read."""
-        return _answer(service.take_snapshot(name, devices, features))
+        return _answer(does.take_snapshot(name, devices, features))
 
     @tool("pynsv_list_snapshots", "List snapshots", _LOCAL)
     def list_snapshots(limit: Limit = 100, offset: Offset = 0) -> Answer:
         """List the saved snapshots, newest first: the name, when it was taken, how many
         devices it holds, which features, and how many reads failed."""
-        return _answer(service.list_snapshots(limit, offset))
+        return _answer(does.list_snapshots(limit, offset))
 
     @tool("pynsv_diff_snapshots", "Compare two snapshots", _LOCAL)
     def diff_snapshots(
@@ -244,7 +247,7 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
 
         verdict is unchanged only if everything was compared and nothing differs. Anything
         read on one side only is listed under not_compared and is never shown as a change."""
-        return _answer(service.diff_snapshots(before, after, devices, features,
+        return _answer(does.diff_snapshots(before, after, devices, features,
                                               include_volatile, limit, offset))
 
     @tool("pynsv_check_baseline", "Check against a baseline", _READS_DEVICES)
@@ -268,7 +271,7 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
 
         An interface error counter that went up is always in changes, with kind rose.
         ignored_fields names what differed and was left out."""
-        return _answer(service.check_baseline(baseline, devices, features, include_volatile, limit))
+        return _answer(does.check_baseline(baseline, devices, features, include_volatile, limit))
 
     @tool("pynsv_trace_path", "Follow a path", _LOCAL)
     def trace_path(
@@ -288,7 +291,7 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         device uses and every equal-cost next hop. arrives is true, false, or null if it
         can't be told. Access lists and firewall rules are not looked at, so a packet can be
         dropped on a path that arrives."""
-        return _answer(service.trace_path(snapshot, device, destination, vrf))
+        return _answer(does.trace_path(snapshot, device, destination, vrf))
 
     @tool("pynsv_compare_paths", "Compare the paths", _LOCAL)
     def compare_paths(
@@ -304,7 +307,66 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         changes has one entry for each thing that happened, what was lost first, with the
         devices and destinations it concerns and one path before and after. verdict is
         unchanged only if every path could be compared and is the same."""
-        return _answer(service.compare_paths(before, after, limit, offset))
+        return _answer(does.compare_paths(before, after, limit, offset))
+
+    @tool("pynsv_run_checks", "Run the operator's checks", _READS_DEVICES)
+    def run_checks(
+        snapshot: Annotated[str | None, Field(
+            description="Check this saved snapshot instead of the devices.")] = None,
+        baseline: Annotated[str | None, Field(
+            description="An older snapshot. It says which addresses a device had that doesn't "
+                        "answer, so a path to it can still be followed.")] = None,
+        limit: Limit = DEFAULT_LIMIT,
+        offset: Offset = 0,
+    ) -> Answer:
+        """Make the checks the operator wrote down: what must be true of the state, of where
+        packets go, of what a firewall allows, and Arista's own tests (ANTA). Reads the devices
+        with show commands and saves nothing.
+
+        verdict is passed, failed or incomplete. results has the failed ones first, each with
+        the reason. not_checked means that what a check needs wasn't read: never report it as
+        passed. ANTA's tests need the devices, so in a snapshot they are not_checked."""
+        return _answer(does.run_checks(snapshot, baseline, limit, offset))
+
+    @tool("pynsv_firewall_flow", "Ask about a connection", _LOCAL)
+    def firewall_flow(
+        config: Annotated[str, Field(
+            description="The saved config, as pynsv_firewall_rules lists it.")],
+        source: Annotated[str, Field(description="The address it comes from.")],
+        destination: Annotated[str, Field(
+            description="The address it goes to, as the sender sees it: before NAT.")],
+        service: Annotated[str, Field(description="For example tcp/443, udp/53 or icmp.")],
+        interface: Annotated[str | None, Field(
+            description="The interface it arrives on, if the answer depends on it.")] = None,
+        source_port: Annotated[int | None, Field(
+            description="The port it comes from, if the answer depends on it.")] = None,
+    ) -> Answer:
+        """Say what an ASA or FTD does with a new connection, by its saved config: routing, NAT
+        and access rules. Touches no device.
+
+        verdict is allowed, blocked or unsure, with the rule that decides. depends_on says what
+        would settle an unsure one. On an FTD, Snort can still block what the rules pass on."""
+        return _answer(does.firewall_flow(config, source, destination, service,
+                                             interface, source_port))
+
+    @tool("pynsv_firewall_rules", "Look through firewall rules", _LOCAL)
+    def firewall_rules(
+        config: Annotated[str | None, Field(
+            description="The saved config to look at. Leave out to list the ones there "
+                        "are.")] = None,
+        compare_with: Annotated[str | None, Field(
+            description="A newer config: say what the change from config to this one "
+                        "does.")] = None,
+        limit: Limit = DEFAULT_LIMIT,
+        offset: Offset = 0,
+    ) -> Answer:
+        """Find the rules of an ASA or FTD that do nothing, or with compare_with, the
+        connections a change of rules lets through or blocks. Goes by saved configs and
+        touches no device.
+
+        why is never_matches (something else happens than the rule says), not_needed, or
+        up_to_snort. A change with certain false hangs on what depends_on names."""
+        return _answer(does.firewall_rules(config, compare_with, limit, offset))
 
     @tool("pynsv_parse_output", "Parse pasted output", _LOCAL)
     def parse_output(
@@ -323,7 +385,7 @@ def build_server(settings: Settings, factory: TransportFactory | None = None,
         pynsv_get_state returns. Works offline: no device and no testbed. The output must be
         from the main command for that platform and feature, which pynsv_list_features gives
         and the answer repeats under expects."""
-        return _answer(service.parse_output(platform, feature, output, context, limit, offset))
+        return _answer(does.parse_output(platform, feature, output, context, limit, offset))
 
     def add_schema(feature: str) -> None:
         @mcp.resource(f"pynsv://schema/{feature}", name=f"{feature}-schema",

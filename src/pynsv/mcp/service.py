@@ -34,10 +34,13 @@ from typing import Any, Concatenate, ParamSpec, get_args
 import yaml
 from pydantic import ValidationError
 
-from .. import __version__, collectors
+from .. import __version__, checks, collectors
+from ..checks import CheckError
 from ..collectors import ParseError
 from ..collectors._util import canonical_interface, canonical_ip
 from ..compare import Comparison, Table, as_row, compare, status, tried
+from ..firewall import Firewall, Flow, read_config
+from ..firewall.as_data import change_data, flow_data, rules_data
 from ..inventory import Device, InventoryError, Testbed, load_testbed
 from ..models import FEATURES, MODELS
 from ..models.bgp import BgpState
@@ -55,7 +58,7 @@ from ..paths.network import show
 from ..pyats_testbed import load_pyats_testbed, looks_like_pyats
 from ..redact import Redactor
 from ..replay import ReplayTransport
-from ..snapshot import DeviceSnapshot, Snapshot, collect
+from ..snapshot import DeviceSnapshot, Snapshot, collect, learn
 from ..transport import (
     CommandNotSupported,
     NotRecorded,
@@ -72,6 +75,7 @@ DEFAULT_LIMIT = 25
 MAX_LIMIT = 200
 MAX_CHARS = 20_000      # the rows of one answer, as JSON: a few thousand tokens
 MAX_DETAIL = 400        # characters of a device's or a library's error text passed on
+MAX_CONFIG = 20_000_000 # bytes of a saved firewall config
 MAX_PASTE = 1_000_000   # characters of pasted output parse_output will take
 MAX_NAMED = 10          # destinations or devices named for one change of paths
 MAX_LISTED = 100        # devices, snapshots or uncompared items named in one answer
@@ -639,7 +643,9 @@ class Service:
         # Where the server's own files live is the operator's business, not the caller's.
         places = {text: place.name
                   for place in (settings.replay, settings.snapshot_dir,
-                                settings.testbed.parent if settings.testbed else None) if place
+                                settings.testbed.parent if settings.testbed else None,
+                                settings.checks.parent if settings.checks else None,
+                                settings.firewall_dir) if place
                   for text in (str(place), str(place.resolve())) if len(text) > 1}
         self._places = sorted(places.items(), key=lambda item: len(item[0]), reverse=True)
         collectors.available()      # load every collector now, before worker threads ask
@@ -814,6 +820,9 @@ class Service:
             "status": "ok", "testbed": self.settings.testbed.name if self.settings.testbed else "",
             "format": fmt, "source": self.source, "total": len(rows), "devices": page, **paging,
             "snapshots": "available" if self.settings.snapshot_dir else "not configured",
+            "checks": "available" if self.settings.checks else "not configured",
+            "firewall_configs": ("available" if self.settings.firewall_dir
+                                 else "not configured"),
         }
         if missing:
             # The names of the variables, so the operator knows what to set. Never the values.
@@ -1036,6 +1045,210 @@ class Service:
             answer["note"] = ("More changes than fit in one answer. To page through them, save "
                               "the current state with pynsv_take_snapshot and compare it to the "
                               "baseline with pynsv_diff_snapshots.")
+        return answer
+
+    # The operator's own checks
+
+    def _mistakes(self, exc: CheckError) -> Refusal:
+        said = [self._said(one) for one in exc.mistakes[:MAX_NAMED]]
+        more = len(exc.mistakes) - len(said)
+        return Refusal("checks_invalid", "; ".join(said) + (f"; and {more} more" if more else ""),
+                       "the operator has to correct the file of checks, or what it names")
+
+    @_answers
+    def run_checks(self, snapshot: str | None = None, baseline: str | None = None,
+                   limit: int = DEFAULT_LIMIT, offset: int = 0) -> dict[str, Any]:
+        path = self.settings.checks
+        if path is None:
+            raise Refusal("checks_not_configured", "the server was started without checks",
+                          "set PYNSV_CHECKS to a file of YAML checks, or start it with "
+                          "--checks, and restart")
+        limit, offset = _window(limit, offset)
+        before = self.store.load(baseline)[1] if _text(baseline) and baseline else None
+        saved_as = _text(snapshot)
+        try:
+            listed = checks.load(path)
+            on_configs = checks.on_configs(listed)
+            if saved_as:
+                name, now = self.store.load(saved_as)
+                planned = checks.plan(listed, {device: entry.platform for device, entry
+                                               in now.devices.items()}, f"snapshot '{name}'")
+                made = checks.make(planned, now, before)
+                origin = {"source": "snapshot", "snapshot": name, "created": now.created}
+            elif all(check.flows for check in listed):      # no device is needed for any of them
+                made, origin = [], {"source": "saved configs"}
+            else:
+                made, created = self._check_devices(listed, before)
+                origin = {"source": self.source, "created": created}
+        except CheckError as exc:
+            raise self._mistakes(exc) from None
+        except (OSError, UnicodeDecodeError) as exc:
+            log.warning("the checks did not load: %s", type(exc).__name__)
+            raise Refusal("checks_invalid", f"{path.name} can't be read") from None
+        order = ("failed", "not_checked", "passed", "skipped")
+        results = sorted((*made, *on_configs), key=lambda one: order.index(one.outcome))
+        outcomes = Counter(result.outcome for result in results)
+        rows: list[dict[str, Any]] = []
+        for result in results:
+            row: dict[str, Any] = {"check": result.check.name, "device": result.device,
+                                   "outcome": result.outcome}
+            if result.why:
+                row["why"] = [self._said(why) for why in result.why[:MAX_NAMED]]
+            if len(result.why) > MAX_NAMED:
+                row["why_count"] = len(result.why)
+            rows.append(row)
+        page, paging = _page(rows, limit, offset)
+        open_ = outcomes["not_checked"]
+        return {
+            "status": "ok" if results and not open_ else
+                      "failed" if open_ == len(results) else "partial",
+            "verdict": "failed" if outcomes["failed"] else
+                       "incomplete" if open_ or not results else "passed",
+            "checks": path.name, **origin,
+            "summary": {"checks": len({result.check.name for result in results}),
+                        "devices": len({result.device for result in results}),
+                        **{outcome: outcomes[outcome] for outcome in order}},
+            "results": page, **paging}
+
+    def _check_devices(self, listed: list[checks.Check], before: Snapshot | None,
+                       ) -> tuple[list[checks.Result], str]:
+        """Make the checks on the devices themselves. Only what a check needs is read."""
+        testbed, _, _ = self._inventory()
+        planned = checks.plan(listed, {name: device.platform for name, device
+                                       in testbed.devices.items()}, "the testbed")
+        plan = None
+        if any(check.anta for check in listed):     # it takes a while to import
+            from .. import anta
+            try:
+                plan = anta.prepare(listed, planned)
+            except CheckError:
+                raise
+            except ValueError as exc:
+                raise Refusal("anta_not_installed", self._said(str(exc))) from None
+            planned = {device: rest for device, mine in planned.items()
+                       if (rest := [check for check in mine if not check.anta])}
+        needed = checks.needs(planned, testbed.devices)
+        now = learn(Testbed(devices={name: testbed.devices[name] for name in needed}),
+                    self._factory, {name: [f for f in MODELS if f in mine]
+                                    for name, mine in needed.items()},
+                    workers=self.settings.workers)
+        made = checks.make(planned, now, before)
+        if plan:
+            from .. import anta
+            made += anta.run(plan, testbed, self._factory, self.settings.workers)
+        return made, now.created
+
+    # What a firewall does, by its saved config
+
+    def _configs(self) -> dict[str, Path]:
+        """The saved configs there are, by name. A caller can only name one of these."""
+        folder = self.settings.firewall_dir
+        if folder is None:
+            raise Refusal("firewall_configs_not_configured",
+                          "the server was started without a folder of firewall configs",
+                          "set PYNSV_FIREWALL_DIR, or start it with --firewall-dir, and restart")
+        if not folder.is_dir():
+            return {}
+        return {path.name: path for path in sorted(folder.iterdir())
+                if path.is_file() and not path.is_symlink()
+                and _SNAPSHOT_NAME.fullmatch(path.name)}
+
+    def _firewall(self, name: str) -> tuple[str, Firewall]:
+        known, name = self._configs(), _text(name) or ""
+        if name not in known:
+            raise Refusal("unknown_config", f"there is no saved config '{_brief(name)}'",
+                          f"configs: {_some(list(known))}" if known else
+                          "no config is saved in the server's folder yet")
+        try:
+            if known[name].stat().st_size > MAX_CONFIG:
+                raise Refusal("config_too_large", f"'{name}' is too large to be a config")
+            return name, read_config(known[name].read_text(encoding="utf-8", errors="replace"))
+        except (OSError, ValueError) as exc:
+            log.warning("config %s could not be read: %s", name, type(exc).__name__)
+            raise Refusal("invalid_config", f"'{name}' doesn't read as the config of an ASA or "
+                          "an FTD") from None
+
+    def _bounded_lists(self, data: dict[str, Any], *names: str) -> dict[str, Any]:
+        """Leave out the lists with nothing in them, and cut the others short."""
+        found: dict[str, Any] = {}
+        for name in names:
+            if listed := data[name]:
+                found[name] = [self._said(one) for one in listed[:MAX_NAMED * 2]]
+                if len(listed) > MAX_NAMED * 2:
+                    found[f"{name}_count"] = len(listed)
+        return found
+
+    @_answers
+    def firewall_flow(self, config: str, source: str, destination: str, service: str,
+                      interface: str | None = None,
+                      source_port: int | None = None) -> dict[str, Any]:
+        name, firewall = self._firewall(config)
+        if source_port is not None and not 0 <= source_port <= 65535:
+            raise Refusal("invalid_flow", "source_port goes up to 65535")
+        asked = Flow(source.strip(), destination.strip(), service.strip(), source_port,
+                     _text(interface))
+        try:
+            data = flow_data(firewall, asked)
+        except ValueError as exc:
+            raise Refusal("invalid_flow", self._said(str(exc)),
+                          "for example from 10.0.10.20 to 10.0.0.20, service tcp/445") from None
+        answer: dict[str, Any] = {
+            "status": "partial" if data["verdict"] == "unsure" else "ok", "config": name,
+            "firewall": firewall.name, "kind": firewall.kind, "flow": str(asked),
+            "verdict": data["verdict"], "reason": self._said(data["reason"])}
+        for key in ("rule", "otherwise", "to_ask_the_firewall"):
+            if data[key] and data[key] != data["reason"]:
+                answer[key] = self._said(data[key])
+        answer |= {key: data[key] for key in ("arrives", "leaves") if data[key]}
+        answer |= self._bounded_lists(data, "depends_on", "steps")
+        if data["up_to_snort"]:
+            answer["note"] = ("The rule passes this to Snort, which can still block it. What the "
+                              "policy does there isn't in the config.")
+        return answer
+
+    @_answers
+    def firewall_rules(self, config: str | None = None, compare_with: str | None = None,
+                       limit: int = DEFAULT_LIMIT, offset: int = 0) -> dict[str, Any]:
+        limit, offset = _window(limit, offset)
+        if not _text(config):
+            if _text(compare_with):
+                raise Refusal("config_missing", "compare_with needs a config to compare")
+            names = list(self._configs())
+            page, paging = _page([{"config": name} for name in names], limit or MAX_LISTED, offset)
+            return {"status": "ok", "total": len(names),
+                    "configs": [row["config"] for row in page], **paging}
+        name, firewall = self._firewall(config or "")
+        if _text(compare_with):
+            other, now = self._firewall(compare_with or "")
+            data = change_data(firewall, now)
+            rows = [{key: self._said(value) if isinstance(value, str) else
+                     [self._said(one) for one in value[:MAX_NAMED]] if isinstance(value, list)
+                     else value for key, value in row.items()} for row in data["changes"]]
+            page, paging = _page(rows, limit, offset)
+            gaps = self._bounded_lists(data, "too_tangled", "different_but_not_compared",
+                                       "not_understood")
+            answer: dict[str, Any] = {
+                "status": "partial" if gaps else "ok",
+                "verdict": "changed" if rows else "incomplete" if gaps else "unchanged",
+                "before": name, "after": other, "summary": {"changes": len(rows)},
+                "changes": page, **paging, **gaps}
+        else:
+            data = rules_data(firewall)
+            rows = [{"rule": self._said(row["rule"]), "why": row["why"],
+                     "after": [self._said(one) for one in row["after"][:MAX_NAMED]]}
+                    for row in data["hidden"]]
+            page, paging = _page(rows, limit, offset)
+            gaps = self._bounded_lists(data, "too_tangled", "not_understood")
+            answer = {"status": "partial" if gaps else "ok", "config": name,
+                      "firewall": firewall.name, "kind": firewall.kind,
+                      "summary": {"rules": data["rules"],
+                                  "by_why": dict(Counter(row["why"] for row in rows)),
+                                  "not_hit": len(data["not_hit"])},
+                      "rules_that_do_nothing": page, **paging,
+                      **self._bounded_lists(data, "not_hit"), **gaps}
+        if firewall.kind == "FTD":
+            answer["note"] = ("On an FTD a permit means that Snort decides, and what the policy "
+                              "does there isn't in the config.")
         return answer
 
     # Where packets go, by the routing tables of a snapshot
