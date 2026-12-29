@@ -146,7 +146,7 @@ another command. A platform that doesn't have one says "not supported":
 | `vlans`, `spanning_tree` | yes | no | yes | no | yes | not yet |
 | `port_channels`, `gateways`, `isis` | yes | yes | yes | no | yes | not yet |
 | `arp` | yes | yes | yes | yes | yes | not yet |
-| `vxlan` | not yet | no | not yet | no | yes | not yet |
+| `vxlan` | not yet | no | yes | no | yes | not yet |
 | `health` | yes | yes | yes | yes | yes | not yet |
 | `failover` | no | no | no | yes | no | no |
 | `vpn` | not yet | no | no | yes | no | not yet |
@@ -219,7 +219,7 @@ Keyed by the VNI.
 | `vni` | The segment's number |
 | `vlan` | The VLAN it carries, for a layer 2 one |
 | `vrf` | The VRF it routes for, for a layer 3 one |
-| `remote_vteps` | The switches it floods to, from the config or learned by EVPN |
+| `remote_vteps` | The switches it floods to, from the config or learned by EVPN. Empty for one that floods to a multicast group |
 
 A switch that drops out of the fabric leaves `remote_vteps` on the others, so a diff names it.
 

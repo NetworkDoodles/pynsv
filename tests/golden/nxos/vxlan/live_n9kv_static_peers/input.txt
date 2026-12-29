@@ -1,0 +1,1 @@
+{"TABLE_nve_vni": {"ROW_nve_vni": [{"if-name": "nve1", "vni": "10010", "mcast": "UnicastStatic", "vni-state": "Up", "mode": "DP", "type": "L2 [10]", "flags": null}, {"if-name": "nve1", "vni": "10020", "mcast": "UnicastStatic", "vni-state": "Up", "mode": "DP", "type": "L2 [20]", "flags": null}]}}

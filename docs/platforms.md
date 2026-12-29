@@ -27,7 +27,8 @@ that carry only EVPN or VPNv4 routes.
 The [other tables](models.md#more-tables) but VXLAN were captured on IOL 17.18, cEOS 4.37 and
 Nexus 9000v 9.3, with neighbours up and after a link went down. MST on IOS-XE and NX-OS,
 IPv6 groups of HSRP and VRRP, and IS-IS in a VRF have not been tested.
-IOS-XR's were captured on XRv 9000 7.4, and VXLAN on cEOS 4.37 with an EVPN fabric of two switches.
+IOS-XR's were captured on XRv 9000 7.4, and VXLAN on cEOS 4.37 and on Nexus 9000v
+9.3, each with an EVPN fabric of two switches.
 
 Health was captured on a Catalyst 9300 (17.9), a Catalyst 9800-CL (17.12), a 2960X (IOS 15.2),
 XRv 9000, cEOS, Nexus 9000v and ASAv.
@@ -108,6 +109,10 @@ gone, and off. VPN was captured with IKEv2 on a tunnel interface and with IKEv1 
   which names the neighbour only when exactly as many neighbours are up with 0
   prefixes as the count says are missing. When it can't tell which neighbour it
   is, the family keeps a count of 0 for each of them.
+
+- A VNI that floods to a multicast group has no `remote_vteps`. The switch keeps no list of who
+  is in the group.
+- A static VXLAN peer is listed whether or not it can be reached, because it is in the config.
 
 **EOS**
 

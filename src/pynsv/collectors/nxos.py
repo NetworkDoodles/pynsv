@@ -37,6 +37,8 @@ from ..models import (
     StpPort,
     Vlan,
     Vlans,
+    Vni,
+    Vxlan,
 )
 from ..models.bgp import BgpFamily
 from . import ParseError, collector
@@ -45,6 +47,7 @@ from ._util import (
     bgp_state,
     blank_to_none,
     canonical_interface,
+    canonical_ip,
     cidr,
     dotted_area,
     elected_role,
@@ -390,6 +393,31 @@ def isis(output: str) -> IsisNeighbors:
                     level=level,  # type: ignore[arg-type]
                     state=isis_state(row["adj-state-out"]))  # type: ignore[arg-type]
     return IsisNeighbors(neighbors=out)
+
+
+# "L2 [10]" for a VLAN and "L3 [RED]" for a VRF.
+_VNI_FOR = re.compile(r"^(L[23]) \[(.+)\]$")
+
+
+@collector(P, "vxlan", "show nve vni | json", context="show nve vni ingress-replication | json")
+def vxlan(output: str, replication: str = "") -> Vxlan:
+    """A VNI that floods to a multicast group has no list of switches."""
+    floods: dict[str, set[str]] = {}
+    for document in load_json_documents(replication, "show nve vni ingress-replication"):
+        for row in rows(document, "nve_vni_ingr_repl"):
+            said = row.get("repl-ip") or []     # one address, or a list of several
+            for address in [said] if isinstance(said, str) else said:
+                floods.setdefault(row["vni"], set()).add(canonical_ip(address))
+    out = {}
+    for row in rows(_tables(output, "show nve vni"), "nve_vni"):
+        number, m = row["vni"], _VNI_FOR.match(row["type"])
+        if m is None:
+            raise ParseError(f"can't tell what VNI {number} is for: '{row['type']}'")
+        layer, name = m.groups()
+        out[number] = Vni(
+            vni=int(number), vlan=to_int(name) if layer == "L2" else None,
+            vrf=name if layer == "L3" else None, remote_vteps=sorted(floods.get(number, ())))
+    return Vxlan(vnis=out)
 
 
 @collector(P, "health", "show system resources | json")

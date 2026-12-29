@@ -194,3 +194,17 @@ def test_learn_reads_them_with_also(tmp_path, capsys):
                  str(tmp_path / "rec"), "--features", "", "--also", "vlans",
                  "-o", str(out)]) == 0
     assert set(Snapshot.load(out).devices["sw1"].features) == {"vlans"}
+
+
+def test_a_vxlan_switch_that_drops_out_on_nx_os():
+    changes = diff(snapshot(leaf1=held("nxos", "live_n9kv", "vxlan")),
+                   snapshot(leaf1=held("nxos", "live_n9kv_peer_gone", "vxlan")))
+    assert sorted((c.path, c.before, c.after) for c in changes) == [
+        (("vnis", "10010", "remote_vteps"), ["10.255.1.2"], []),
+        (("vnis", "10020", "remote_vteps"), ["10.255.1.2"], [])]
+
+
+def test_a_vni_for_something_unknown_is_refused():
+    row = '{"TABLE_nve_vni": {"ROW_nve_vni": {"vni": "10010", "type": "L4 [10]"}}}'
+    with pytest.raises(ParseError, match="what VNI 10010 is for"):
+        collectors.get("nxos", "vxlan").read(row, "")

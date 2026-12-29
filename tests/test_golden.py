@@ -54,7 +54,7 @@ def test_the_other_features_have_two_cases_where_they_are_read(feature: str) -> 
     # No Junos output to build from yet. IOS-XR is a router, and has no table of VLANs.
     switches = {"eos", "iosxe", "nxos"}
     assert platforms == {
-        "vxlan": {"eos"}, "failover": {"asa"}, "vpn": {"asa"},
+        "vxlan": {"eos", "nxos"}, "failover": {"asa"}, "vpn": {"asa"},
         "vlans": switches, "spanning_tree": switches,
         "arp": switches | {"iosxr", "asa"}, "health": switches | {"iosxr", "asa"},
     }.get(feature, switches | {"iosxr"})

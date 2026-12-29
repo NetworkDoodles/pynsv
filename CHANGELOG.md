@@ -18,7 +18,7 @@ What changed in each release.
 - **Health:** CPU, memory, temperature, fans and power supplies, on IOS-XE, and CPU and memory on
   NX-OS, EOS and IOS-XR. `health: {every: {state: ok}}` in a check finds a dead power supply.
   [Health](https://pynsv.readthedocs.io/en/latest/models/#health) lists the fields.
-- **VXLAN,** on EOS: each VNI with its VLAN or VRF and the switches it floods to.
+- **VXLAN,** on EOS and NX-OS: each VNI with its VLAN or VRF and the switches it floods to.
   `pynsv learn --also vxlan` reads it.
 - **Six more tables:** VLANs, port-channels, spanning tree, ARP, HSRP and VRRP groups, and IS-IS
   neighbours, on IOS-XE, NX-OS and EOS. `pynsv learn --also vlans,arp` reads them, and so does a

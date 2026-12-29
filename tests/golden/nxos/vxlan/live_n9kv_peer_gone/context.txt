@@ -1,0 +1,1 @@
+{"TABLE_nve_vni_ingr_repl": {"ROW_nve_vni_ingr_repl": [{"if-name": "nve1", "vni": "10010"}, {"if-name": "nve1", "vni": "10020"}]}}
