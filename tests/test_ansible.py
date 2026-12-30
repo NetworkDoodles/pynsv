@@ -201,10 +201,12 @@ def test_the_collection_can_be_built(tmp_path):
 
 
 def test_versions_go_together():
-    project = re.search(r'^version = "([\d.]+?)(\.dev\d+)?"', (ROOT / "pyproject.toml").read_text(),
-                        re.M)
-    assert project
+    # The docs say what people can install, so between releases all of it names the last one.
+    released = re.search(r"^## ([\d.]+) - ", (ROOT / "CHANGELOG.md").read_text(), re.M)
+    project = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M)
+    assert released and project
+    assert project[1] == released[1] or ".dev" in project[1]
     galaxy = yaml.safe_load((COLLECTION / "galaxy.yml").read_text())
-    assert galaxy["version"] == project[1]
-    assert f"pynsv,v{project[1]}" in (ROOT / "docs" / "ansible.md").read_text()
-    assert (COLLECTION / "requirements.txt").read_text() == f"pynsv[ssh]>={project[1]}\n"
+    assert galaxy["version"] == released[1]
+    assert f"pynsv,v{released[1]}" in (ROOT / "docs" / "ansible.md").read_text()
+    assert (COLLECTION / "requirements.txt").read_text() == f"pynsv[ssh]>={released[1]}\n"
