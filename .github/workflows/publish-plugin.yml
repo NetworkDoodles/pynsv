@@ -1,0 +1,42 @@
+# Publishes the NetBox plugin or the Nautobot app to PyPI. Started by hand.
+#
+# The two have their own versions, so they have their own tags: netbox-v0.1.0,
+# nautobot-v0.1.0. PyPI trusts this workflow with the environment of that
+# plugin, so no token is stored anywhere.
+name: publish-plugin
+on:
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: Which one
+        required: true
+        type: choice
+        options: [netbox, nautobot]
+      version:
+        description: Version to publish, for example 0.1.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    environment: pypi-${{ inputs.plugin }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PLUGIN: ${{ inputs.plugin }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.plugin }}-v${{ inputs.version }}
+      - uses: astral-sh/setup-uv@v6
+      - name: Tag matches the package version
+        run: |
+          grep -qxF "version = \"$VERSION\"" "plugins/$PLUGIN/pyproject.toml"
+          grep -qxF "__version__ = \"$VERSION\"" "plugins/$PLUGIN/${PLUGIN}_pynsv/__init__.py"
+      - run: uv build --out-dir dist "plugins/$PLUGIN"
+      - run: uv publish dist/*

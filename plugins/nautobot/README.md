@@ -6,5 +6,11 @@ checks failed and why, what changed since the baseline, and the results before t
 `pynsv check --send` puts them there. The plugin only keeps and shows them, and never logs in to
 a device.
 
-[Results in NetBox or Nautobot](https://pynsv.readthedocs.io/en/latest/results-in-netbox/) says how
-to install it.
+It is for Nautobot 3.3. In the Python environment of Nautobot:
+
+```bash
+pip install nautobot-pynsv
+```
+
+[Results in NetBox or Nautobot](https://pynsv.readthedocs.io/en/latest/results-in-netbox/) has the
+rest of the setup.

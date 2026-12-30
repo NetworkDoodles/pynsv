@@ -1,0 +1,34 @@
+# Publishes the Ansible collection of a tagged release to Ansible Galaxy.
+# Started by hand with the tag to publish.
+#
+# Galaxy has no trusted publishers, so this needs a Galaxy token in the secret
+# GALAXY_TOKEN of the environment "galaxy".
+name: publish-collection
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, for example v0.5.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  galaxy:
+    runs-on: ubuntu-latest
+    environment: galaxy
+    env:
+      TAG: ${{ inputs.tag }}
+      COLLECTION: ansible_collections/networkdoodles/pynsv
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: astral-sh/setup-uv@v6
+      - name: Tag matches the collection version
+        run: grep -qxF "version: ${TAG#v}" "$COLLECTION/galaxy.yml"
+      - run: uvx --from ansible-core ansible-galaxy collection build "$COLLECTION" --output-path dist
+      - run: uvx --from ansible-core ansible-galaxy collection publish dist/*.tar.gz
+        env:
+          ANSIBLE_GALAXY_TOKEN: ${{ secrets.GALAXY_TOKEN }}
