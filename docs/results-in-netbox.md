@@ -21,10 +21,10 @@ In Nautobot:
 
 ## Install in NetBox
 
-NetBox 4.7. The plugin is installed from the repository, into the Python environment of NetBox:
+NetBox 4.7. Install the plugin into the Python environment of NetBox:
 
 ```bash
-pip install "git+https://gitlab.com/networkdoodles/pynsv.git#subdirectory=plugins/netbox"
+pip install netbox-pynsv
 ```
 
 ```python
@@ -40,10 +40,10 @@ Then restart NetBox and its worker.
 
 ## Install in Nautobot
 
-Nautobot 3.3.
+Nautobot 3.3. Install the app into the Python environment of Nautobot:
 
 ```bash
-pip install "git+https://gitlab.com/networkdoodles/pynsv.git#subdirectory=plugins/nautobot"
+pip install nautobot-pynsv
 ```
 
 ```python
