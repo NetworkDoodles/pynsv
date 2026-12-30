@@ -27,7 +27,8 @@ jobs:
           ref: refs/tags/${{ inputs.tag }}
       - uses: astral-sh/setup-uv@v6
       - name: Tag matches the collection version
-        run: grep -qxF "version: ${TAG#v}" "$COLLECTION/galaxy.yml"
+        run: |
+          grep -qxF "version: ${TAG#v}" "$COLLECTION/galaxy.yml"
       - run: uvx --from ansible-core ansible-galaxy collection build "$COLLECTION" --output-path dist
       - run: uvx --from ansible-core ansible-galaxy collection publish dist/*.tar.gz
         env:
