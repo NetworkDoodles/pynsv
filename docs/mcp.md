@@ -47,7 +47,7 @@ the login in the shell and leave it out of the file.
 | `--log-level` | `PYNSV_MCP_LOG_LEVEL` | What to log to standard error. Default `WARNING`. |
 
 An option on the command line wins over the environment. The login comes from
-the environment only: `PYNSV_USERNAME` and `PYNSV_PASSWORD`, or whatever
+the environment or a [vault](vault.md): `PYNSV_USERNAME` and `PYNSV_PASSWORD`, or whatever
 variables the testbed names for a device. An ASA can also need `PYNSV_ENABLE`.
 
 These are fixed when the server starts. No tool takes a file name or a path, so

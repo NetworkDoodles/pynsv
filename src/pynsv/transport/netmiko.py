@@ -6,12 +6,12 @@ from __future__ import annotations
 
 import base64
 import getpass
-import os
 import re
 import threading
 from pathlib import Path
 from typing import Any
 
+from .. import logins
 from ..inventory import Device, JumpHost
 from . import TransportError, ensure_read_only
 from .ssh import answer
@@ -177,8 +177,8 @@ class NetmikoTransport:
         try:
             _Keys(jump, *self._keys).apply(client)
             client.connect(jump.host, port=jump.port, timeout=10, auth_timeout=15,
-                           username=os.environ.get(jump.username_env) or getpass.getuser(),
-                           password=os.environ.get(jump.password_env) or None,
+                           username=logins.get(jump.username_env) or getpass.getuser(),
+                           password=logins.get(jump.password_env) or None,
                            disabled_algorithms=_SHA1)
             transport = client.get_transport()
             assert transport is not None

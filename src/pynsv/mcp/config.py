@@ -50,7 +50,7 @@ def parse(argv: Sequence[str] | None = None,
         epilog="Each option can also be set in the environment: PYNSV_TESTBED, "
                "PYNSV_TESTBED_FORMAT, PYNSV_SNAPSHOT_DIR, PYNSV_CHECKS, "
                "PYNSV_FIREWALL_DIR, PYNSV_REPLAY, PYNSV_MCP_WORKERS, PYNSV_MCP_LOG_LEVEL. "
-               "Device logins are read from the environment only.")
+               "Device logins are read from the environment, or from the vault it names.")
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--testbed", metavar="FILE", default=env.get("PYNSV_TESTBED") or None,
                         help="the devices to read: a pyNSV testbed (YAML or CSV) or a pyATS one")

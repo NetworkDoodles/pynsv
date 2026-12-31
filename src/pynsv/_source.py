@@ -5,7 +5,6 @@ from __future__ import annotations
 import base64
 import ipaddress
 import json
-import os
 import re
 import ssl
 import urllib.error
@@ -20,6 +19,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
+from . import logins
 from .collectors import PLATFORMS
 
 MOST = 50_000           # devices, against a server that never says it is done
@@ -74,9 +74,17 @@ class Source(BaseModel):
 Found = tuple[dict[str, dict[str, Any]], dict[str, str]]       # devices, and why some aren't
 
 
+def held(variable: str) -> str:
+    """The value of a login variable, from the environment or the vault. Empty without one."""
+    try:
+        return logins.get(variable) or ""
+    except logins.LoginError as exc:
+        raise SourceError(str(exc)) from exc
+
+
 def secret(variable: str, what: str) -> str:
-    """What an environment variable holds."""
-    value = os.environ.get(variable, "").strip()
+    """The value of a variable there is no doing without."""
+    value = held(variable).strip()
     if not value:
         raise SourceError(f"set {variable} to {what}")
     if not value.isascii() or not value.isprintable():
@@ -88,9 +96,10 @@ def basic(product: str, source: Source) -> dict[str, str]:
     """A user name and a password, as a header."""
     names = (source.username_env or f"{product.upper()}_USERNAME",
              source.password_env or f"{product.upper()}_PASSWORD")
-    if missing := [name for name in names if not os.environ.get(name)]:
+    user, password = map(held, names)
+    if missing := [name for name, value in zip(names, (user, password), strict=True)
+                   if not value]:
         raise SourceError(f"set {' and '.join(missing)} to log in to {source.url}")
-    user, password = (os.environ[name] for name in names)
     if ":" in user:
         raise SourceError(f"{names[0]} can't have a colon in it")
     return {"Authorization": "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()}

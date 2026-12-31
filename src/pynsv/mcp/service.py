@@ -34,7 +34,7 @@ from typing import Any, Concatenate, ParamSpec, get_args
 import yaml
 from pydantic import ValidationError
 
-from .. import __version__, checks, collectors
+from .. import __version__, checks, collectors, logins
 from ..checks import CheckError
 from ..collectors import ParseError
 from ..collectors._util import canonical_interface, canonical_ip
@@ -724,7 +724,7 @@ class Service:
                 device.credentials()    # fail early and plainly if no login is set
             transport = self._factory(device)
             transport.open()
-        except InventoryError as exc:
+        except (InventoryError, logins.LoginError) as exc:
             failed("connect", "no_credentials", str(exc))
             return reading
         except TransportError as exc:
@@ -810,7 +810,7 @@ class Service:
                 row["recorded"] = (self.settings.replay / device.name).is_dir()
             else:
                 unset = [v for v in (device.username_env, device.password_env)
-                         if not os.environ.get(v)]
+                         if not logins.get(v)]
                 row["login_ready"] = not unset
                 missing.update(unset)
             rows.append(row)

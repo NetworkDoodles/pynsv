@@ -6,7 +6,6 @@ A testbed with ``servicenow:`` only says where it is. Devices come from there if
 from __future__ import annotations
 
 import json
-import os
 import re
 import urllib.request
 from collections.abc import Iterator
@@ -26,6 +25,7 @@ from ._source import (
     SourceError,
     basic,
     get,
+    held,
     opener,
     pick,
     secret,
@@ -62,9 +62,9 @@ def login(source: Source) -> dict[str, str]:
     """What there is to log in with: an API key, an OAuth client, or a user name and a password.
     ``_headers`` makes the headers of a request from it."""
     variable = source.token_env or "SERVICENOW_TOKEN"
-    if source.token_env or os.environ.get(variable, "").strip():
+    if source.token_env or held(variable).strip():
         return {"x-sn-apikey": secret(variable, "an API key")}
-    if os.environ.get(CLIENT[0], "").strip():
+    if held(CLIENT[0]).strip():
         return {name: secret(name, "that of an OAuth client") for name in CLIENT}
     try:
         return basic("servicenow", source)

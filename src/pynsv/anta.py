@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 from .checks.reader import Check, CheckError
 from .checks.runner import Outcome, Result
 from .inventory import Device, InventoryError, Testbed
+from .logins import LoginError
 from .redact import Redactor
 from .transport import (
     CommandNotSupported,
@@ -168,7 +169,7 @@ def _ask(device: Device, parts: list[Part], factory: TransportFactory) -> list[R
         transport = factory(device)
         transport.open()
         return asyncio.run(_run(device, parts, transport))
-    except (TransportError, InventoryError) as exc:
+    except (TransportError, InventoryError, LoginError) as exc:
         why = str(exc)
     except Exception as exc:        # one device must not take the others down with it
         why = f"unexpected {type(exc).__name__}: {exc}"

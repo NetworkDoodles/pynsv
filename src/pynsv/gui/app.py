@@ -24,7 +24,7 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Re
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from .. import __version__, report, servicenow, sources
+from .. import __version__, logins, report, servicenow, sources
 from .._words import count
 from ..checks import CheckError
 from ..collectors import PLATFORMS, available
@@ -607,7 +607,7 @@ class Gui:
         if self.needs_login:
             for name, device in self._testbed().devices.items():
                 names = device.username_env, device.password_env
-                if not all(map(os.environ.get, names)):
+                if not all(map(logins.get, names)):
                     wanted.setdefault(names, []).append(name)
         return wanted
 
@@ -621,8 +621,11 @@ class Gui:
         return "/snapshot"
 
     def login(self, request: Request) -> Response:
-        return self.page("login", "snapshots", "Log in", missing=self._missing(),
-                         enable=self._enable(), jumps=self._jumps(), typed=bool(self._typed))
+        try:
+            return self.page("login", "snapshots", "Log in", missing=self._missing(),
+                             enable=self._enable(), jumps=self._jumps(), typed=bool(self._typed))
+        except logins.LoginError as exc:
+            return self._plain(500, "The logins can't be read", f"{exc}.")
 
     def _enable(self) -> dict[tuple[str, str], list[str]]:
         """The variables for the enable password of an ASA, by the login they go with. It is only
@@ -630,7 +633,8 @@ class Gui:
         found: dict[tuple[str, str], list[str]] = {}
         for device in self._testbed().devices.values():
             names = found.setdefault((device.username_env, device.password_env), [])
-            if device.platform == "asa" and device.enable_env not in (*names, *os.environ):
+            if device.platform == "asa" and device.enable_env not in names \
+                    and logins.get(device.enable_env) is None:
                 names.append(device.enable_env)
         return found
 
@@ -639,7 +643,7 @@ class Gui:
         so this is no reason to ask either."""
         found: dict[tuple[str, str], list[str]] = {}
         for device in self._testbed().devices.values():
-            if device.jump and device.jump.password_env not in os.environ:
+            if device.jump and logins.get(device.jump.password_env) is None:
                 hosts = found.setdefault((device.jump.username_env, device.jump.password_env), [])
                 if device.jump.host not in hosts:
                     hosts.append(device.jump.host)

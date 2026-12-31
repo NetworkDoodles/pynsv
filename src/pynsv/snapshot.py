@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict
 from . import __version__, collectors
 from .collectors import ParseError
 from .inventory import Device, InventoryError, Testbed
+from .logins import LoginError
 from .models import FEATURES, MODELS, FeatureModel
 from .models.base import is_count
 from .redact import Redactor
@@ -100,7 +101,7 @@ def _learn_device(device: Device, factory: TransportFactory, features: list[str]
     try:
         transport = factory(device)
         transport.open()
-    except (TransportError, InventoryError) as exc:
+    except (TransportError, InventoryError, LoginError) as exc:
         entry.errors["connect"] = said(str(exc))
         return entry
     except Exception as exc:        # one device must not take the others down with it

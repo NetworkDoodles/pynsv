@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import __version__, checks, collectors, gui, report, servicenow, sources
+from . import __version__, checks, collectors, gui, report, servicenow, sources, vault
 from .checks import Checked
 from .collectors import ParseError
 from .compare import Comparison, Side, compare, held
@@ -182,6 +182,11 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("snapshot")
     p.add_argument("new", nargs="?", help="the snapshot to compare it with")
     p.add_argument("--json", action="store_true", help="print everything, as JSON")
+
+    vault.options(sub.add_parser(
+        "vault", help='keep logins in an encrypted file; needs "pynsv[vault]"',
+        description="Logins in one encrypted file, under the names of the variables that would "
+                    "hold them. pyNSV looks there for what the environment doesn't have."))
     return parser
 
 
@@ -192,6 +197,8 @@ def main(argv: list[str] | None = None) -> int:
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(errors="replace")
     try:
+        if args.command == "vault":
+            return vault.run(args)
         if args.command == "gui":
             return gui.run(args, args.workers)
         if getattr(args, "replay", None) and args.record:

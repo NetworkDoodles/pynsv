@@ -1,8 +1,8 @@
 """Keep login values out of what pyNSV says: answers, snapshots, reports and logs.
 
-pyNSV reads a login from the environment when it opens a connection and never
-writes it anywhere. What could still carry one is text written by something
-else: an SSH library's error, a device's refusal. So every such string goes
+pyNSV looks a login up when it opens a connection and never writes it anywhere.
+What could still carry one is text written by something else: an SSH library's
+error, a device's refusal. So every such string goes
 through a ``Redactor`` before it is returned, logged or written into a snapshot.
 
 Parsed device state is not rewritten. It comes from show commands through typed
@@ -12,9 +12,9 @@ corrupt the data.
 from __future__ import annotations
 
 import logging
-import os
 from collections.abc import Mapping
 
+from . import logins
 from .inventory import Testbed
 
 MARK = "<redacted>"
@@ -26,12 +26,12 @@ class Redactor:
     """Replaces the testbed's login values wherever they appear in a string."""
 
     def __init__(self, environ: Mapping[str, str] | None = None) -> None:
-        self._environ = os.environ if environ is None else environ
+        self._look_up = logins.get if environ is None else environ.get
         self._values: tuple[str, ...] = ()
         self._watch(_DEFAULT_NAMES)
 
     def _watch(self, names: tuple[str, ...]) -> None:
-        values = set(self._values) | {self._environ.get(name, "") for name in names}
+        values = set(self._values) | {self._look_up(name) for name in set(names)}
         # Longest first, so a password that contains the username goes whole.
         self._values = tuple(sorted((v for v in values if v), key=len, reverse=True))
 

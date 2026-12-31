@@ -66,8 +66,9 @@ they ask the switch itself. The results go in a file next to the snapshot, with 
 
 ## The login
 
-A login never goes into a file. If `PYNSV_USERNAME` and `PYNSV_PASSWORD` aren't set, the pages ask
-for the login before the first snapshot and keep it in memory until you stop the program or choose
+If `PYNSV_USERNAME` and `PYNSV_PASSWORD` aren't set, in the environment or in a
+[vault](vault.md), the pages ask for the login before the first snapshot. What you type there never
+goes into a file. pyNSV keeps it in memory until you stop the program or choose
 **Forget it**. A read-only account is enough. With an ASA in the testbed, the page also has a field
 for the enable password. Leave it empty if that is the login's own. With a
 [jump host](getting-started.md#through-a-jump-host), it has fields for that login. Leave them empty

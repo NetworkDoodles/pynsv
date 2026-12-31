@@ -11,7 +11,7 @@ from pynsv.cli import _parser, main
 ROOT = Path(__file__).parent.parent
 PAGES = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
 COMMAND = re.compile(
-    r"\bpynsv ((?:check|diff|learn|parse|genie|collectors|flow|rules|trace|paths)\b.*)")
+    r"\bpynsv ((?:check|diff|learn|parse|genie|collectors|flow|rules|trace|paths|vault)\b.*)")
 FIREWALLS = (ROOT / "docs" / "firewalls.md").read_text(encoding="utf-8")
 # A command on the examples in a folder, and what the page says it prints.
 SHOWN = [(folder, *found) for folder, named in (

@@ -1271,6 +1271,9 @@ ssh = [
     { name = "netmiko", marker = "sys_platform == 'win32'" },
     { name = "scrapli", marker = "sys_platform != 'win32'" },
 ]
+vault = [
+    { name = "cryptography" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -1287,6 +1290,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "anta", marker = "extra == 'anta'", specifier = ">=1.11,<2" },
+    { name = "cryptography", marker = "extra == 'vault'", specifier = ">=44" },
     { name = "genie-libs-parser", marker = "extra == 'genie'", specifier = ">=26.11" },
     { name = "jinja2", marker = "extra == 'gui'", specifier = ">=3.1" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3,<3" },
@@ -1303,7 +1307,7 @@ requires-dist = [
     { name = "starlette", marker = "extra == 'gui'", specifier = ">=1.0" },
     { name = "uvicorn", marker = "extra == 'gui'", specifier = ">=0.40" },
 ]
-provides-extras = ["ssh", "genie", "mcp", "gui", "anta"]
+provides-extras = ["ssh", "genie", "vault", "mcp", "gui", "anta"]
 
 [package.metadata.requires-dev]
 dev = [

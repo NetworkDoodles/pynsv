@@ -20,6 +20,7 @@ from pynsv.gui import connect, demo, ideas, reader  # noqa: E402
 from pynsv.gui.folder import Folder  # noqa: E402
 from pynsv.models import MORE_FEATURES  # noqa: E402
 from pynsv.snapshot import DeviceSnapshot, Snapshot  # noqa: E402
+from pynsv.vault import Vault
 from test_gui import Browser  # noqa: E402
 
 WEB = {"config": "firewalls/fw1.cfg", "from": "198.51.100.7", "to": "203.0.113.20",
@@ -161,6 +162,20 @@ def test_it_can_be_left_empty_and_others_are_not_asked(asa, tmp_path):
     asa.post("/logout")
     fabric(tmp_path, "eos")
     assert "PYNSV_ENABLE" not in asa.get("/login")
+
+
+def test_a_login_from_the_vault_is_not_asked_for(asa, tmp_path, monkeypatch):
+    for name in ("vault", "keys"):
+        (tmp_path / name).mkdir()
+    vault = Vault.create(tmp_path / "vault" / "v.json", tmp_path / "keys" / "v.key")
+    vault.set({"PYNSV_USERNAME": "netops", "PYNSV_PASSWORD": "from-the-vault"})
+    assert asa.post("/snapshot") == "/login"
+    monkeypatch.setenv("PYNSV_VAULT", str(vault.path))
+    monkeypatch.setenv("PYNSV_VAULT_KEY_FILE", str(vault.key_file))
+    assert "from-the-vault" not in asa.get("/login")
+    assert asa.post("/snapshot") == "/snapshot"
+    vault.path.write_text("{}", encoding="utf-8")
+    assert "or it is damaged" in asa.get("/login", 500)
 
 
 def test_the_login_page_has_room_for_the_login_to_a_jump_host(asa):

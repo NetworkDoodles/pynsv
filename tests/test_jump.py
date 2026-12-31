@@ -15,6 +15,7 @@ from pynsv.transport import ssh as ssh_module
 from pynsv.transport._jump import explain
 from pynsv.transport.netmiko import NetmikoTransport
 from pynsv.transport.ssh import SshTransport, ssh_transport
+from pynsv.vault import Vault
 
 paramiko = pytest.importorskip("paramiko")
 pytest.importorskip("netmiko")
@@ -79,6 +80,27 @@ def test_a_device_behind_a_jump_host(servers, tmp_path, monkeypatch, way):
     keys = paramiko.HostKeys(str(tmp_path / "keys"))        # some systems scramble the names
     assert all(keys.check(f"[127.0.0.1]:{one.port}", one.key) for one in servers)
     assert os.listdir(tmp_path / "temp") == []
+
+
+@pytest.mark.parametrize("way", BOTH)
+def test_both_logins_from_the_vault(servers, tmp_path, monkeypatch, way):
+    device, jump = servers
+    for name in ("data", "keys"):
+        (tmp_path / name).mkdir()
+    vault = Vault.create(tmp_path / "data" / "vault.json", tmp_path / "keys" / "vault.key")
+    names = ("PYNSV_USERNAME", "PYNSV_PASSWORD", "PYNSV_JUMP_USERNAME", "PYNSV_JUMP_PASSWORD")
+    vault.set({name: os.environ[name] for name in names})
+    for name in names:
+        monkeypatch.delenv(name)
+    monkeypatch.setenv("PYNSV_VAULT", str(vault.path))
+    monkeypatch.setenv("PYNSV_VAULT_KEY_FILE", str(vault.key_file))
+    login = way(through(device, jump), str(tmp_path / "known"), True)
+    login.open()
+    try:
+        assert login.send("show whoami").strip() == "I am sw1"
+    finally:
+        login.close()
+    assert set(jump.tried) == {("hop", "jump-pw")} and set(device.tried) == {("ci", "device-pw")}
 
 
 @pytest.mark.parametrize("way", BOTH)

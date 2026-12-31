@@ -8,6 +8,7 @@ pip install "pynsv[ssh]"       # adds SSH, for talking to real devices
 pip install "pynsv[genie]"     # adds Genie's parser library for other show commands
 pip install "pynsv[anta]"      # adds Arista's own tests, with SSH
 pip install "pynsv[mcp]"       # adds the MCP server, pynsv-mcp (from 0.2.0)
+pip install "pynsv[vault]"     # adds the encrypted file for logins (from 0.6.0)
 ```
 
 Python 3.11 or newer.
@@ -71,8 +72,8 @@ export PYNSV_USERNAME=... PYNSV_PASSWORD=...
 pynsv learn --testbed lab.yaml --record recordings/today -o today.snapshot.json
 ```
 
-Passwords are read from the environment and are not accepted in the testbed
-file. An ASA also asks for an enable password: set `PYNSV_ENABLE` if it isn't the
+Passwords are read from the environment, or from an [encrypted vault](vault.md), and are not
+accepted in the testbed file. An ASA also asks for an enable password: set `PYNSV_ENABLE` if it isn't the
 login's own password. `--record` saves what each device said, with passwords and keys removed,
 so the run can be replayed later or turned into a test case. Read a recording
 before you share it: the scrubbing is a safety net, not a guarantee.

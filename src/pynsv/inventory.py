@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import csv
-import os
 import re
 from pathlib import Path
 from typing import Any, Literal
@@ -10,7 +9,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import sources
+from . import logins, sources
 from .collectors import PLATFORMS
 from .sources import Source
 
@@ -91,13 +90,16 @@ class Device(BaseModel):
         return value
 
     def credentials(self) -> tuple[str, str]:
-        missing = [v for v in (self.username_env, self.password_env) if not os.environ.get(v)]
-        if missing:
+        names = self.username_env, self.password_env
+        username, password = map(logins.get, names)
+        if not username or not password:
+            missing = [name for name, value in zip(names, (username, password), strict=True)
+                       if not value]
             raise InventoryError(f"{self.name}: set {' and '.join(missing)} to log in")
-        return os.environ[self.username_env], os.environ[self.password_env]
+        return username, password
 
     def enable_password(self) -> str:
-        return os.environ.get(self.enable_env) or self.credentials()[1]
+        return logins.get(self.enable_env) or self.credentials()[1]
 
 
 class Testbed(BaseModel):

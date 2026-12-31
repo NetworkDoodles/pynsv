@@ -10,6 +10,8 @@ What changed in each release.
   `jump: bastion.example.net` in a testbed, for every device or for one.
 - [Windows](https://pynsv.readthedocs.io/en/latest/getting-started/#on-windows): `pynsv[ssh]`
   installs there and logs in with Netmiko.
+- [A vault](https://pynsv.readthedocs.io/en/latest/vault/): `pynsv vault` keeps logins in one
+  encrypted file, for a pyNSV that runs without anybody to type them. Needs `pynsv[vault]`.
 
 ### Changed
 

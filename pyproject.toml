@@ -41,6 +41,8 @@ ssh = ["scrapli>=2026.10; sys_platform != 'win32'",
        "netmiko>=4.6; sys_platform == 'win32'"]
 # Genie's open parser library, plus two packages its modules import but don't declare.
 genie = ["genie.libs.parser>=26.11", "packaging", "netaddr"]
+# The encrypted file for logins.
+vault = ["cryptography>=44"]
 # The MCP server (pynsv-mcp), on the official SDK. 2.3 is the oldest release the
 # tests have run on. 1.x has a different server class.
 mcp = ["mcp>=2.3,<3"]

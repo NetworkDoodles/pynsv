@@ -18,6 +18,7 @@ from pynsv.redact import MARK, RedactingFormatter, Redactor
 from pynsv.replay import ReplayTransport
 from pynsv.snapshot import Snapshot, learn
 from pynsv.transport import TransportError
+from pynsv.vault import Vault
 
 USERNAME, PASSWORD = "canary-user-7f3a", "canary-pass-9c1e"
 GOLDEN = Path("tests/golden")
@@ -226,6 +227,19 @@ def test_list_devices(after):
     ]
     assert [d["name"] for d in after.list_devices(platform="iosxe")["devices"]] == ["r1"]
     refused(after.list_devices(platform="ios"), "unknown_platform")
+
+
+def test_list_devices_knows_what_the_vault_has(example, snapshots, monkeypatch, tmp_path):
+    for name in ("data", "keys"):
+        (tmp_path / name).mkdir()
+    vault = Vault.create(tmp_path / "data" / "v.json", tmp_path / "keys" / "v.key")
+    vault.set({"PYNSV_USERNAME": "netops", "PYNSV_PASSWORD": PASSWORD})
+    for name in ("PYNSV_USERNAME", "PYNSV_PASSWORD"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("PYNSV_VAULT", str(vault.path))
+    monkeypatch.setenv("PYNSV_VAULT_KEY_FILE", str(vault.key_file))
+    answer = live(example, snapshots).list_devices()
+    assert all(d["login_ready"] for d in answer["devices"]) and PASSWORD not in str(answer)
 
 
 def test_list_devices_says_which_login_variables_are_missing(example, snapshots, monkeypatch):

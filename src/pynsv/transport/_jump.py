@@ -5,18 +5,28 @@ import os
 import re
 import shlex
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 
+from .. import logins
 from ..inventory import Device, JumpHost
 from . import TransportError
 
 # Hands the password to ssh when it asks for one, and says no to everything else, such as a
-# one-time code. The password stays in the environment: this file holds the variable's name.
+# one-time code. The password stays where it is: this file holds the variable's name, and for one
+# in the vault, how to ask pyNSV for it.
 _ASKPASS = """\
 #!/bin/sh
 case "$1" in
   *[Pp]assword*) printf '%s\\n' "${NAME}";;
+  *) exit 1;;
+esac
+"""
+_FROM_VAULT = """\
+#!/bin/sh
+case "$1" in
+  *[Pp]assword*) exec PYTHON -P -m pynsv.logins NAME;;
   *) exit 1;;
 esac
 """
@@ -41,7 +51,7 @@ class JumpSetup:
 
     def _config(self, host_key_args: list[str]) -> Path:
         jump = self.jump
-        username = os.environ.get(jump.username_env)
+        username = logins.get(jump.username_env)
         command = ["ssh", "-W", "[%h]:%p", "-p", str(jump.port),
                    *(["-l", username] if username else []),
                    "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=10",
@@ -49,9 +59,11 @@ class JumpSetup:
                    "-o", "NumberOfPasswordPrompts=1",
                    # ssh replaces % signs once for the outer command and once for this one
                    *(arg.replace("%", "%%") for arg in host_key_args)]
-        if os.environ.get(jump.password_env):
+        if logins.get(jump.password_env):
             askpass = self._folder / "askpass"
-            askpass.write_text(_ASKPASS.replace("NAME", jump.password_env), encoding="utf-8")
+            how = _ASKPASS if os.environ.get(jump.password_env) else _FROM_VAULT
+            askpass.write_text(how.replace("NAME", jump.password_env).replace(
+                "PYTHON", shlex.quote(sys.executable)), encoding="utf-8")
             askpass.chmod(0o700)
             command = ["env", f"SSH_ASKPASS={askpass}", "SSH_ASKPASS_REQUIRE=force", *command]
         else:
