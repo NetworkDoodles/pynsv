@@ -102,7 +102,9 @@ def _why(device: Device, exc: BaseException, hop: JumpHost | None,
             return (f"{where} only offers old kinds of SSH that Paramiko 5 has dropped. Install "
                     "an older one, pip install \"paramiko<5\", or run pyNSV in WSL")
         return f"{said} (an old device? set 'legacy_ssh: true' for it in the testbed)"
-    if any(isinstance(one, AuthenticationException) for one in chain):
+    # The second is what Paramiko says where there is no key and no password to try.
+    if (any(isinstance(one, AuthenticationException) for one in chain)
+            or "No authentication methods" in said):
         if hop:
             return (f"{where} refused the login. pyNSV uses your SSH key, or the password in "
                     f"{hop.password_env}")

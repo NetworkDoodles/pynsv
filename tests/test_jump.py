@@ -27,13 +27,16 @@ BOTH = [pytest.param(SshTransport, id="ssh", marks=pytest.mark.skipif(
 
 
 @pytest.fixture
-def servers(monkeypatch):
+def servers(monkeypatch, tmp_path_factory):
     if sys.platform != "win32":
         pytest.importorskip("scrapli")
     for name, value in {"PYNSV_USERNAME": "ci", "PYNSV_PASSWORD": "device-pw",
                         "PYNSV_JUMP_USERNAME": "hop", "PYNSV_JUMP_PASSWORD": "jump-pw"}.items():
         monkeypatch.setenv(name, value)
-    monkeypatch.delenv("SSH_AUTH_SOCK", raising=False)      # nobody's own keys take part
+    # Nobody's own keys take part
+    monkeypatch.delenv("SSH_AUTH_SOCK", raising=False)
+    for name in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(name, str(tmp_path_factory.mktemp("home")))
     device, jump = Server("device"), Server("jump")
     yield device, jump
     device.close()

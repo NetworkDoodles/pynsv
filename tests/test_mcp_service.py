@@ -4,6 +4,7 @@ import logging
 import shutil
 import socket
 import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -192,8 +193,9 @@ def test_a_snapshot_is_written_once_and_privately(tmp_path):
     store = SnapshotStore(tmp_path / "new" / "snapshots")
     store.save("first", Snapshot(created="2026-01-01T00:00:00+00:00"))
     path = tmp_path / "new" / "snapshots" / "first.json"
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
-    assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
+    if sys.platform != "win32":     # there, it is as private as the folder it is in
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+        assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
     with pytest.raises(service.Refusal) as raised:
         store.save("first", Snapshot(created="2027-01-01T00:00:00+00:00"))
     assert raised.value.code == "snapshot_exists"
@@ -583,7 +585,8 @@ def test_a_device_with_no_recording(example, tmp_path):
     svc = Service(Settings(testbed=example / "testbed.yaml", replay=root))
     r1 = svc.get_state("bgp")["devices"]["r1"]
     assert r1 == {"status": "not_recorded", "platform": "iosxe",
-                  "detail": "r1: no recording at recordings/r1"}       # not the full path
+                  # not the full path
+                  "detail": f"r1: no recording at {Path('recordings/r1')}"}
     assert svc.list_devices()["devices"][1]["recorded"] is False
 
 
