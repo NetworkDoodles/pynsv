@@ -682,6 +682,18 @@ wheels = [
 ]
 
 [[package]]
+name = "joserfc"
+version = "1.8.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cryptography" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/74/31/5c3f27e82c92a7bbe1f028033ff19e0251540395c9be244c01a50de42bdb/joserfc-1.8.0.tar.gz", hash = "sha256:cbf03cb2c6db8cc5289f1ef8718842e53dba244b4c0de5fefa0c0eaee4bde8db", size = 241023, upload-time = "2026-11-03T10:45:57.948Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5e/7e/7ffaae13415e8f51c8e8d5d1845f2de7a27ebf2717e97a38d7e7446d6030/joserfc-1.8.0-py3-none-any.whl", hash = "sha256:176b836ac7ed9a46a88629e24076314b475f33a75d0bad7f26146e572eed7c79", size = 73147, upload-time = "2026-11-03T10:45:56.531Z" },
+]
+
+[[package]]
 name = "jsonschema"
 version = "4.26.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1267,6 +1279,15 @@ gui = [
 mcp = [
     { name = "mcp" },
 ]
+server = [
+    { name = "cryptography" },
+    { name = "jinja2" },
+    { name = "joserfc" },
+    { name = "netmiko", marker = "sys_platform == 'win32'" },
+    { name = "scrapli", marker = "sys_platform != 'win32'" },
+    { name = "starlette" },
+    { name = "uvicorn" },
+]
 ssh = [
     { name = "netmiko", marker = "sys_platform == 'win32'" },
     { name = "scrapli", marker = "sys_platform != 'win32'" },
@@ -1281,6 +1302,7 @@ dev = [
     { name = "ansible-core", version = "2.21.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.12.*' and sys_platform != 'win32'" },
     { name = "ansible-core", version = "2.22.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13' and sys_platform != 'win32'" },
     { name = "httpx2" },
+    { name = "joserfc" },
     { name = "netmiko" },
     { name = "pyright" },
     { name = "pytest" },
@@ -1293,12 +1315,14 @@ requires-dist = [
     { name = "cryptography", marker = "extra == 'vault'", specifier = ">=44" },
     { name = "genie-libs-parser", marker = "extra == 'genie'", specifier = ">=26.11" },
     { name = "jinja2", marker = "extra == 'gui'", specifier = ">=3.1" },
+    { name = "joserfc", marker = "extra == 'server'", specifier = ">=1.6" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3,<3" },
     { name = "netaddr", marker = "extra == 'genie'" },
     { name = "netmiko", marker = "sys_platform == 'win32' and extra == 'ssh'", specifier = ">=4.6" },
     { name = "ntc-templates", specifier = ">=9.4,<10" },
     { name = "packaging", marker = "extra == 'genie'" },
     { name = "pydantic", specifier = ">=2.7,<3" },
+    { name = "pynsv", extras = ["gui", "vault"], marker = "extra == 'server'" },
     { name = "pynsv", extras = ["ssh"], marker = "extra == 'anta'" },
     { name = "pynsv", extras = ["ssh"], marker = "extra == 'gui'" },
     { name = "pytest", specifier = ">=8" },
@@ -1307,12 +1331,13 @@ requires-dist = [
     { name = "starlette", marker = "extra == 'gui'", specifier = ">=1.0" },
     { name = "uvicorn", marker = "extra == 'gui'", specifier = ">=0.40" },
 ]
-provides-extras = ["ssh", "genie", "vault", "mcp", "gui", "anta"]
+provides-extras = ["ssh", "genie", "vault", "mcp", "gui", "server", "anta"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "ansible-core", marker = "sys_platform != 'win32'", specifier = ">=2.18" },
     { name = "httpx2" },
+    { name = "joserfc", specifier = ">=1.6" },
     { name = "netmiko", specifier = ">=4.6" },
     { name = "pyright" },
     { name = "pytest", specifier = ">=8" },

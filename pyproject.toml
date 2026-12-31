@@ -49,6 +49,9 @@ mcp = ["mcp>=2.3,<3"]
 # The pages of pynsv gui. With ssh, so this one extra is all it takes.
 gui = ["pynsv[ssh]", "starlette>=1.0", "uvicorn>=0.40", "jinja2>=3.1"]
 
+# For many people at once: signing on with an identity provider, and logins in a vault.
+server = ["pynsv[gui,vault]", "joserfc>=1.6"]
+
 # Arista's own tests, run over pyNSV's login. Its device class is what pyNSV builds on, and
 # 1.x keeps that as it is.
 anta = ["pynsv[ssh]", "anta>=1.11,<2"]
@@ -74,6 +77,7 @@ dev = [
     "pyright",
     "httpx2",
     "ansible-core>=2.18; sys_platform != 'win32'",
+    "joserfc>=1.6",
     # What logs in on Windows, tested everywhere.
     "netmiko>=4.6",
 ]

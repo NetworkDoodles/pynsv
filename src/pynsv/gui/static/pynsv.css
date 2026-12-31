@@ -59,6 +59,7 @@ overflow-y:auto;padding:18px 14px 14px;position:sticky;top:0;scrollbar-width:non
 .topbar{align-items:center;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;min-height:46px;padding-bottom:12px}
 .crumb{font:500 14px var(--mono);color:var(--strong)}
 .crumb span{color:var(--muted)}
+.who{align-items:center;display:flex;gap:10px}
 .alone{align-content:center;display:grid;gap:16px;justify-items:center;margin:auto;max-width:560px;min-height:100vh;padding:24px;text-align:center}
 
 /* panels */

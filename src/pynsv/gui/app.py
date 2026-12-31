@@ -43,7 +43,7 @@ from ..sources import Source, SourceError
 from . import connect, draw, edit, ideas, words
 from .folder import Folder, Problem, Saved
 from .jobs import Job, Jobs, Read
-from .security import Guard, Keys
+from .security import KeyGuard, Keys, SignOnGuard, SignsOn, person
 
 MAX_BODY = 100_000      # bytes in a form
 OFFERS = 8              # reports that were shown and can still be sent
@@ -102,7 +102,10 @@ class Gui:
     network."""
 
     def __init__(self, folder: Folder, read: Read, host: str = "127.0.0.1", port: int = 8765,
-                 needs_login: bool = True, demo: bool = False):
+                 needs_login: bool = True, demo: bool = False,
+                 sign_on: tuple[SignsOn, str] | None = None):
+        """``sign_on`` is who finds out who somebody is, and the address people know the pages
+        by. Without it, they are for whoever has the key."""
         self.folder, self.demo, self.needs_login = folder, demo, needs_login
         self.jobs, self.keys = Jobs(folder, read), Keys()
         self.notice: tuple[str, str] | None = None      # its look and its words, shown once
@@ -151,7 +154,8 @@ class Gui:
         inner = Starlette(routes=routes, exception_handlers={
             HTTPException: self._not_there, Exception: self._broken,
             **dict.fromkeys(_WRONG, self._wrong)})
-        self.app = Guard(inner, self.keys, host, port, self._refused, self._welcome)
+        self.app = (SignOnGuard(inner, *sign_on, self._plain) if sign_on else
+                    KeyGuard(inner, self.keys, host, port, self._refused, self._welcome))
 
     # Putting a page together
 
@@ -159,13 +163,14 @@ class Gui:
         notice, self.notice = self.notice, None
         text = self.pages.get_template(f"{file}.html").render(
             nav=nav, title=title, notice=notice, folder=self.folder,
-            job=self.jobs.last if self.jobs.running else None, **given)
+            job=self.jobs.last if self.jobs.running else None, person=person.get(), **given)
         return HTMLResponse(text, status)
 
-    def _plain(self, status: int, title: str, said: str, refresh: str = "") -> Response:
+    def _plain(self, status: int, title: str, said: str, refresh: str = "",
+               go: tuple[str, str] | None = None) -> Response:
         """A page for somebody who isn't let in, or not yet: it says nothing of the network."""
         return HTMLResponse(self.pages.get_template("plain.html").render(
-            title=title, said=said, refresh=refresh), status)
+            title=title, said=said, refresh=refresh, go=go), status)
 
     def _refused(self, status: int, said: str) -> Response:
         return self._plain(status, "Not from here", said)

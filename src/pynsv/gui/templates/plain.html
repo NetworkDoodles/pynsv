@@ -14,6 +14,7 @@
 <h1>{{ title }}</h1>
 {% if said %}<p>{{ said }}</p>{% endif %}
 {% if refresh %}<p><a href="{{ refresh }}">Open the dashboard</a></p>{% endif %}
+{% if go %}<p><a class="button primary" href="{{ go[0] }}">{{ go[1] }}</a></p>{% endif %}
 </main>
 </body>
 </html>
