@@ -3,6 +3,8 @@ import base64
 import hmac
 import json
 import logging
+import re
+import shutil
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -20,7 +22,8 @@ from pynsv.gui import demo  # noqa: E402
 from pynsv.gui.app import Gui  # noqa: E402
 from pynsv.gui.folder import Folder  # noqa: E402
 from pynsv.gui.security import Person, Sessions  # noqa: E402
-from pynsv.gui.signon import Provider, SignOn, own_page  # noqa: E402
+from pynsv.gui.signon import Provider, SignOn, _groups, own_page  # noqa: E402
+from pynsv.sources import Source  # noqa: E402
 
 HERE = "https://pynsv.example.com"
 
@@ -37,7 +40,9 @@ class Site:
     def __init__(self, root, idp, **settings):
         demo.fill(root)
         self.idp = idp
-        self.provider = Provider(SignOn(issuer=idp.issuer, client_id=CLIENT, **settings), HERE)
+        self.provider = Provider(SignOn(
+            **{"issuer": idp.issuer, "client_id": CLIENT, "viewers": ["net-view"],
+               "operators": ["net-ops"]} | settings), HERE)
         self.gui = Gui(Folder(root), demo.Reader(0), needs_login=False,
                        sign_on=(self.provider, HERE))
         self.sessions = self.gui.app.sessions
@@ -118,6 +123,7 @@ def test_the_secret_goes_to_the_provider_alone(site, caplog):
         browser = site.signed_in()
     header, given = site.idp.asked[0]
     assert header.startswith("Basic ") and "client_secret" not in given
+    assert all(one.startswith("pyNSV/") for one in site.idp.agents)
     assert SECRET not in caplog.text + str(browser.cookies) + browser.get("/").text
 
 
@@ -129,7 +135,7 @@ def test_a_provider_that_wants_the_secret_among_the_fields(site):
 
 
 def test_who_somebody_is_does_not_hang_on_a_name(site):
-    site.idp.person = {"sub": "u-2", "name": " ", "email": "<b>x</b>@example.com"}
+    site.idp.person |= {"sub": "u-2", "name": " ", "email": "<b>x</b>@example.com"}
     page = site.signed_in().get("/").text
     assert "&lt;b&gt;x&lt;/b&gt;@example.com" in page and "<b>x</b>" not in page
     [(who, _, _)] = site.sessions._open.values()
@@ -138,7 +144,7 @@ def test_who_somebody_is_does_not_hang_on_a_name(site):
 
 def test_two_people_at_once(site):
     ann = site.signed_in()
-    site.idp.person = {"sub": "u-2", "name": "Bob Example"}
+    site.idp.person |= {"sub": "u-2", "name": "Bob Example"}
     bob = site.signed_in()
     for _ in range(3):
         assert "Ann Example" in ann.get("/").text and "Bob Example" in bob.get("/").text
@@ -381,6 +387,136 @@ def test_going_on_to_somebody_elses_page(site, to):
     assert browser.get(site.leave(browser, to)).headers["location"] == "/"
 
 
+# Who may do what
+
+def viewer(site):
+    site.idp.person["groups"] = ["net-view"]
+    return site.signed_in()
+
+
+@pytest.mark.parametrize(("groups", "role"), [
+    (["net-ops"], "operator"), (["net-view"], "viewer"), (["net-view", "net-ops"], "operator"),
+    ("net-ops", "operator"), (["staff", 5, None, "net-view"], "viewer")])
+def test_a_group_makes_the_role(site, groups, role):
+    site.idp.person["groups"] = groups
+    site.signed_in()
+    [(who, _, _)] = site.sessions._open.values()
+    assert who.role == role
+
+
+@pytest.mark.parametrize(("groups", "said"), [
+    (["staff"], "none of your groups"), (["Net-Ops"], "none of your groups"),
+    (["/net-ops"], "none of your groups"), (["net-ops-old", "x/net-ops"], "none of your groups"),
+    ("net-ops net-view", "none of your groups"), ([" net-ops"], "none of your groups"),
+    ([["net-ops"]], "which groups you are in"), ({"net-ops": 1}, "which groups you are in"),
+    ([], "which groups you are in"), (None, "which groups you are in")])
+def test_nobody_gets_in_without_a_group_of_ours(site, groups, said):
+    site.idp.person["groups"] = groups
+    text = refused(site, said)
+    assert "net-ops" not in text        # which group it takes is nobody else's business
+
+
+def test_groups_further_down(tmp_path, idp):
+    site = Site(tmp_path, idp, groups_claim="realm_access.roles")
+    idp.person |= {"groups": ["net-ops"], "realm_access": {"roles": ["net-view"]}}
+    site.signed_in()
+    assert [who.role for who, _, _ in site.sessions._open.values()] == ["viewer"]
+    # A claim that is really called that comes first.
+    assert _groups({"a.b": ["x"], "a": {"b": ["y"]}}, "a.b") == {"x"}
+    for claims in ({"a": "b"}, {"a": {"b": {"c": 1}}}, {"a": None}, {}):
+        assert _groups(claims, "a.b") == set()
+
+
+LOOKING = ["/", "/compare", "/checks", "/devices", "/device?name=leaf2", "/paths",
+           "/paths?from=leaf1&to=10.0.21.5", "/firewall", "/snapshots", "/integrations",
+           "/report", "/integration?key=gitlab",
+           "/firewall?config=firewalls%2Ffw1.cfg&from=198.51.100.7&to=203.0.113.20"
+           "&service=tcp%2F443"]
+DOES = re.compile(r'<form[^>]*method="post"[^>]*action="([^"]+)"|href="(/(?:login|change|send)\b)')
+
+
+def acts(text):
+    return {one or other for one, other in DOES.findall(text)} - {"/sign-out"}
+
+
+def test_a_viewer_sees_everything_and_no_button_that_does_something(site):
+    looks = viewer(site)
+    site.idp.person["groups"] = ["net-ops"]
+    does = site.signed_in()
+    found = set()
+    for page in LOOKING:
+        theirs, ours = looks.get(page), does.get(page)
+        assert theirs.status_code == ours.status_code == 200, page
+        assert acts(theirs.text) == set(), page
+        found |= acts(ours.text)
+        if "/sign-out" in theirs.text:
+            assert "View only" in theirs.text and "View only" not in ours.text
+    # The operator has them all, so the pages were full enough to tell.
+    assert found == {"/snapshot", "/baseline", "/devices", "/checks", "/integration"}
+
+
+def test_a_viewer_is_not_offered_what_only_some_pages_have(site, monkeypatch):
+    source = Source(url="https://tool.example.com")
+    monkeypatch.setattr(Folder, "sources", lambda self: {"netbox": source, "servicenow": source})
+    looks = viewer(site)
+    site.idp.person["groups"] = ["net-ops"]
+    does = site.signed_in()
+    for page, offered in [(LOOKING[-1], "Check this from now on"),
+                          ("/paths?from=leaf1&to=10.0.20.10", "Check this from now on"),
+                          ("/compare", 'action="/change"'), ("/compare", 'href="/send')]:
+        assert offered in does.get(page).text, page
+        assert offered not in looks.get(page).text, page
+    # One snapshot and no baseline yet.
+    (site.gui.folder.root / "baseline.json").unlink()
+    assert "Make it the baseline" in does.get("/").text
+    answer = looks.get("/").text
+    assert "There is one snapshot" in answer and acts(answer) == set()
+
+
+def test_the_first_pages_of_an_empty_folder(tmp_path, idp):
+    site = Site(tmp_path, idp)
+    for one in tmp_path.iterdir():
+        shutil.rmtree(one) if one.is_dir() else one.unlink()
+    looks = viewer(site)
+    for page in ("/", "/devices", "/checks", "/snapshots", "/compare", "/paths", "/firewall"):
+        answer = looks.get(page)
+        assert answer.status_code == 200 and acts(answer.text) == set(), page
+        assert "Add a device" not in answer.text
+
+
+def test_a_viewer_can_do_nothing_whatever_is_sent(site):
+    before = {one: one.read_bytes() for one in site.gui.folder.root.rglob("*") if one.is_file()}
+    looks = viewer(site)
+    routes = [route.path for route in site.gui.app.app.routes if "POST" in (
+        getattr(route, "methods", None) or ())]
+    assert len(routes) >= 9
+    for path in [*routes, "/nothing", "/static/icon.svg"]:
+        for method in ("POST", "PUT", "PATCH", "DELETE", "OPTIONS"):
+            answer = looks.request(method, path, data={"name": "x", "host": "192.0.2.1"},
+                                   headers={"Origin": HERE})
+            assert answer.status_code == 403 and "You can only look here" in answer.text
+    for path in ("/login", "/change", "/send", "/%6Cogin", "/send?product=netbox"):
+        for method in ("GET", "HEAD"):
+            assert looks.request(method, path).status_code == 403
+    assert looks.get("/login/", follow_redirects=True).status_code == 403
+    assert site.gui.jobs.last is None and not site.gui._offers
+    assert before == {one: one.read_bytes() for one in site.gui.folder.root.rglob("*")
+                      if one.is_file()}
+    assert looks.post("/sign-out", headers={"Origin": HERE}).status_code == 200
+
+
+def test_an_operator_can(site):
+    does = site.signed_in()
+    answer = does.post("/snapshot", headers={"Origin": HERE})
+    assert (answer.status_code, answer.headers["location"]) == (303, "/snapshot")
+    assert site.gui.jobs.last is not None
+    assert does.get("/login").status_code == 200
+    # Signed on again as somebody who may only look, the same browser can't any more.
+    site.idp.person["groups"] = ["net-view"]
+    does.get(site.leave(does))
+    assert does.post("/snapshot", headers={"Origin": HERE}).status_code == 403
+
+
 # How long it lasts
 
 def test_a_session_ends():
@@ -416,14 +552,19 @@ def test_every_sign_in_is_a_new_session(site):
     ({"client_id": " "}, "client ID"),
     ({"scopes": ["a b"]}, "one word"),
     ({"client_secret": "x"}, "Extra inputs"),
+    ({"operators": []}, "groups that get in"),
+    ({"operators": [""]}, "needs a name"),
+    ({"groups_claim": " "}, "name the claim"),
 ])
 def test_settings_that_can_not_be_right(given, said):
     with pytest.raises(ValidationError, match=said):
-        SignOn(**{"issuer": "https://sso.example.com", "client_id": "pynsv"} | given)
+        SignOn(**{"issuer": "https://sso.example.com", "client_id": "pynsv",
+                  "operators": ["net-ops"]} | given)
 
 
 def test_settings():
-    one = SignOn(issuer="https://sso.example.com/realms/net", client_id="pynsv", scopes=["groups"])
+    one = SignOn(issuer="https://sso.example.com/realms/net", client_id="pynsv", scopes=["groups"],
+                 viewers=["net-view"])
     assert one.scopes == ["openid", "groups"]
     with pytest.raises(ValueError, match="ca_file nowhere.pem can't be read"):
         Provider(one.model_copy(update={"ca_file": "nowhere.pem"}), HERE)

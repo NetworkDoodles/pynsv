@@ -32,7 +32,7 @@
 {% if answer.up_to_snort %}<p class="muted">The rule passes it to Snort, which can still block it. What the policy does there isn't in the config.</p>{% endif %}
 {% if answer.steps %}<details open><summary>On the way</summary><ol class="way">{% for one in answer.steps %}<li>{{ one|clean }}</li>{% endfor %}</ol></details>{% endif %}
 {% if answer.to_ask_the_firewall %}<details><summary>Ask the firewall itself</summary><pre>{{ answer.to_ask_the_firewall }}</pre></details>{% endif %}
-{% if keep %}<details><summary>Check this from now on</summary><form method="post" action="/checks"><pre>{{ keep }}</pre><input type="hidden" name="text" value="{{ keep }}"><button>{{ p.icon("add") }}Add this check</button></form></details>{% endif %}
+{% if keep and may() %}<details><summary>Check this from now on</summary><form method="post" action="/checks"><pre>{{ keep }}</pre><input type="hidden" name="text" value="{{ keep }}"><button>{{ p.icon("add") }}Add this check</button></form></details>{% endif %}
 </div>{{ p.pill(*looks[answer.verdict]) }}</section>
 {% endif %}
 {% if every|length > 1 %}

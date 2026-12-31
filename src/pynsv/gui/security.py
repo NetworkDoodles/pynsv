@@ -26,7 +26,7 @@ import time
 from collections.abc import Callable, Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol
 from urllib.parse import quote, urlsplit
 
 from starlette.concurrency import run_in_threadpool
@@ -89,6 +89,9 @@ class Keys:
         return False
 
 
+Role = Literal["viewer", "operator"]
+
+
 @dataclass(frozen=True)
 class Person:
     """Somebody who signed on. ``issuer`` and ``subject`` say who it is; ``name`` is for showing."""
@@ -96,10 +99,21 @@ class Person:
     issuer: str
     subject: str
     name: str
+    role: Role = "viewer"
 
 
 # Who asked for the page that is being made. None where there is no sign-on.
 person: ContextVar[Person | None] = ContextVar("person", default=None)
+
+# Pages that get something ready to be done. Everything that does something is a form, and a
+# viewer can send none, so these are the only ones that need a name.
+OPERATORS = ("/login", "/change", "/send")
+
+
+def may_act() -> bool:
+    """Whether who asked may do more than look. Without a sign-on it is the one with the key."""
+    who = person.get()
+    return who is None or who.role == "operator"
 
 
 class Guard:
@@ -248,6 +262,10 @@ class SignOnGuard(Guard):
             return await self._arrive(request, key)
         who = self.sessions.find(key)
         if who:
+            if who.role != "operator" and (not reading or request.scope["path"] in OPERATORS):
+                return self.say(403, "You can only look here", "Nothing was done. For more than "
+                                "looking, ask whoever runs pyNSV to make you an operator.",
+                                go=("/", "To the dashboard"))
             person.set(who)
             return None
         if reading:

@@ -34,11 +34,11 @@ from urllib.parse import quote_plus, urlencode, urlsplit
 
 from joserfc import jwk, jwt
 from joserfc.errors import InvalidKeyIdError, JoseError
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
-from .. import logins
+from .. import __version__, logins
 from .._source import _NoRedirect
-from .security import Person, is_local
+from .security import Person, Role, is_local
 
 # Signed with a private key only the provider has. Never "none", and none of the methods whose
 # key is a shared secret: with those, a published key would be all it takes.
@@ -81,6 +81,13 @@ class SignOn(BaseModel):
     client_secret_env: str = "PYNSV_OIDC_CLIENT_SECRET"
     scopes: list[str] = ["openid", "profile", "email"]
     ca_file: str = ""       # for a provider whose certificate is from a CA of your own
+    # Where the provider says which groups somebody is in. For something further down, the way
+    # there: realm_access.roles
+    groups_claim: str = "groups"
+    # The groups that may look, and those that may do things too. Written as the provider does.
+    # Whoever is in none of them doesn't get in.
+    viewers: list[str] = []
+    operators: list[str] = []
 
     @field_validator("issuer")
     @classmethod
@@ -100,6 +107,26 @@ class SignOn(BaseModel):
         if any(not one or one.split() != [one] for one in value):
             raise ValueError("a scope is one word")
         return value if "openid" in value else ["openid", *value]
+
+    @field_validator("groups_claim")
+    @classmethod
+    def _claim(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("name the claim that has somebody's groups, such as groups")
+        return value
+
+    @field_validator("viewers", "operators")
+    @classmethod
+    def _named(cls, value: list[str]) -> list[str]:
+        if any(not one.strip() for one in value):
+            raise ValueError("a group needs a name")
+        return value
+
+    @model_validator(mode="after")
+    def _somebody(self) -> SignOn:
+        if not self.viewers and not self.operators:
+            raise ValueError("name the groups that get in, under viewers, operators or both")
+        return self
 
 
 @dataclass(frozen=True)
@@ -127,6 +154,8 @@ class Provider:
             raise ValueError(f"ca_file {settings.ca_file} can't be read: {exc}") from None
         self._opener = urllib.request.build_opener(
             _NoRedirect(), urllib.request.HTTPSHandler(context=context))
+        # What stands in front of a provider may turn away the name Python gives itself.
+        self._opener.addheaders = [("User-Agent", f"pyNSV/{__version__}")]
         self._secret = secrets.token_bytes(32)      # signs what a browser leaves with
         self._lock = threading.Lock()
         self._published: _Published | None = None
@@ -182,7 +211,20 @@ class Provider:
             raise SignOnError("Your identity provider sent you back without a code")
         claims = self._verify(self._trade(published, given["code"], taken["verifier"]),
                               taken["nonce"])
-        return _person(claims), taken["to"]
+        return _person(claims, self._role(claims)), taken["to"]
+
+    def _role(self, claims: Mapping[str, Any]) -> Role:
+        """What somebody may do. In a group of each kind, the one that may do more counts."""
+        groups = _groups(claims, self.settings.groups_claim)
+        if groups & set(self.settings.operators):
+            return "operator"
+        if groups & set(self.settings.viewers):
+            return "viewer"
+        if not groups:
+            raise SignOnError("Your identity provider doesn't say which groups you are in. It has "
+                              f"to put them in the claim {self.settings.groups_claim}")
+        raise SignOnError("You signed in, but none of your groups may use pyNSV. Ask whoever runs "
+                          "it")
 
     def _trade(self, published: _Published, code: str, verifier: str) -> str:
         """The code for the signed statement."""
@@ -313,10 +355,22 @@ def own_page(to: str) -> str:
     return to if good and not to.startswith(("/sign", "/job")) else "/"
 
 
-def _person(claims: Mapping[str, Any]) -> Person:
+def _groups(claims: Mapping[str, Any], name: str) -> set[str]:
+    """The groups in a claim. Its whole name comes first: some providers have dots in it."""
+    found: Any = claims.get(name)
+    if found is None:
+        found = claims
+        for part in name.split("."):
+            found = found.get(part) if isinstance(found, dict) else None
+    if isinstance(found, str):
+        return {found}
+    return {one for one in found if isinstance(one, str)} if isinstance(found, list) else set()
+
+
+def _person(claims: Mapping[str, Any], role: Role) -> Person:
     names = (claims.get(name) for name in ("name", "preferred_username", "email", "sub"))
     shown = next(name for name in names if isinstance(name, str) and name.strip())
-    return Person(claims["iss"], claims["sub"], " ".join(shown.split())[:80])
+    return Person(claims["iss"], claims["sub"], " ".join(shown.split())[:80], role)
 
 
 def _time(value: Any) -> bool:

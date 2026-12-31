@@ -26,7 +26,7 @@
 <section class="panel hero flat"><div><h1>No checks yet</h1>
 <p>A baseline says "the same as last time". A check says what must be true, whatever changes: every session up, a packet that must arrive, a cable that belongs in a port.</p></div></section>
 {% endif %}
-{% if ready %}
+{% if ready and may() %}
 <section><h2>Add a check</h2>
 <p class="muted">These hold on your network now, so they tell you when that ends.</p>
 <div class="cards">
@@ -35,12 +35,12 @@
 {% endfor %}
 </div></section>
 {% endif %}
-<section class="panel"><h2>Write your own</h2>
+{% if may() %}<section class="panel"><h2>Write your own</h2>
 <p class="muted">It is added to {{ files[0] if files else "checks.yaml" }}, where you can go on editing it. <a href="{{ docs }}checks/" rel="noreferrer" target="_blank">What a check can say</a></p>
 <form method="post" action="/checks"><label class="over">A check, as an item of the list
 <textarea name="text" rows="6" spellcheck="false" required placeholder="- name: leaf1 gets its routes from spine1
   devices: leaf1
   bgp:
     10.0.12.2: {state: established}"></textarea></label><button>{{ p.icon("add") }}Add</button></form>
-</section>
+</section>{% endif %}
 {% endblock %}

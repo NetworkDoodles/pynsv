@@ -39,7 +39,7 @@
 {%- endmacro %}
 
 {% macro take(text="Take a snapshot", look="") -%}
-<form method="post" action="/snapshot" class="inline"><button class="{{ look }}">{{ text }}</button></form>
+{% if may() %}<form method="post" action="/snapshot" class="inline"><button class="{{ look }}">{{ text }}</button></form>{% endif %}
 {%- endmacro %}
 
 {% macro verdict(outcome) -%}

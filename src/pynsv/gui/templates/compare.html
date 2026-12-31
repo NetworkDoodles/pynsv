@@ -23,11 +23,11 @@
 {% for kind, name in [("html", "Page"), ("markdown", "Markdown"), ("junit", "JUnit"), ("json", "JSON")] %}
 <a class="button small" href="/report?{{ dict(both, format=kind)|query }}" download>{{ p.icon("download") }}{{ name }}</a>
 {% endfor %}
-{% if not folder.is_baseline(after) and not demo %}
+{% if not folder.is_baseline(after) and not demo and may() %}
 <form method="post" action="/baseline" class="inline"><input type="hidden" name="name" value="{{ after.name }}"><button class="small">This is right: make it the baseline</button></form>
 {% endif %}
 </div>
-{% if change %}
+{% if change and may() %}
 <form class="filters" method="get" action="/change">
 <input type="hidden" name="before" value="{{ before.name }}"><input type="hidden" name="after" value="{{ after.name }}">
 <label>ServiceNow change <input name="number" placeholder="CHG0030001" pattern="\s*([Cc][Hh][Gg]|[Cc][Tt][Aa][Ss][Kk])[0-9]+\s*" title="The number of a change, such as CHG0030001, or of a change task, such as CTASK0010001" autocomplete="off" spellcheck="false" required></label>
@@ -36,7 +36,7 @@
 {% elif not demo %}
 <p class="muted">To put this on a ServiceNow change, <a href="/integrations#servicenow">name your ServiceNow</a> in the testbed.</p>
 {% endif %}
-{% if plugins %}<div class="row">{% for product in plugins %}<a class="button small" href="/send?{{ dict(both, product=product)|query }}">Send it to {{ {"netbox": "NetBox", "nautobot": "Nautobot"}[product] }}</a>{% endfor %}<span class="muted">You see it first</span></div>{% endif %}
+{% if plugins and may() %}<div class="row">{% for product in plugins %}<a class="button small" href="/send?{{ dict(both, product=product)|query }}">Send it to {{ {"netbox": "NetBox", "nautobot": "Nautobot"}[product] }}</a>{% endfor %}<span class="muted">You see it first</span></div>{% endif %}
 </div>
 </section>
 {% if shown != found.changes|length %}<p class="muted">{{ shown|count("change") }} of {{ found.changes|length }} shown. <a href="/compare?{{ both|query }}">Show all</a></p>{% endif %}

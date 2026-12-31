@@ -7,7 +7,7 @@
 {% if not testbed.devices and not latest %}
 <h1>Let's look at your network</h1>
 <p>Add the devices, take a snapshot while all is well, and compare with it after every change.</p>
-<div class="row"><a class="button primary" href="/devices">Add a device</a></div>
+{% if may() %}<div class="row"><a class="button primary" href="/devices">Add a device</a></div>{% endif %}
 {% elif not latest %}
 <h1>{{ testbed.devices|length|count("device") }}, and no snapshot yet</h1>
 <p>Take one while the network is as it should be. It becomes what everything after it is compared with.</p>
@@ -19,7 +19,7 @@
 {% else %}
 <h1>There is one snapshot</h1>
 <p>It is from {{ p.when(after) }}. If the network was as it should be, make it the baseline, and everything after it is compared with that.</p>
-<div class="row"><form method="post" action="/baseline" class="inline"><input type="hidden" name="name" value="{{ after.name }}"><button class="primary">Make it the baseline</button></form>{{ p.take("Take another") }}</div>
+<div class="row">{% if may() %}<form method="post" action="/baseline" class="inline"><input type="hidden" name="name" value="{{ after.name }}"><button class="primary">Make it the baseline</button></form>{% endif %}{{ p.take("Take another") }}</div>
 {% endif %}
 </div>
 <img class="emblem" src="/static/icon.svg" alt="" width="170" height="170">

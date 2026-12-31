@@ -43,7 +43,7 @@ from ..sources import Source, SourceError
 from . import connect, draw, edit, ideas, words
 from .folder import Folder, Problem, Saved
 from .jobs import Job, Jobs, Read
-from .security import KeyGuard, Keys, SignOnGuard, SignsOn, person
+from .security import KeyGuard, Keys, SignOnGuard, SignsOn, may_act, person
 
 MAX_BODY = 100_000      # bytes in a form
 OFFERS = 8              # reports that were shown and can still be sent
@@ -120,7 +120,7 @@ class Gui:
                                    {name: value for name, value in given.items() if value})}
         self.pages.globals |= {
             "version": __version__, "docs": DOCS, "features": words.FEATURES,
-            "platforms": words.PLATFORMS, "field": words.field, "demo": demo,
+            "platforms": words.PLATFORMS, "field": words.field, "demo": demo, "may": may_act,
             "wordmark": Markup(files("pynsv.report").joinpath("wordmark.svg").read_text("utf-8"))}
         get, post = ["GET"], ["POST"]
         routes = [

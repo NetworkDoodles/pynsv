@@ -16,7 +16,7 @@ CLIENT, SECRET = "pynsv", "s3cret/+&="
 
 class Idp:
     def __init__(self, port=0):
-        self.person = {"sub": "u-1", "name": "Ann Example"}
+        self.person = {"sub": "u-1", "name": "Ann Example", "groups": ["net-ops", "staff"]}
         self.claims = {}            # what to say instead in the next token
         self.header = {}
         self.described = {}         # what to say instead in the description
@@ -24,6 +24,7 @@ class Idp:
         self.token = None           # what to answer instead of a token
         self.asked = []             # the requests for a token
         self.fetched = []           # every path
+        self.agents = set()         # what whoever asked calls itself
         self.codes = {}
         self.new_key("one")
         idp = self
@@ -33,6 +34,7 @@ class Idp:
                 pass
 
             def do_GET(self):
+                idp.agents.add(self.headers["User-Agent"])
                 idp.fetched.append(self.path)
                 path, given = urlsplit(self.path).path, idp.fields(urlsplit(self.path).query)
                 if path == "/.well-known/openid-configuration":
@@ -47,6 +49,7 @@ class Idp:
                     self.say({}, 404)
 
             def do_POST(self):
+                idp.agents.add(self.headers["User-Agent"])
                 size = int(self.headers["Content-Length"])
                 given = idp.fields(self.rfile.read(size).decode())
                 idp.asked.append((self.headers.get("Authorization"), given))

@@ -35,7 +35,7 @@
 {% if demo %}{{ p.pill("amber", "Demo, a made-up network") }}{% endif %}
 {% if job %}<a class="pill cyan" href="/snapshot">Reading {{ job.finished }} of {{ job.rows|length }}</a>{% endif %}
 {% block status %}{% endblock %}
-{% if person %}<form class="who" method="post" action="/sign-out"><span>{{ person.name }}</span><button class="small">Sign out</button></form>{% endif %}
+{% if person %}<form class="who" method="post" action="/sign-out"><span>{{ person.name }}</span>{% if not may() %}{{ p.pill("cyan", "View only") }}{% endif %}<button class="small">Sign out</button></form>{% endif %}
 </div>
 </header>
 {% if notice %}<p class="notice {{ notice[0] }}" role="status">{{ notice[1] }}</p>{% endif %}
