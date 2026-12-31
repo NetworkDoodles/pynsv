@@ -61,8 +61,8 @@ notes:
   - The platform is C(ansible_network_os), or C(pynsv_platform) if that is set. The address, the
     port and the login are C(ansible_host), C(ansible_port), C(ansible_user) and
     C(ansible_password). Without a login there, C(PYNSV_USERNAME) and C(PYNSV_PASSWORD) are used.
-  - C(pynsv_port), C(pynsv_check_host_key) and C(pynsv_legacy_ssh) of a host are the options
-    C(port), C(check_host_key) and C(legacy_ssh) of a pyNSV testbed.
+  - C(pynsv_port), C(pynsv_check_host_key), C(pynsv_legacy_ssh) and C(pynsv_jump) of a host are
+    the options C(port), C(check_host_key), C(legacy_ssh) and C(jump) of a pyNSV testbed.
   - This runs once for the whole play, and not once for each host.
 author:
   - David Henderson (@networkdoodles)

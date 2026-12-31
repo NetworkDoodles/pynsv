@@ -124,6 +124,10 @@ Three things real networks need:
   `% Invalid input`. That is reported as "not supported" in the snapshot and is
   not a failure.
 
+Behind a [jump host](https://pynsv.readthedocs.io/en/latest/getting-started/#through-a-jump-host)?
+Add `jump: bastion.example.net` to the testbed. pyNSV also runs
+[on Windows](https://pynsv.readthedocs.io/en/latest/getting-started/#on-windows).
+
 ## In a browser
 
 ```bash

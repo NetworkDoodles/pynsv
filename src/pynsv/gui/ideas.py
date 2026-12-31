@@ -80,7 +80,8 @@ def ready(snapshot: Snapshot, there: Iterable[Check]) -> list[Idea]:
             for one in (text, _narrowed(text, snapshot)):
                 if one is None:
                     break
-                file.write_text("checks:\n" + "".join(f"  {line}\n" for line in one.splitlines()))
+                file.write_text("checks:\n" + "".join(
+                    f"  {line}\n" for line in one.splitlines()), encoding="utf-8")
                 listed = checks.load(file)
                 if listed[0].name in has:
                     break

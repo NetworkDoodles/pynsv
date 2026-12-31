@@ -142,7 +142,7 @@ json.dump({{"argv": sys.argv, "testbed": open(file).read(), "env": dict(os.envir
         "a": {"ansible_network_os": "junos"},
         "b": {**HOSTS["r1"], "ansible_user": "ann", "ansible_password": "s3cret-a",
               "ansible_port": 2222, "ansible_connection": "ansible.netcommon.network_cli",
-              "pynsv_legacy_ssh": True},
+              "pynsv_legacy_ssh": True, "pynsv_jump": "bastion.example.net"},
         "c": {**HOSTS["leaf1"], "ansible_user": "{{ 'bo' + 'b' }}", "ansible_ssh_pass": "s3cret-b",
               "ansible_port": 443, "ansible_connection": "ansible.netcommon.httpapi",
               "pynsv_check_host_key": "strict"}}
@@ -151,6 +151,7 @@ json.dump({{"argv": sys.argv, "testbed": open(file).read(), "env": dict(os.envir
     devices = json.loads(given["testbed"])["devices"]
     assert devices["b"]["port"] == 2222
     assert devices["b"]["legacy_ssh"] is True
+    assert devices["b"]["jump"] == "bastion.example.net"
     assert "port" not in devices["c"]
     assert devices["c"]["check_host_key"] == "strict"
     assert devices["a"] == {"host": "a", "platform": "junos"}

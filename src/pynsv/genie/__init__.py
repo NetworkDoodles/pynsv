@@ -90,7 +90,7 @@ def _index() -> dict[str, dict[str, Any]]:
     if folder is None:
         raise GenieNotInstalled(
             'the Genie parser package is not installed; pip install "pynsv[genie]"')
-    raw = json.loads((folder / "parsers.json").read_text())
+    raw = json.loads((folder / "parsers.json").read_text(encoding="utf-8"))
     return {command: entry["folders"] for command, entry in raw.items()
             if isinstance(entry, dict) and "folders" in entry}
 

@@ -163,6 +163,20 @@ def test_it_can_be_left_empty_and_others_are_not_asked(asa, tmp_path):
     assert "PYNSV_ENABLE" not in asa.get("/login")
 
 
+def test_the_login_page_has_room_for_the_login_to_a_jump_host(asa):
+    assert "jump host" not in asa.get("/login")
+    file = asa.root / "testbed.yaml"
+    file.write_text("jump: {host: bastion.example.net, username_env: HOP_U, password_env: HOP_P}\n"
+                    + file.read_text())
+    text = asa.get("/login")
+    assert "jump host bastion.example.net" in text and text.count('name="HOP_P"') == 1
+    asa.post("/login", PYNSV_USERNAME="u", PYNSV_PASSWORD="p", HOP_U="ann", HOP_P="secret-h")
+    asa.wait()
+    assert (os.environ["HOP_U"], os.environ["HOP_P"]) == ("ann", "secret-h")
+    asa.post("/logout")
+    assert "HOP_U" not in os.environ and "HOP_P" not in os.environ
+
+
 # ANTA's tests
 
 ANTA = "checks:\n  - name: Arista's own\n    anta: anta.yaml\n"

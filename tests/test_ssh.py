@@ -76,6 +76,7 @@ def test_a_space_can_not_add_an_argument(fields, username, known_hosts):
     ({"check_host_key": "strict"}, "'host key verification failed'", "isn't in known_hosts"),
     ({}, "password prompt seen multiple times, assuming authentication failed",
      "refused the username or password"),
+    ({}, "open failed, error: 'permission denied'", "refused the username or password"),
     ({}, "error: 'could not resolve hostname'", "no host named 192.0.2.1"),
     ({}, "open failed, error: 'connection refused'", "192.0.2.1 port 22 refused the connection"),
     ({}, "error: 'no matching key exchange method found'", "legacy_ssh: true"),

@@ -36,7 +36,7 @@ def add_device(folder: Folder, name: str, host: str, platform: str) -> None:
     before = load_testbed(path).devices if path.is_file() else {}
     if name in before:
         raise Problem(f"There is a device {name} in {path.name} already")
-    old = path.read_text() if path.is_file() else ""
+    old = path.read_text(encoding="utf-8") if path.is_file() else ""
     if path.suffix.lower() == ".csv":
         raise Problem(f"{path.name} is a CSV file. Add a line to it: {name},{host},{platform}")
     indent = re.search(r"^devices:[^\n]*\n(?:[ \t]*(?:#[^\n]*)?\n)*( +)\S", old, re.MULTILINE)
@@ -61,7 +61,7 @@ def add_check(folder: Folder, text: str) -> None:
     if path.is_dir():
         path /= "added.yaml"
     before = [check.name for check in folder.listed()]
-    old = path.read_text() if path.is_file() else ""
+    old = path.read_text(encoding="utf-8") if path.is_file() else ""
     indent = re.search(r"^( *)- ", old, re.MULTILINE)
     pad = indent[1] if indent else "  "
     lines = "\n".join(pad + line if line else "" for line in text.strip("\n").split("\n"))
@@ -81,7 +81,7 @@ def _replace(path: Path, text: str, right: Callable[[Path], bool], lines: str) -
     """Write a file, once it is clear that it reads the way it should."""
     with tempfile.TemporaryDirectory(dir=path.parent, prefix=".pynsv-") as room:
         new = Path(room) / path.name
-        new.write_text(text)
+        new.write_text(text, encoding="utf-8")
         try:
             good = right(new)
         except (InventoryError, CheckError) as exc:

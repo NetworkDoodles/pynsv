@@ -120,7 +120,7 @@ def _with_anta(listed: list[Check], results: list[Result],
     of = {check.name: check for check in listed if check.anta}
     made: dict[str, list[Result]] = {}
     try:
-        for row in json.loads(path.read_text())["results"]:
+        for row in json.loads(path.read_text(encoding="utf-8"))["results"]:
             if row["of"] in of:
                 made.setdefault(row["of"], []).append(Result(
                     replace(of[row["of"]], name=row["check"]), row["device"], row["outcome"],
@@ -291,7 +291,7 @@ class Folder:
             path.with_suffix(ANTA).write_text(json.dumps({"results": [
                 {"of": of.get((one.check.file, one.check.line), one.check.name),
                  "check": one.check.name, "device": one.device, "outcome": one.outcome,
-                 "why": list(one.why)} for one in anta]}, indent=2) + "\n")
+                 "why": list(one.why)} for one in anta]}, indent=2) + "\n", encoding="utf-8")
         snapshot.save(part)
         part.replace(path)          # so a list never has half a file
         return self.find(self.called(path))

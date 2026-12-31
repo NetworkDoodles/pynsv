@@ -91,11 +91,12 @@ def fill(folder: Path, now: datetime | None = None) -> None:
     (folder / SNAPSHOTS).mkdir()
     (folder / "testbed.yaml").write_text("devices:\n" + "".join(
         f"  {name}:\n    host: 192.0.2.{box.number}\n    platform: {box.platform}\n"
-        for name, box in _BOXES.items()))
-    (folder / "checks.yaml").write_text(CHECKS)
+        for name, box in _BOXES.items()), encoding="utf-8")
+    (folder / "checks.yaml").write_text(CHECKS, encoding="utf-8")
     (folder / FIREWALLS).mkdir()
-    (folder / FIREWALLS / "fw1.cfg").write_text(FIREWALL)
-    (folder / FIREWALLS / "fw1.proposed.cfg").write_text(FIREWALL.replace(PROPOSED[0], PROPOSED[1]))
+    (folder / FIREWALLS / "fw1.cfg").write_text(FIREWALL, encoding="utf-8")
+    (folder / FIREWALLS / "fw1.proposed.cfg").write_text(
+        FIREWALL.replace(PROPOSED[0], PROPOSED[1]), encoding="utf-8")
     snapshot(GOOD, now - timedelta(days=1)).save(folder / BASELINE)
     after = now - timedelta(minutes=12)
     snapshot(BAD, after).save(

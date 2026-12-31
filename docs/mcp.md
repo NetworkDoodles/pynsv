@@ -330,6 +330,7 @@ file are not read. The settings pyATS has no field for go under `custom`:
         check_host_key: false    # lab nodes rebuilt with new host keys
         legacy_ssh: true         # old devices that need SHA-1 key exchange
         platform: eos            # if os isn't one of pyNSV's names
+        jump: bastion.example.net    # instead of a proxy, which pyNSV doesn't follow
 ```
 
 The same loader is there for your own code:

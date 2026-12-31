@@ -1,0 +1,35 @@
+# pyNSV on Windows, where it logs in with Netmiko and needs no ssh program.
+name: windows
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --extra ssh --extra genie --extra mcp --extra gui --extra anta
+      # As somebody would use it, with the character set Windows picks by itself.
+      - name: The example, from recordings
+        run: >-
+          uv run pynsv check --testbed examples/prepost/testbed.yaml
+          --baseline examples/prepost/baseline.json
+          --checks examples/prepost/checks.yaml
+          --replay examples/prepost/recordings/before
+      # The tests read their own files, and those are UTF-8.
+      - run: uv run pytest
+        env:
+          PYTHONUTF8: "1"

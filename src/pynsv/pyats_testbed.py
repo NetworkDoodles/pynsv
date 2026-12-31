@@ -14,6 +14,7 @@ Settings pyATS has no field for go under the device's ``custom`` block:
         check_host_key: false    # lab nodes rebuilt with new host keys
         legacy_ssh: true         # old devices that need SHA-1 key exchange
         platform: eos            # if ``os`` isn't one of pyNSV's names
+        jump: bastion.example.net    # as in pyNSV's own testbed
 """
 from __future__ import annotations
 
@@ -29,7 +30,7 @@ from .collectors import PLATFORMS
 from .inventory import Device, InventoryError, Testbed
 
 _ENV = re.compile(r"^%ENV\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}$")
-_OWN_KEYS = {"platform", "check_host_key", "legacy_ssh"}
+_OWN_KEYS = {"platform", "check_host_key", "legacy_ssh", "jump"}
 
 
 @dataclass(frozen=True)
@@ -105,13 +106,15 @@ def _device(name: str, body: Any, shared: dict[str, Any]) -> Device:
     if platform not in PLATFORMS:
         raise _Skip(f"its os is '{platform or 'not set'}'; pyNSV reads {', '.join(PLATFORMS)}")
     connection = _connection(body)
+    if connection.get("proxy") and "jump" not in own:
+        raise _Skip("its connection goes through a proxy; name that host in custom.pynsv.jump")
     host = connection.get("ip") or connection.get("host")
     if not isinstance(host, str) or not host.strip() or "%" in host:
         raise _Skip("its SSH connection has no plain ip or host")
     settings: dict[str, Any] = {
         "name": name, "host": host.strip(), "platform": platform,
         "port": connection.get("port", 22),
-        **{k: own[k] for k in ("check_host_key", "legacy_ssh") if k in own},
+        **{k: own[k] for k in ("check_host_key", "legacy_ssh", "jump") if k in own},
         **_login([connection, body, shared]),
     }
     try:
@@ -127,7 +130,7 @@ def load_pyats_testbed(path: str | Path) -> PyatsTestbed:
     if not path.is_file():
         raise InventoryError(f"testbed file not found: {path}")
     try:
-        raw = yaml.safe_load(path.read_text())
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as exc:
         # Where, but not what: the parser's own message quotes the line it stopped at.
         mark = getattr(exc, "problem_mark", None)

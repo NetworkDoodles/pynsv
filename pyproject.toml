@@ -36,7 +36,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-ssh = ["scrapli>=2026.10"]
+# Scrapli has nothing for Windows, so there it is Netmiko.
+ssh = ["scrapli>=2026.10; sys_platform != 'win32'",
+       "netmiko>=4.6; sys_platform == 'win32'"]
 # Genie's open parser library, plus two packages its modules import but don't declare.
 genie = ["genie.libs.parser>=26.11", "packaging", "netaddr"]
 # The MCP server (pynsv-mcp), on the official SDK. 2.3 is the oldest release the
@@ -69,7 +71,9 @@ dev = [
     "ruff",
     "pyright",
     "httpx2",
-    "ansible-core>=2.18",
+    "ansible-core>=2.18; sys_platform != 'win32'",
+    # What logs in on Windows, tested everywhere.
+    "netmiko>=4.6",
 ]
 
 [tool.hatch.build.targets.wheel]

@@ -622,7 +622,7 @@ class Gui:
 
     def login(self, request: Request) -> Response:
         return self.page("login", "snapshots", "Log in", missing=self._missing(),
-                         enable=self._enable(), typed=bool(self._typed))
+                         enable=self._enable(), jumps=self._jumps(), typed=bool(self._typed))
 
     def _enable(self) -> dict[tuple[str, str], list[str]]:
         """The variables for the enable password of an ASA, by the login they go with. It is only
@@ -634,10 +634,22 @@ class Gui:
                 names.append(device.enable_env)
         return found
 
+    def _jumps(self) -> dict[tuple[str, str], list[str]]:
+        """The variables for the login to a jump host, and which hosts. An SSH key does without,
+        so this is no reason to ask either."""
+        found: dict[tuple[str, str], list[str]] = {}
+        for device in self._testbed().devices.values():
+            if device.jump and device.jump.password_env not in os.environ:
+                hosts = found.setdefault((device.jump.username_env, device.jump.password_env), [])
+                if device.jump.host not in hosts:
+                    hosts.append(device.jump.host)
+        return found
+
     def log_in(self, form: Mapping[str, str]) -> str:
         """Keep a login where the devices look for it: in this program's environment. It goes
         into no file, and is gone when the program stops."""
         enable = self._enable()
+        jumps = [name for names in self._jumps() for name in names]
         for names in self._missing():
             given = [form.get(name, "") for name in names]
             if not all(given):
@@ -649,6 +661,10 @@ class Gui:
                 if value := form.get(name, ""):
                     os.environ[name] = value
                     self._typed.add(name)
+        for name in jumps:
+            if value := form.get(name, ""):
+                os.environ[name] = value
+                self._typed.add(name)
         return self.take({})
 
     def log_out(self, form: Mapping[str, str]) -> str:

@@ -448,7 +448,7 @@ def load_inventory(path: Path, fmt: str = "auto") -> tuple[Testbed, dict[str, st
         fmt = "pynsv"
         if path.suffix.lower() != ".csv" and path.is_file():
             try:
-                if looks_like_pyats(yaml.safe_load(path.read_text())):
+                if looks_like_pyats(yaml.safe_load(path.read_text(encoding="utf-8"))):
                     fmt = "pyats"
             except (yaml.YAMLError, OSError, UnicodeDecodeError):
                 pass    # load_testbed reports it properly
@@ -563,7 +563,7 @@ class SnapshotStore:
         for name in self.names():
             path = self._directory() / f"{name}.json"
             try:
-                raw = json.loads(path.read_text())
+                raw = json.loads(path.read_text(encoding="utf-8"))
                 devices = raw["devices"]
                 found.append({
                     "name": name,
@@ -657,8 +657,8 @@ class Service:
     def _transport(self, device: Device) -> Transport:
         if self.settings.replay:
             return ReplayTransport(self.settings.replay, device.name)
-        from ..transport.ssh import SshTransport
-        return SshTransport(device)
+        from ..transport.ssh import ssh_transport
+        return ssh_transport(device)
 
     def _said(self, text: str) -> str:
         """Somebody else's words (a device, a library), made safe to pass on."""

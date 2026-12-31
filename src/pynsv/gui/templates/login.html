@@ -11,6 +11,11 @@
 <label>Password <input type="password" name="{{ names[1] }}" autocomplete="off" required></label>
 {% for name in enable.get(names, []) %}<label>Enable password of the ASA, if it isn't the login's own <input type="password" name="{{ name }}" autocomplete="off"></label>{% endfor %}</fieldset>
 {% endfor %}
+{% for names, hosts in jumps.items() %}
+<fieldset><legend>For the jump host {{ hosts|join(", ") }}, if your SSH key isn't enough</legend>
+<label>Username <input name="{{ names[0] }}" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+<label>Password <input type="password" name="{{ names[1] }}" autocomplete="off"></label></fieldset>
+{% endfor %}
 <button class="primary">Log in and take a snapshot</button>
 </form>
 <p class="muted">To skip this page, set {% for names in missing %}<code>{{ names[0] }}</code> and <code>{{ names[1] }}</code>{{ ", " if not loop.last }}{% endfor %} before you start pynsv gui.</p>

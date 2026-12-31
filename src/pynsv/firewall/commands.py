@@ -25,7 +25,7 @@ go on to the rules below it."""
 
 
 def _load(path: str) -> Firewall:
-    text = sys.stdin.read() if path == "-" else Path(path).read_text(errors="replace")
+    text = sys.stdin.read() if path == "-" else Path(path).read_text("utf-8", errors="replace")
     try:
         return read_config(text)
     except ValueError as exc:

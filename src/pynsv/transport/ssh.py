@@ -1,15 +1,25 @@
-"""SSH transport, on Scrapli. Needs the ``ssh`` extra: ``pip install pynsv[ssh]``."""
+"""SSH transport, on Scrapli. Needs the ``ssh`` extra: ``pip install pynsv[ssh]``.
+
+Scrapli isn't made for Windows. There, ``ssh_transport`` gives the one on Netmiko instead."""
 from __future__ import annotations
 
 import logging
 import shutil
+import sys
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Any
 
-from ..inventory import Device
-from . import CommandNotSupported, TransportError, ensure_read_only, unknown_command_reply
+from ..inventory import Device, JumpHost
+from . import (
+    CommandNotSupported,
+    Transport,
+    TransportError,
+    ensure_read_only,
+    unknown_command_reply,
+)
+from ._jump import JumpSetup
 
 # What OpenSSH no longer offers by default but IOS 15 and older still require.
 _LEGACY_SSH_ARGS = [
@@ -91,11 +101,12 @@ logging.getLogger("scrapli").addHandler(logging.NullHandler())
 _never_closed: list[Any] = []
 
 
-def _host_key_args(device: Device, known_hosts: str | None, add_keys: bool) -> list[str]:
+def _host_key_args(checked: Device | JumpHost, known_hosts: str | None,
+                   add_keys: bool) -> list[str]:
     if known_hosts is None:
-        return _HOST_KEY_ARGS[device.check_host_key]
+        return _HOST_KEY_ARGS[checked.check_host_key]
     # A file named for this run counts for every device, whatever the testbed says of one.
-    add = add_keys and device.check_host_key != "strict"
+    add = add_keys and checked.check_host_key != "strict"
     return ["-o", f"StrictHostKeyChecking={'accept-new' if add else 'yes'}",
             "-o", f"UserKnownHostsFile={known_hosts.replace('%', '%%')}",
             "-o", "GlobalKnownHostsFile=/dev/null"]
@@ -132,7 +143,7 @@ def _why(device: Device, exc: Exception, known_hosts: str | None = None,
         return (f"the SSH key of {where} has changed since it was last seen. If the device was "
                 f"replaced or rebuilt, forget the old key with: ssh-keygen -R '{name}'"
                 + (f" -f {known_hosts}" if known_hosts else ""))
-    if "assuming authentication failed" in said:
+    if "assuming authentication failed" in said or "permission denied" in said:
         return f"{where} refused the username or password"
     if "connection refused" in said:
         return f"{where} refused the connection"
@@ -146,6 +157,28 @@ def _why(device: Device, exc: Exception, known_hosts: str | None = None,
     if said.endswith("open failed") or not said.split(":")[-1].strip():
         return f"no SSH login at {where}: nothing answered, or it closed the connection"
     return said
+
+
+def answer(device: Device, command: str, text: str, failed: bool) -> str:
+    """What a device answered, or the right exception if it didn't take the command."""
+    unknown = unknown_command_reply(text)
+    if unknown:
+        raise CommandNotSupported(f"{unknown}\n")
+    if failed:
+        said = next((line.strip() for line in text.splitlines()
+                     if line.strip().startswith("%")), "")
+        detail = f": {said}" if said else ""
+        raise TransportError(f"{device.name}: the device rejected '{command}'{detail}")
+    return text
+
+
+def ssh_transport(device: Device, known_hosts: str | None = None,
+                  add_keys: bool = False) -> Transport:
+    """A login over SSH, with what works on this computer. See ``SshTransport``."""
+    if sys.platform == "win32":
+        from .netmiko import NetmikoTransport
+        return NetmikoTransport(device, known_hosts, add_keys)
+    return SshTransport(device, known_hosts, add_keys)
 
 
 class SshTransport:
@@ -172,6 +205,11 @@ class SshTransport:
                                  "openssh-client (openssh-clients on Red Hat)")
         username, password = self.device.credentials()
         command = ssh_command(self.device, username, *self._keys)
+        hop = None
+        if self.device.jump:
+            hop = JumpSetup(self.device, self.device.jump,
+                            _host_key_args(self.device.jump, *self._keys))
+            command[1:1] = hop.args
         try:
             self._cli = Cli(
                 self.device.host,
@@ -186,9 +224,11 @@ class SshTransport:
                 self._cli.open()
         except Exception as exc:    # Scrapli raises its own family plus OS errors
             self._end(force=True)
-            raise TransportError(
-                f"{self.device.name}: could not connect: "
-                f"{_why(self.device, exc, *self._keys)}") from exc
+            why = (hop and hop.why()) or _why(self.device, exc, *self._keys)
+            raise TransportError(f"{self.device.name}: could not connect: {why}") from exc
+        finally:
+            if hop:
+                hop.close()
 
     def send(self, command: str) -> str:
         command = ensure_read_only(command)
@@ -198,16 +238,7 @@ class SshTransport:
             result = self._cli.send_input(command)
         except Exception as exc:
             raise TransportError(f"{self.device.name}: '{command}' failed: {exc}") from exc
-        text = str(result.result)
-        unknown = unknown_command_reply(text)
-        if unknown:
-            raise CommandNotSupported(f"{unknown}\n")
-        if result.failed:
-            said = next((line.strip() for line in text.splitlines()
-                         if line.strip().startswith("%")), "")
-            detail = f": {said}" if said else ""
-            raise TransportError(f"{self.device.name}: the device rejected '{command}'{detail}")
-        return result.result
+        return answer(self.device, command, str(result.result), bool(result.failed))
 
     def close(self) -> None:
         self._end(force=False)

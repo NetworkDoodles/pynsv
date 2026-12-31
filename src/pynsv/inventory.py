@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import os
+import re
 from pathlib import Path
 from typing import Any, Literal
 
@@ -16,6 +17,41 @@ from .sources import Source
 
 class InventoryError(ValueError):
     pass
+
+
+class JumpHost(BaseModel):
+    """A host the login to a device goes through.
+
+    Without a user name in the environment, ssh decides: ``~/.ssh/config``, or who you are here.
+    Without a password there, only an SSH key gets in.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    host: str
+    port: int = 22
+    # As for a device, but never taken over from one: a lab node whose key isn't checked says
+    # nothing about the host in front of it.
+    check_host_key: bool | Literal["strict"] = True
+    username_env: str = "PYNSV_JUMP_USERNAME"
+    password_env: str = "PYNSV_JUMP_PASSWORD"
+
+    @field_validator("host")
+    @classmethod
+    def _plain_host(cls, value: str) -> str:
+        if not value or value.split() != [value]:
+            raise ValueError("a jump host is one name or address")
+        if "@" in value:
+            raise ValueError("leave the user name out: it goes in PYNSV_JUMP_USERNAME, or in "
+                             "the variable that username_env names")
+        return value
+
+    @field_validator("username_env", "password_env")
+    @classmethod
+    def _variable_name(cls, value: str) -> str:
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value):
+            raise ValueError("this is the name of an environment variable, not the login itself")
+        return value
 
 
 class Device(BaseModel):
@@ -37,6 +73,15 @@ class Device(BaseModel):
     password_env: str = "PYNSV_PASSWORD"
     # The enable password of an ASA. Without that variable, it is the login's own password.
     enable_env: str = "PYNSV_ENABLE"
+    # Just its name, or a mapping with more. false: not through the one the testbed names for all.
+    jump: JumpHost | None = None
+
+    @field_validator("jump", mode="before")
+    @classmethod
+    def _short_jump(cls, value: Any) -> Any:
+        if value is False or value == "":
+            return None
+        return {"host": value} if isinstance(value, str) else value
 
     @field_validator("platform")
     @classmethod
@@ -82,7 +127,7 @@ def _from_sources(named: dict[str, Source], path: Path) -> tuple[dict[str, dict[
 
 
 def _raw(path: Path) -> dict[str, Any]:
-    raw = yaml.safe_load(path.read_text()) or {}
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     return raw if isinstance(raw, dict) else {}
 
 
@@ -104,13 +149,13 @@ def named_sources(path: Path) -> dict[str, Source]:
 def load_testbed(path: str | Path) -> Testbed:
     """Load a testbed: YAML (``devices: {name: {host, platform}}``) or CSV (name,host,platform).
     In YAML, the devices can also come from ``netbox:``, ``nautobot:``, ``solarwinds:`` or
-    ``servicenow:``."""
+    ``servicenow:``, and ``jump:`` names the jump host for all of them."""
     path = Path(path)
     if not path.is_file():
         raise InventoryError(f"testbed file not found: {path}")
     try:
         if path.suffix.lower() == ".csv":
-            with path.open(newline="") as handle:
+            with path.open(encoding="utf-8-sig", newline="") as handle:
                 rows = [{k: v for k, v in row.items() if v not in (None, "")}
                         for row in csv.DictReader(handle)]
             return Testbed(devices={
@@ -124,8 +169,10 @@ def load_testbed(path: str | Path) -> Testbed:
             # What is written here goes before what a source says.
             found[name] = {**found.get(name, {}), **(body or {})}
             skipped.pop(name, None)
+        shared = {"jump": raw["jump"]} if "jump" in raw else {}
         return Testbed(skipped=skipped, sources=named, devices={
-            name: Device.model_validate({"name": name, **body}) for name, body in found.items()})
+            name: Device.model_validate({"name": name, **shared, **body})
+            for name, body in found.items()})
     except sources.SourceError as exc:
         raise InventoryError(f"{path}: {exc}") from None
     except (ValueError, TypeError, yaml.YAMLError) as exc:

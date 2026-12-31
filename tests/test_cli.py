@@ -302,7 +302,7 @@ def test_only_learn_adds_to_the_known_hosts_file(example, tmp_path, monkeypatch,
         def open(self):
             raise TransportError("not today")
 
-    monkeypatch.setattr("pynsv.transport.ssh.SshTransport", Login)
+    monkeypatch.setattr("pynsv.transport.ssh.ssh_transport", Login)
     keys = tmp_path / "known_hosts"
     if command == "check":
         keys.touch()

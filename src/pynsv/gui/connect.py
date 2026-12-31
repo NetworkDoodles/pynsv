@@ -217,7 +217,7 @@ def add(folder: Folder, key: str) -> str:
         raise Problem(f"There is a {link.file} in this folder already. Copy the text and add it "
                       "to that one.")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(link.text)
+    path.write_text(link.text, encoding="utf-8")
     if path.suffix == ".sh":
         path.chmod(0o755)
     return link.file

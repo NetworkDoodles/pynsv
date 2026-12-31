@@ -73,7 +73,7 @@ def make_factory(replay: str | None = None, record: str | None = None,
     """
     if known_hosts is not None and not replay:      # say it once, before any device is read
         if add_keys:
-            Path(known_hosts).open("a").close()
+            Path(known_hosts).open("ab").close()
         elif not Path(known_hosts).is_file():
             raise ValueError(f"no file '{known_hosts}' with the devices' SSH keys. "
                              "pynsv learn --known-hosts FILE collects them")
@@ -81,8 +81,8 @@ def make_factory(replay: str | None = None, record: str | None = None,
     def factory(device: Device) -> Transport:
         if replay:
             return ReplayTransport(replay, device.name)
-        from .transport.ssh import SshTransport
-        live = SshTransport(device, known_hosts, add_keys)
+        from .transport.ssh import ssh_transport
+        live = ssh_transport(device, known_hosts, add_keys)
         return RecordingTransport(live, record, device.name) if record else live
     return factory
 

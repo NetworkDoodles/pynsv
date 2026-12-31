@@ -4,10 +4,24 @@ What changed in each release.
 
 ## Unreleased
 
+### Added
+
+- [Jump hosts](https://pynsv.readthedocs.io/en/latest/getting-started/#through-a-jump-host):
+  `jump: bastion.example.net` in a testbed, for every device or for one.
+- [Windows](https://pynsv.readthedocs.io/en/latest/getting-started/#on-windows): `pynsv[ssh]`
+  installs there and logs in with Netmiko.
+
 ### Changed
 
 - The NetBox plugin and the Nautobot app are on PyPI: `pip install netbox-pynsv` and
   `pip install nautobot-pynsv`.
+- A pyATS testbed whose connection has a `proxy` is no longer read directly: that device is left
+  out, and the reason says which setting to use.
+
+### Fixed
+
+- A wrong password was sometimes reported as "permission denied" with Scrapli's own words around
+  it. It now says that the device refused the username or password.
 
 ## 0.5.0 - 2026-12-29
 

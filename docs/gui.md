@@ -69,7 +69,9 @@ they ask the switch itself. The results go in a file next to the snapshot, with 
 A login never goes into a file. If `PYNSV_USERNAME` and `PYNSV_PASSWORD` aren't set, the pages ask
 for the login before the first snapshot and keep it in memory until you stop the program or choose
 **Forget it**. A read-only account is enough. With an ASA in the testbed, the page also has a field
-for the enable password. Leave it empty if that is the login's own.
+for the enable password. Leave it empty if that is the login's own. With a
+[jump host](getting-started.md#through-a-jump-host), it has fields for that login. Leave them empty
+if your SSH key gets you in.
 
 pyNSV sends `show` commands here too, and nothing else. No page changes a device.
 

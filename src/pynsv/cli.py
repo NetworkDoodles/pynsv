@@ -3,6 +3,7 @@ two, parse output, and see what a firewall's config does."""
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
 from pathlib import Path
@@ -186,6 +187,10 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):
+        # Windows gives a file or a pipe an old character set. What it lacks becomes a "?".
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="replace")
     try:
         if args.command == "gui":
             return gui.run(args, args.workers)
@@ -213,8 +218,9 @@ def main(argv: list[str] | None = None) -> int:
                 include_volatile=args.include_volatile,
                 names=(Path(args.before).name, Path(args.after).name)), args)
         if args.command == "parse":
-            text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text()
-            context = "\n".join(Path(name).read_text() for name in args.context)
+            text = (sys.stdin.read() if args.file == "-"
+                    else Path(args.file).read_text(encoding="utf-8"))
+            context = "\n".join(Path(name).read_text(encoding="utf-8") for name in args.context)
             model = collectors.get(args.platform, args.feature).read(text, context)
             print(json.dumps(model.model_dump(mode="json"), indent=2))
             return 0
@@ -406,7 +412,7 @@ def _genie(args: argparse.Namespace) -> int:
             return 0
         if not args.sent or not args.file:
             raise ValueError("genie needs --command and a file, or --list")
-        text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text()
+        text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
         print(json.dumps(genie.parse(args.platform, args.sent, text), indent=2))
         return 0
     except (genie.GenieError, genie.GenieNeedsCore, genie.GenieNeedsDevice) as exc:

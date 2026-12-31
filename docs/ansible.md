@@ -84,7 +84,7 @@ ANSIBLE_COLLECTIONS_PATH=../.. ansible-playbook -i inventory.yml change.yml \
 | `ansible_user`, `ansible_password` | The login. Without them, `PYNSV_USERNAME` and `PYNSV_PASSWORD` in the environment. |
 | `ansible_become_password` | The enable password of an ASA, if it isn't the login's own. |
 | `ansible_port` | The SSH port, unless the connection is an API. `pynsv_port` goes first. |
-| `pynsv_check_host_key`, `pynsv_legacy_ssh` | The options of the same name in a [testbed](getting-started.md). |
+| `pynsv_check_host_key`, `pynsv_legacy_ssh`, `pynsv_jump` | The options of the same name in a [testbed](getting-started.md). |
 
 Passwords from Ansible Vault work. They go to pyNSV in its environment, and into no file.
 

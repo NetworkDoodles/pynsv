@@ -92,3 +92,52 @@ Three things real networks need:
 - **Features a device doesn't have.** A switch with no BGP in its image answers
   `% Invalid input`. That is reported as "not supported" in the snapshot and is
   not a failure.
+
+## Through a jump host
+
+Name it once, and every device is reached through it:
+
+```yaml
+# lab.yaml
+jump: bastion.example.net
+devices:
+  leaf1: {host: 192.0.2.11, platform: eos}
+  leaf2: {host: 192.0.2.12, platform: eos, jump: false}      # this one directly
+  leaf3:
+    host: 192.0.2.13
+    platform: eos
+    jump: {host: other.example.net, port: 2222}
+```
+
+pyNSV logs in to the jump host with your SSH key. If it takes a password instead, set that in
+the environment, apart from the devices' own login:
+
+```bash
+export PYNSV_JUMP_USERNAME=... PYNSV_JUMP_PASSWORD=...
+```
+
+- The devices' password is never given to the jump host.
+- The jump host's key is always checked, also for a device with `check_host_key: false`. Its own
+  `check_host_key` can be set next to `host`, and so can `username_env` and `password_env` if
+  you have more than one.
+- A jump host that asks for a one-time code doesn't work. One that needs another jump host first
+  does if `~/.ssh/config` says how to reach it, except on Windows.
+
+## On Windows
+
+The same commands work in PowerShell, where the login is set like this:
+
+```powershell
+$env:PYNSV_USERNAME = "..."
+$env:PYNSV_PASSWORD = "..."
+```
+
+There, pyNSV logs in with [Netmiko](https://github.com/ktbyers/netmiko), which `pynsv[ssh]`
+installs by itself, and needs no `ssh` program. That makes for three differences:
+
+- `~/.ssh/config` isn't read. Host keys are kept in `.ssh\known_hosts` in your user folder.
+- A device that needs `legacy_ssh: true` also needs an older Paramiko:
+  `pip install "paramiko<5"`.
+- The [Ansible collection](ansible.md) needs WSL, because Ansible itself does.
+
+In WSL, everything is as on Linux.

@@ -99,7 +99,7 @@ def _device(name, known, number, env):
         port = known.get("ansible_port")        # that of an API is no use for SSH
     if port:
         device["port"] = int(port)
-    for option in ("legacy_ssh", "check_host_key"):
+    for option in ("legacy_ssh", "check_host_key", "jump"):
         value = known.get("pynsv_" + option)
         if value is not None:
             device[option] = value

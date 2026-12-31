@@ -53,7 +53,7 @@ class ReplayTransport:
         path = self.folder / filename(ensure_read_only(command))
         if not path.is_file():
             raise NotRecorded(f"{self.device_name}: '{command}' was not recorded ({path.name})")
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         if unknown_command_reply(text):
             raise CommandNotSupported(text)
         return text
@@ -78,9 +78,9 @@ class RecordingTransport:
             output = scrub(self.inner.send(command))
         except CommandNotSupported as exc:
             # Keep the refusal, so a replay reports the same thing the live run did.
-            (self.folder / filename(command)).write_text(str(exc))
+            (self.folder / filename(command)).write_text(str(exc), encoding="utf-8")
             raise
-        (self.folder / filename(command)).write_text(output)
+        (self.folder / filename(command)).write_text(output, encoding="utf-8")
         return output      # what a replay will see, so both kinds of run parse the same text
 
     def close(self) -> None:

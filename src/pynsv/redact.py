@@ -18,7 +18,8 @@ from collections.abc import Mapping
 from .inventory import Testbed
 
 MARK = "<redacted>"
-_DEFAULT_NAMES = ("PYNSV_USERNAME", "PYNSV_PASSWORD", "PYNSV_ENABLE")
+_DEFAULT_NAMES = ("PYNSV_USERNAME", "PYNSV_PASSWORD", "PYNSV_ENABLE",
+                  "PYNSV_JUMP_USERNAME", "PYNSV_JUMP_PASSWORD")
 
 
 class Redactor:
@@ -39,6 +40,8 @@ class Redactor:
         self._watch(tuple(name for device in testbed.devices.values()
                           for name in (device.username_env, device.password_env,
                                        device.enable_env)))
+        self._watch(tuple(name for device in testbed.devices.values() if device.jump
+                          for name in (device.jump.username_env, device.jump.password_env)))
 
     def __call__(self, text: str) -> str:
         for value in self._values:
