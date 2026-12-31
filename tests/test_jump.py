@@ -16,13 +16,14 @@ from pynsv.transport._jump import explain
 from pynsv.transport.netmiko import NetmikoTransport
 from pynsv.transport.ssh import SshTransport, ssh_transport
 
-pytest.importorskip("paramiko")
+paramiko = pytest.importorskip("paramiko")
 pytest.importorskip("netmiko")
 
 from ssh_server import Server  # noqa: E402
 
-BOTH = [pytest.param(SshTransport, id="ssh", marks=pytest.mark.skipif(
-    sys.platform == "win32" or not shutil.which("ssh"), reason="needs Scrapli and ssh")),
+needs_ssh = pytest.mark.skipif(sys.platform == "win32" or not shutil.which("ssh"),
+                               reason="needs Scrapli and ssh")
+BOTH = [pytest.param(SshTransport, id="ssh", marks=needs_ssh),
     pytest.param(NetmikoTransport, id="netmiko")]
 
 
@@ -41,6 +42,12 @@ def servers(monkeypatch, tmp_path_factory):
     yield device, jump
     device.close()
     jump.close()
+
+
+def known(file, *hosts):
+    """A file with the key of each host, given as (server, key)."""
+    file.write_text("".join(f"[127.0.0.1]:{server.port} {key.get_name()} {key.get_base64()}\n"
+                            for server, key in hosts), encoding="utf-8")
 
 
 def through(device, jump, **fields):
@@ -69,8 +76,8 @@ def test_a_device_behind_a_jump_host(servers, tmp_path, monkeypatch, way):
     assert set(jump.tried) == {("hop", "jump-pw")}
     assert set(device.tried) == {("ci", "device-pw")}
     # The keys of both are remembered, and nothing is left behind.
-    keys = (tmp_path / "keys").read_text(encoding="utf-8")
-    assert f"[127.0.0.1]:{device.port} " in keys and f"[127.0.0.1]:{jump.port} " in keys
+    keys = paramiko.HostKeys(str(tmp_path / "keys"))        # some systems scramble the names
+    assert all(keys.check(f"[127.0.0.1]:{one.port}", one.key) for one in servers)
     assert os.listdir(tmp_path / "temp") == []
 
 
@@ -118,18 +125,9 @@ def test_a_device_the_jump_host_can_not_reach(servers, tmp_path, way):
 def test_a_host_key_that_changed_stops_the_login(servers, tmp_path, way, which):
     device, jump = servers
     keys = tmp_path / "keys"
-    way_in = way(through(device, jump), str(keys), True)
-    way_in.open()
-    way_in.close()
-    port = {"device": device, "jump": jump}[which].port
-    other = Server("device")
-    lines = keys.read_text(encoding="utf-8").splitlines()
-    keys.write_text("".join(
-        (f"[127.0.0.1]:{port} {other.key.get_name()} {other.key.get_base64()}" if
-         line.startswith(f"[127.0.0.1]:{port} ") else line) + "\n" for line in lines),
-        encoding="utf-8")
-    other.close()
-    device.tried.clear()
+    other = paramiko.ECDSAKey.generate()
+    known(keys, (device, other if which == "device" else device.key),
+          (jump, other if which == "jump" else jump.key))
     with pytest.raises(TransportError, match="key of .*has changed.*ssh-keygen -R") as failed:
         way(through(device, jump), str(keys), True).open()
     assert ("jump host" in str(failed.value)) is (which == "jump")
@@ -141,9 +139,8 @@ def test_a_host_key_that_changed_stops_the_login(servers, tmp_path, way, which):
 def test_a_host_key_nobody_has_seen(servers, tmp_path, way, which):
     device, jump = servers
     keys = tmp_path / "keys"
-    known = {"device": jump, "jump": device}[which]
-    keys.write_text(f"[127.0.0.1]:{known.port} {known.key.get_name()} {known.key.get_base64()}\n",
-                    encoding="utf-8")
+    seen = {"device": jump, "jump": device}[which]
+    known(keys, (seen, seen.key))
     with pytest.raises(TransportError, match="isn't (in|among)") as failed:
         way(through(device, jump), str(keys), False).open()
     assert ("jump host" in str(failed.value)) is (which == "jump")
@@ -160,20 +157,20 @@ def test_a_device_whose_key_is_not_checked_says_nothing_about_the_jump_host(way)
 def test_netmiko_without_a_jump_host_keeps_to_the_testbed(servers, tmp_path, monkeypatch):
     device, _ = servers
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    known = tmp_path / ".ssh" / "known_hosts"
+    mine = tmp_path / ".ssh" / "known_hosts"
     any_key = NetmikoTransport(through(device, None, check_host_key=False))
     any_key.open()
     any_key.close()
-    assert not known.exists()
+    assert not mine.exists()
     with pytest.raises(TransportError, match="isn't in known_hosts"):
         NetmikoTransport(through(device, None, check_host_key="strict")).open()
-    known.parent.mkdir()
-    known.write_bytes(b"# mine")       # no line end: the new key still gets a line of its own
+    mine.parent.mkdir()
+    mine.write_bytes(b"# mine")       # no line end: the new key still gets a line of its own
     for _ in range(2):
         login = NetmikoTransport(through(device, None))
         login.open()
         login.close()
-    lines = known.read_text(encoding="utf-8").splitlines()
+    lines = mine.read_text(encoding="utf-8").splitlines()
     assert lines[0] == "# mine" and len(lines) == 2
 
 
@@ -268,7 +265,7 @@ def test_what_the_jump_host_said(said, told):
     assert found is None if told is None else told in str(found)
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Scrapli isn't made for Windows")
+@needs_ssh
 def test_a_file_name_with_odd_characters_reaches_the_jump_host_whole(servers, tmp_path):
     device, jump = servers
     keys = tmp_path / "50%h$HOME"

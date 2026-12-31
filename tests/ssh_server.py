@@ -99,6 +99,8 @@ class Server:
         copy(channel.recv, behind.sendall, behind.close)
 
     def close(self):
+        with suppress(OSError):     # Linux lets one more in unless told; others have no need
+            self.listener.shutdown(socket.SHUT_RDWR)
         self.listener.close()
         for transport in self.open:
             transport.close()
