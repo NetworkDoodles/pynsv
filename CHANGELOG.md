@@ -2,6 +2,8 @@
 
 What changed in each release.
 
+## Unreleased
+
 ## 0.6.0 - 2027-01-01
 
 Logins through a jump host, pyNSV on Windows, and the pages on a server for several people.
