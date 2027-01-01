@@ -1,14 +1,16 @@
-# The advanced install for real: under systemd, and in a container.
+# The advanced install for real: under systemd, in a container, and with Ansible. Something on
+# GitHub's machines has port 443 now and then, so these take another one.
 name: server
 on:
   push:
     branches: ["**"]
-    paths: ["server/**", "src/pynsv/gui/**", "src/pynsv/vault.py", "pyproject.toml", "uv.lock", ".github/workflows/server.yml"]
+    paths: ["server/**", "src/pynsv/gui/**", "src/pynsv/vault.py", "src/pynsv/wizard.py", "ansible_collections/networkdoodles/pynsv/roles/**", "pyproject.toml", "uv.lock", ".github/workflows/server.yml"]
 permissions:
   contents: read
 jobs:
   service:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: sudo server/install.sh "$PWD"
@@ -16,25 +18,26 @@ jobs:
         run: |
           openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout tls.key -out tls.pem
           sudo install -o pynsv -g pynsv -m 0600 tls.pem tls.key /etc/pynsv/
-          sudo sed -i 's#^address: .*#address: https://localhost#' /etc/pynsv/server.yaml
+          sudo sed -i 's#^address: .*#address: https://localhost:444#; s/^port: .*/port: 444/' /etc/pynsv/server.yaml
           sudo pynsv-admin vault create /var/lib/pynsv/vault.json /etc/pynsv/vault.key
           printf 'made-up' | sudo pynsv-admin vault set PYNSV_OIDC_CLIENT_SECRET --stdin
           sudo -u pynsv touch /var/lib/pynsv/known_hosts
       - name: It answers, and not as root
         run: |
           sudo systemctl enable --now pynsv
-          test "$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-connrefused --cacert tls.pem https://localhost/)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-connrefused --max-time 10 --cacert tls.pem https://localhost:444/)" = 401
           test "$(ps -o user= -p "$(systemctl show -p MainPID --value pynsv)")" = pynsv
       - name: Installing again changes no setting
         run: |
           sudo sha256sum /etc/pynsv/server.yaml /etc/pynsv/vault.key /var/lib/pynsv/vault.json | tee before
           sudo server/install.sh "$PWD"
           sudo sha256sum -c before
-          test "$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-connrefused --cacert tls.pem https://localhost/)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-connrefused --max-time 10 --cacert tls.pem https://localhost:444/)" = 401
       - if: failure()
         run: sudo journalctl -u pynsv --no-pager | tail -50
   container:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f server/Dockerfile -t pynsv .
@@ -43,7 +46,7 @@ jobs:
           mkdir -p server/etc server/data/network
           openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout server/etc/tls.key -out server/etc/tls.pem
           cp server/etc/tls.pem .
-          sed 's#^address: .*#address: https://localhost#; s/^port: .*/port: 8443/; /^audit_log/d' server/server.yaml > server/etc/server.yaml
+          sed 's#^address: .*#address: https://localhost:4443#; s/^port: .*/port: 8443/; /^audit_log/d' server/server.yaml > server/etc/server.yaml
           touch server/data/known_hosts
           sudo chown -R 10001:10001 server/etc server/data
           setup() { docker run --rm -i -v "$PWD/server/etc:/etc/pynsv" -v "$PWD/server/data:/var/lib/pynsv" pynsv "$@"; }
@@ -51,7 +54,46 @@ jobs:
           printf 'made-up' | setup vault set PYNSV_OIDC_CLIENT_SECRET --stdin
       - name: It answers
         run: |
+          sed -i 's/443:8443/4443:8443/' server/compose.yaml
           docker compose -f server/compose.yaml up -d
-          test "$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-connrefused --retry-all-errors --cacert tls.pem https://localhost/)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-connrefused --retry-all-errors --max-time 10 --cacert tls.pem https://localhost:4443/)" = 401
       - if: failure()
         run: docker compose -f server/compose.yaml logs
+  ansible:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: A made-up certificate and a playbook
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout tls.key -out tls.pem
+          cat > play.yml <<END
+          - hosts: localhost
+            connection: local
+            become: true
+            roles: [networkdoodles.pynsv.server]
+            vars:
+              pynsv_server_version: $PWD
+              pynsv_server_address: https://localhost:444
+              pynsv_server_port: 444
+              pynsv_server_certificate: $PWD/tls.pem
+              pynsv_server_certificate_key: $PWD/tls.key
+              pynsv_server_issuer: https://sso.example.com/realms/example
+              pynsv_server_client_secret: made-up
+              pynsv_server_operators: [network-operators]
+              pynsv_server_username: made-up
+              pynsv_server_password: made-up
+          END
+      # There is no identity provider here to ask, so without the look at it.
+      - name: It installs, and answers
+        run: |
+          play() { ANSIBLE_COLLECTIONS_PATH="$PWD" uvx --from ansible-core ansible-playbook -i localhost, --skip-tags check play.yml; }
+          play
+          test "$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-connrefused --max-time 10 --cacert tls.pem https://localhost:444/)" = 401
+          test "$(ps -o user= -p "$(systemctl show -p MainPID --value pynsv)")" = pynsv
+          play | tee again
+          # Only the install: from a folder, the version says nothing about what is in it.
+          grep -q 'changed=1 ' again
+      - if: failure()
+        run: sudo journalctl -u pynsv --no-pager | tail -50
