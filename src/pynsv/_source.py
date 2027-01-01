@@ -26,6 +26,15 @@ MOST = 50_000           # devices, against a server that never says it is done
 
 Value = str | int | bool
 
+# What others call the platforms: slugs, network drivers and plain names, without their punctuation.
+KNOWN = {
+    "ios": "iosxe", "iosxe": "iosxe", "ciscoios": "iosxe", "ciscoiosxe": "iosxe",
+    "ciscoxe": "iosxe", "nxos": "nxos", "cisconxos": "nxos", "cisconexus": "nxos",
+    "eos": "eos", "aristaeos": "eos", "junos": "junos", "juniperjunos": "junos",
+    "iosxr": "iosxr", "ciscoiosxr": "iosxr", "ciscoxr": "iosxr",
+    "asa": "asa", "ciscoasa": "asa", "asaos": "asa",
+}
+
 
 class SourceError(ValueError):
     pass
@@ -172,6 +181,9 @@ _SAYS = (
 )
 
 
+_HOST = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
+
+
 @dataclass
 class Row:
     """A device in a source that has no field for the platform."""
@@ -181,10 +193,14 @@ class Row:
     address: str
     kinds: tuple[str, ...]  # what it is called there, such as its model. In ``platforms``
     texts: tuple[str, ...]  # where it may say what runs on it
+    port: int = 0           # if it isn't the usual one
 
 
-def pick(rows: Iterable[Row], platforms: Mapping[str, str], silent: str) -> Found:
-    """The devices pyNSV can read. ``silent`` is said of one without any description."""
+def pick(rows: Iterable[Row], platforms: Mapping[str, str], silent: str,
+         hosts: bool = False, system: bool = False) -> Found:
+    """The devices pyNSV can read. ``silent`` is said of one without any description. With
+    ``hosts``, the address can be a name too. With ``system``, the first of the kinds is what
+    runs on it, and not what it is."""
     known = {plain(name): ours for name, ours in platforms.items()}
     rows = list(rows)
     names = Counter(row.name for row in rows)
@@ -197,7 +213,7 @@ def pick(rows: Iterable[Row], platforms: Mapping[str, str], silent: str) -> Foun
             # Without an interface behind it: one of another machine means nothing here.
             host = str(ipaddress.ip_address(row.address)) if "%" not in row.address else ""
         except ValueError:
-            host = ""
+            host = row.address if hosts and _HOST.fullmatch(row.address) else ""
         if not row.name:
             out[row.label] = "it has no name"
         elif names[row.name] > 1:
@@ -206,10 +222,11 @@ def pick(rows: Iterable[Row], platforms: Mapping[str, str], silent: str) -> Foun
             out[row.name] = "it has no address"
         elif not platform:
             said = next((one for one in (*row.kinds, *row.texts) if one.strip()), "")
-            out[row.name] = (f"pyNSV doesn't know what runs on {' '.join(said.split())[:60]}"
-                             if said else silent)
+            what = "can't read platform" if system else "doesn't know what runs on"
+            out[row.name] = f"pyNSV {what} {' '.join(said.split())[:60]}" if said else silent
         else:
-            found[row.name] = {"host": host, "platform": platform}
+            found[row.name] = {"host": host, "platform": platform} | (
+                {"port": row.port} if row.port else {})
     return found, out
 
 

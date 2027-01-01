@@ -181,8 +181,8 @@ def named_sources(path: Path) -> dict[str, Source]:
 
 def load_testbed(path: str | Path) -> Testbed:
     """Load a testbed: YAML (``devices: {name: {host, platform}}``) or CSV (name,host,platform).
-    In YAML, the devices can also come from ``netbox:``, ``nautobot:``, ``solarwinds:`` or
-    ``servicenow:``, and ``jump:`` names the jump host for all of them."""
+    In YAML, the devices can also come from another tool, such as ``netbox:`` or ``suzieq:``,
+    and ``jump:`` names the jump host for all of them."""
     path = Path(path)
     if not path.is_file():
         raise InventoryError(f"testbed file not found: {path}")

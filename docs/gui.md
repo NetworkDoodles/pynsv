@@ -119,4 +119,5 @@ comes from the environment, as for `pynsv check --send`.
 The page **Integrations** has the files for GitLab CI, GitHub Actions, Jenkins, cron and an MCP
 client and a playbook for [Ansible](ansible.md), filled in with the names in your folder. [In a
 pipeline](ci.md) explains the first four. For [ServiceNow](servicenow.md),
-[SolarWinds](solarwinds.md), [NetBox and Nautobot](netbox.md) it has the lines for the testbed.
+[SolarWinds](solarwinds.md), [SuzieQ](suzieq.md), [Infrahub](infrahub.md),
+[NetBox and Nautobot](netbox.md) it has the lines for the testbed.

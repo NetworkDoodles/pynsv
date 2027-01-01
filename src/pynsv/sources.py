@@ -1,4 +1,4 @@
-"""Devices from NetBox, Nautobot, SolarWinds or ServiceNow, so nobody keeps the list twice.
+"""Devices from another tool, such as NetBox, SolarWinds or SuzieQ, so nobody keeps the list twice.
 
 Only read, except for ``send`` and ``servicenow.report``: those hand over the results of a check,
 and are only used when asked for. The login is in environment variables, and goes to the address
@@ -17,31 +17,38 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from . import servicenow, solarwinds
-from ._source import MOST, Found, NotThere, Source, SourceError, basic, get, opener, plain, secret
+from . import infrahub, servicenow, solarwinds, suzieq
+from ._source import (
+    KNOWN,
+    MOST,
+    Found,
+    NotThere,
+    Source,
+    SourceError,
+    basic,
+    get,
+    opener,
+    plain,
+    secret,
+)
+from .infrahub import Infrahub
 from .servicenow import ServiceNow
 from .solarwinds import SolarWinds
+from .suzieq import SuzieQ
 
 __all__ = ["NAMES", "KINDS", "Source", "SourceError", "devices", "send"]
 
 # As they are written in a testbed.
 KINDS: dict[str, type[Source]] = {"netbox": Source, "nautobot": Source,
-                                  "solarwinds": SolarWinds, "servicenow": ServiceNow}
+                                  "solarwinds": SolarWinds, "servicenow": ServiceNow,
+                                  "infrahub": Infrahub, "suzieq": SuzieQ}
 NAMES = {"netbox": "NetBox", "nautobot": "Nautobot", "solarwinds": "SolarWinds",
-         "servicenow": "ServiceNow"}
+         "servicenow": "ServiceNow", "infrahub": "Infrahub", "suzieq": "SuzieQ"}
 PAGE = 200
 SEND = 50               # devices in one request, when results are sent
 KEEP = 60               # seconds an answer is good for, in a program that keeps running
 KEEP_FAILURE = 5
 
-# NetBox slugs and Nautobot network drivers, without their punctuation.
-_KNOWN = {
-    "ios": "iosxe", "iosxe": "iosxe", "ciscoios": "iosxe", "ciscoiosxe": "iosxe",
-    "ciscoxe": "iosxe", "nxos": "nxos", "cisconxos": "nxos", "cisconexus": "nxos",
-    "eos": "eos", "aristaeos": "eos", "junos": "junos", "juniperjunos": "junos",
-    "iosxr": "iosxr", "ciscoiosxr": "iosxr", "ciscoxr": "iosxr",
-    "asa": "asa", "ciscoasa": "asa", "asaos": "asa",
-}
 # NetBox ignores a filter it doesn't know and answers with every device, so a typo has to be
 # caught here. Nautobot refuses one itself.
 _NETBOX_FILTERS = frozenset((
@@ -84,6 +91,10 @@ def _ask(product: str, source: Source, base: Path, login: dict[str, str]) -> Fou
         return solarwinds.devices(source, base, login)
     if isinstance(source, ServiceNow):
         return servicenow.devices(source, base, login)
+    if isinstance(source, Infrahub):
+        return infrahub.devices(source, base, login)
+    if isinstance(source, SuzieQ):
+        return suzieq.devices(source, base, login)
     return _sort(product, source, list(_read(product, source, base, login)))
 
 
@@ -93,6 +104,10 @@ def login_headers(product: str, source: Source) -> dict[str, str]:
         return basic(product, source)
     if product == "servicenow":
         return servicenow.login(source)
+    if product == "infrahub":
+        return infrahub.login(source)
+    if product == "suzieq":
+        return suzieq.login(source)
     return _headers(_token(product, source))
 
 
@@ -168,7 +183,7 @@ def _read(product: str, source: Source, base: Path,
 
 
 def _sort(product: str, source: Source, rows: list[dict[str, Any]]) -> Found:
-    known = _KNOWN | {plain(name): ours for name, ours in source.platforms.items()}
+    known = KNOWN | {plain(name): ours for name, ours in source.platforms.items()}
     names = Counter(row.get("name") for row in rows)
     found: dict[str, dict[str, Any]] = {}
     out: dict[str, str] = {}

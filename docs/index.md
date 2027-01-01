@@ -44,6 +44,8 @@ and IOS-XR and ASA text by pyNSV itself. The others use the device's own JSON.
 - [From NetBox or Nautobot](netbox.md): the devices of a testbed, without a second list.
 - [Results in NetBox or Nautobot](results-in-netbox.md): what pyNSV found, on the page of a device.
 - [From SolarWinds](solarwinds.md): its nodes as the devices of a testbed.
+- [From SuzieQ](suzieq.md): the devices it polls.
+- [From Infrahub](infrahub.md): its devices, from any branch.
 - [ServiceNow](servicenow.md): the results of a check on a change, and devices from the CMDB.
 - [With Ansible](ansible.md): a look at the network before and after a change, in a playbook.
 - [Arista's own tests](anta.md): the ANTA catalogue, over pyNSV's login and in its reports.

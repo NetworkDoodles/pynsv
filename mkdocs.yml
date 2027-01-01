@@ -33,6 +33,8 @@ nav:
   - From NetBox or Nautobot: netbox.md
   - Results in NetBox or Nautobot: results-in-netbox.md
   - From SolarWinds: solarwinds.md
+  - From SuzieQ: suzieq.md
+  - From Infrahub: infrahub.md
   - ServiceNow: servicenow.md
   - With Ansible: ansible.md
   - Arista's own tests: anta.md

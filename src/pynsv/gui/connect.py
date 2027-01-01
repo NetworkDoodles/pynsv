@@ -186,6 +186,22 @@ def _sources(testbed: str) -> list[Link]:
              "view nodes is enough.",
              "Look at the page Devices. It says which ones are left out, and why.",
              page="solarwinds/"),
+        link("suzieq", "SuzieQ", "SQ",
+             "Takes the devices that SuzieQ polls. pyNSV only reads from it.",
+             "  url: https://suzieq.example.com:8000\n"
+             "  filters: {namespace: ams}\n",
+             f"Set SUZIEQ_TOKEN to the API_KEY in SuzieQ's settings, {start}.",
+             "Look at the page Devices. It says which ones are left out, and why.",
+             page="suzieq/"),
+        link("infrahub", "Infrahub", "IH",
+             "Takes the devices from Infrahub, from any branch. pyNSV only reads from it.",
+             "  url: https://infrahub.example.com\n"
+             "  filters: {status__value: active}\n",
+             f"Set INFRAHUB_TOKEN to an API token {start}.",
+             "If your schema isn't the one of OpsMill's library, say where the address and the "
+             "platform are.",
+             "Look at the page Devices. It says which ones are left out, and why.",
+             page="infrahub/"),
         link("netbox", "NetBox", "NB",
              "Takes the devices from NetBox. With the plugin, the page of a device there shows "
              "what pyNSV found.",

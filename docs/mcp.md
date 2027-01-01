@@ -57,7 +57,8 @@ the checks and the configs are read again on every call, so you can edit them
 without restarting.
 
 The testbed can take its devices from [NetBox, Nautobot](netbox.md),
-[SolarWinds](solarwinds.md) or [ServiceNow](servicenow.md) too.
+[SolarWinds](solarwinds.md), [SuzieQ](suzieq.md), [Infrahub](infrahub.md) or
+[ServiceNow](servicenow.md) too.
 
 Without a testbed the server still starts: `pynsv_list_features` and
 `pynsv_parse_output` work, and the others say what is missing.

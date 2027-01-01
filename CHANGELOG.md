@@ -4,6 +4,12 @@ What changed in each release.
 
 ## Unreleased
 
+### Added
+
+- Devices from [SuzieQ](https://pynsv.readthedocs.io/en/latest/suzieq/) and from
+  [Infrahub](https://pynsv.readthedocs.io/en/latest/infrahub/), as `suzieq:` and `infrahub:` in a
+  testbed.
+
 ## 0.6.0 - 2027-01-01
 
 Logins through a jump host, pyNSV on Windows, and the pages on a server for several people.

@@ -38,7 +38,8 @@ A vault holds values under the names of the variables pyNSV would otherwise read
 works with the environment works with a vault as it is. That goes for a device's own `username_env`
 and `password_env`, for `PYNSV_ENABLE`, for a
 [jump host](getting-started.md#through-a-jump-host), and for the logins to
-[ServiceNow](servicenow.md), [SolarWinds](solarwinds.md), [NetBox and Nautobot](netbox.md):
+[ServiceNow](servicenow.md), [SolarWinds](solarwinds.md), [SuzieQ](suzieq.md),
+[Infrahub](infrahub.md), [NetBox and Nautobot](netbox.md):
 
 ```bash
 pynsv vault set CORE_USERNAME CORE_PASSWORD NETBOX_TOKEN
