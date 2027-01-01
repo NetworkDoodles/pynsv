@@ -1,0 +1,8 @@
+# Only what the image is made of, so nothing else in the folder ends up in it
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src
+**/__pycache__

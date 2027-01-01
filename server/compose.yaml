@@ -1,0 +1,20 @@
+# docker compose -f server/compose.yaml up -d
+# etc/ holds server.yaml, the certificate, its key and vault.key; data/ holds everything else.
+# Both belong to user 10001. In server.yaml, the port is 8443, and audit_log is left out: those
+# lines are then in the container's log.
+services:
+  pynsv:
+    image: pynsv
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    ports: ["443:8443"]
+    volumes:
+      - ./etc:/etc/pynsv:ro
+      - ./data:/var/lib/pynsv
+    read_only: true
+    tmpfs: ["/tmp:mode=1777,size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200

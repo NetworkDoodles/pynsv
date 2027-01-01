@@ -15,6 +15,8 @@ What changed in each release.
 - [A server](https://pynsv.readthedocs.io/en/latest/server/): `pynsv serve` puts the pages on a
   server for several people. They sign on with your identity provider over OpenID Connect, as
   viewers or as operators, and an audit log says who did what. Needs `pynsv[server]`.
+- [An advanced install](https://pynsv.readthedocs.io/en/latest/advanced-install/) for that server: a
+  locked-down Linux service with a script that installs and upgrades it, or a container you build.
 
 ### Changed
 

@@ -87,7 +87,8 @@ listens on this machine only.
     pynsv serve server.yaml
     ```
 
-Run it as a user of its own, and not as root.
+Run it as a user of its own, and not as root. The [advanced install](advanced-install.md) does that, as
+a Linux service or in a container.
 
 ## Who may do what
 

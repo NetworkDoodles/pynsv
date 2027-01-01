@@ -1,0 +1,57 @@
+[Unit]
+Description=pyNSV, network state verification
+Documentation=https://pynsv.readthedocs.io/en/latest/advanced-install/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+User=pynsv
+Group=pynsv
+ExecStart=/opt/pynsv/bin/pynsv serve /etc/pynsv/server.yaml
+WorkingDirectory=/var/lib/pynsv
+Environment=HOME=/var/lib/pynsv PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=5
+# 2 is for settings that can't be right. Trying again doesn't change them.
+RestartPreventExitStatus=2
+TimeoutStopSec=15
+
+# The only places it can write to
+StateDirectory=pynsv
+StateDirectoryMode=0700
+LogsDirectory=pynsv
+LogsDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+# Port 443 without being root, and nothing else of what root can do
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+
+# What it has no business with. ssh needs a terminal, and still gets one with PrivateDevices.
+PrivateDevices=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProcSubset=pid
+RemoveIPC=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

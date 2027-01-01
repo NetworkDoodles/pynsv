@@ -15,3 +15,5 @@ site/
 /examples/prepost/pynsv.*
 examples/ansible/before.json
 examples/ansible/change.html
+/server/etc/
+/server/data/

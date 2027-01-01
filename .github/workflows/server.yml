@@ -1,0 +1,57 @@
+# The advanced install for real: under systemd, and in a container.
+name: server
+on:
+  push:
+    branches: ["**"]
+    paths: ["server/**", "src/pynsv/gui/**", "src/pynsv/vault.py", "pyproject.toml", "uv.lock", ".github/workflows/server.yml"]
+permissions:
+  contents: read
+jobs:
+  service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo server/install.sh "$PWD"
+      - name: Settings, a made-up certificate and a vault
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout tls.key -out tls.pem
+          sudo install -o pynsv -g pynsv -m 0600 tls.pem tls.key /etc/pynsv/
+          sudo sed -i 's#^address: .*#address: https://localhost#' /etc/pynsv/server.yaml
+          sudo pynsv-admin vault create /var/lib/pynsv/vault.json /etc/pynsv/vault.key
+          printf 'made-up' | sudo pynsv-admin vault set PYNSV_OIDC_CLIENT_SECRET --stdin
+          sudo -u pynsv touch /var/lib/pynsv/known_hosts
+      - name: It answers, and not as root
+        run: |
+          sudo systemctl enable --now pynsv
+          test "$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-connrefused --cacert tls.pem https://localhost/)" = 401
+          test "$(ps -o user= -p "$(systemctl show -p MainPID --value pynsv)")" = pynsv
+      - name: Installing again changes no setting
+        run: |
+          sudo sha256sum /etc/pynsv/server.yaml /etc/pynsv/vault.key /var/lib/pynsv/vault.json | tee before
+          sudo server/install.sh "$PWD"
+          sudo sha256sum -c before
+          test "$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-connrefused --cacert tls.pem https://localhost/)" = 401
+      - if: failure()
+        run: sudo journalctl -u pynsv --no-pager | tail -50
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f server/Dockerfile -t pynsv .
+      - name: Settings, a made-up certificate and a vault
+        run: |
+          mkdir -p server/etc server/data/network
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout server/etc/tls.key -out server/etc/tls.pem
+          cp server/etc/tls.pem .
+          sed 's#^address: .*#address: https://localhost#; s/^port: .*/port: 8443/; /^audit_log/d' server/server.yaml > server/etc/server.yaml
+          touch server/data/known_hosts
+          sudo chown -R 10001:10001 server/etc server/data
+          setup() { docker run --rm -i -v "$PWD/server/etc:/etc/pynsv" -v "$PWD/server/data:/var/lib/pynsv" pynsv "$@"; }
+          setup vault create /var/lib/pynsv/vault.json /etc/pynsv/vault.key
+          printf 'made-up' | setup vault set PYNSV_OIDC_CLIENT_SECRET --stdin
+      - name: It answers
+        run: |
+          docker compose -f server/compose.yaml up -d
+          test "$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-connrefused --retry-all-errors --cacert tls.pem https://localhost/)" = 401
+      - if: failure()
+        run: docker compose -f server/compose.yaml logs

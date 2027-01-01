@@ -1,0 +1,10 @@
+/var/log/pynsv/audit.log {
+    su pynsv pynsv
+    monthly
+    rotate 24
+    compress
+    delaycompress
+    missingok
+    notifempty
+    nocreate
+}
