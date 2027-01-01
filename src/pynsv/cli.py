@@ -123,6 +123,14 @@ def _parser() -> argparse.ArgumentParser:
                    help="how many devices to read at once (default 10)")
 
     p = sub.add_parser(
+        "serve", help='the same pages on a server, for several people; needs "pynsv[server]"',
+        description="The pages of pynsv gui for everybody your identity provider vouches for. It "
+                    "takes HTTPS, a sign-on and a vault, and doesn't start without them.")
+    p.add_argument("settings", metavar="SETTINGS", help="a YAML file with all of that in it")
+    p.add_argument("--check", action="store_true",
+                   help="only say whether everything is there, and ask the identity provider")
+
+    p = sub.add_parser(
         "devices", help="list the devices of a testbed, and those of NetBox or Nautobot that "
                         "are left out")
     p.add_argument("--testbed", required=True, metavar="FILE", help="the devices (YAML or CSV)")
@@ -201,6 +209,9 @@ def main(argv: list[str] | None = None) -> int:
             return vault.run(args)
         if args.command == "gui":
             return gui.run(args, args.workers)
+        if args.command == "serve":
+            from .gui import serve
+            return serve.run(Path(args.settings), args.check)
         if getattr(args, "replay", None) and args.record:
             raise ValueError("--replay and --record can't be used together")
         if args.command == "check":

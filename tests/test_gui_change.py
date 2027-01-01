@@ -88,7 +88,7 @@ def test_old_offers_are_dropped(network):
     first = key(network.get("/change?number=CHG0030001"))
     for _ in range(OFFERS):
         network.get("/change?number=CHG0030001")
-    assert len(network.gui._offers) == OFFERS and first not in network.gui._offers
+    assert len(network.gui.app.desk.offers) == OFFERS and first not in network.gui.app.desk.offers
 
 
 def test_without_servicenow_there_is_a_way_to_it(tmp_path):

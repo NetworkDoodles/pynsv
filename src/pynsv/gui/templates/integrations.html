@@ -9,7 +9,7 @@
 <div class="split even"><div>
 <div class="codehead"><code>{{ link.file }}</code><span class="row"><button class="small" type="button" data-copy="text-{{ link.key }}" hidden>{{ p.icon("copy") }}Copy</button>{% if not link.source %}<a class="button small" href="/integration?{{ {"key": link.key}|query }}" download>{{ p.icon("download") }}Download</a>{% endif %}</span></div>
 <pre id="text-{{ link.key }}">{{ link.text }}</pre></div>
-<div>{% if link.whole and link.key not in there and may() %}<form method="post" action="/integration" class="inline"><input type="hidden" name="key" value="{{ link.key }}"><button class="primary">{{ p.icon("add") }}Add it to this folder</button></form>{% endif %}
+<div>{% if link.whole and link.key not in there and edits() %}<form method="post" action="/integration" class="inline"><input type="hidden" name="key" value="{{ link.key }}"><button class="primary">{{ p.icon("add") }}Add it to this folder</button></form>{% endif %}
 <h3>Then</h3><ol>{% for one in link.after %}<li>{{ one }}</li>{% endfor %}</ol>
 <p><a href="{{ docs }}{{ link.page }}" rel="noreferrer" target="_blank">More about it</a></p></div></div>
 </section>

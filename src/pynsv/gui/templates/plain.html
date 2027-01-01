@@ -13,7 +13,7 @@
 <img src="/static/icon.svg" alt="" width="110" height="110">
 <h1>{{ title }}</h1>
 {% if said %}<p>{{ said }}</p>{% endif %}
-{% if refresh %}<p><a href="{{ refresh }}">Open the dashboard</a></p>{% endif %}
+{% if refresh and not go %}<p><a href="{{ refresh }}">Open the dashboard</a></p>{% endif %}
 {% if go %}<p><a class="button primary" href="{{ go[0] }}">{{ go[1] }}</a></p>{% endif %}
 </main>
 </body>

@@ -45,10 +45,12 @@ from .security import Person, Role, is_local
 METHODS = ["RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512",
            "EdDSA", "Ed25519"]
 RETURN = "/signed-in"       # where the provider sends the browser back to
+OUT = "/signed-out"         # and after signing out there
 PATIENCE = 600              # seconds to sign in at the provider
 SKEW = 60                   # seconds two clocks may differ
 FRESH = 3600                # seconds what the provider publishes is kept
 MOST = 1_000_000            # bytes of an answer
+LONG = 4000                 # characters of a token that still fit in an address
 
 
 class SignOnError(ValueError):
@@ -138,6 +140,7 @@ class _Published:
     keys_at: str
     basic: bool             # whether the secret goes in a header or among the fields
     names_itself: bool      # whether it says who it is when it sends the browser back
+    leaving: str            # where to sign out, if it has such a page
     until: float
 
 
@@ -145,7 +148,7 @@ class Provider:
     def __init__(self, settings: SignOn, address: str, base: Path = Path()) -> None:
         """``address`` is where people find these pages."""
         self.settings = settings
-        self.back = address + RETURN
+        self.address, self.back = address, address + RETURN
         try:
             context = ssl.create_default_context(
                 cafile=str(base / Path(settings.ca_file).expanduser())
@@ -166,7 +169,7 @@ class Provider:
     def leave(self, to: str) -> tuple[str, str]:
         """Where to send the browser, and the cookie it takes along. ``to`` is the page it was
         after."""
-        published = self._describe()
+        published = self.describe()
         state, nonce, verifier = (secrets.token_urlsafe(32) for _ in range(3))
         challenge = _b64(hashlib.sha256(verifier.encode()).digest())
         asked = urlencode({
@@ -192,14 +195,14 @@ class Provider:
 
     # Coming back
 
-    def arrive(self, given: Mapping[str, str], cookie: str) -> tuple[Person, str]:
-        """Who came back, and the page they were after."""
+    def arrive(self, given: Mapping[str, str], cookie: str) -> tuple[Person, str, str]:
+        """Who came back, the page they were after, and the statement about them."""
         taken = self._unseal(cookie)
         if taken is None or not hmac.compare_digest(given.get("state", "").encode(),
                                                     taken["state"].encode()):
             raise SignOnError("That sign-in took too long, or it wasn't started in this browser. "
                               "Start again")
-        published = self._describe()
+        published = self.describe()
         if given.get("iss", None if published.names_itself else self.settings.issuer) != (
                 self.settings.issuer):
             raise SignOnError("The answer isn't from the provider pyNSV asked")
@@ -209,9 +212,25 @@ class Provider:
                               f"What it said: {said}")
         if not given.get("code"):
             raise SignOnError("Your identity provider sent you back without a code")
-        claims = self._verify(self._trade(published, given["code"], taken["verifier"]),
-                              taken["nonce"])
-        return _person(claims, self._role(claims)), taken["to"]
+        token = self._trade(published, given["code"], taken["verifier"])
+        claims = self._verify(token, taken["nonce"])
+        return _person(claims, self._role(claims)), taken["to"], token
+
+    def goodbye(self, token: str) -> str | None:
+        """Where to send a browser to sign out at the provider too. With the statement it knows
+        whom it is about and needn't ask; without, it usually does. None if it has no such page,
+        or is away."""
+        try:
+            to = self.describe().leaving
+        except SignOnError:
+            return None
+        if not to:
+            return None
+        asked = {"client_id": self.settings.client_id,
+                 "post_logout_redirect_uri": f"{self.address}{OUT}"}
+        if 0 < len(token) <= LONG:
+            asked["id_token_hint"] = token
+        return f"{to}{'&' if urlsplit(to).query else '?'}{urlencode(asked)}"
 
     def _role(self, claims: Mapping[str, Any]) -> Role:
         """What somebody may do. In a group of each kind, the one that may do more counts."""
@@ -286,7 +305,7 @@ class Provider:
 
     # What the provider publishes
 
-    def _describe(self) -> _Published:
+    def describe(self) -> _Published:
         with self._lock:
             if self._published and self._published.until > time.time():
                 return self._published
@@ -302,15 +321,19 @@ class Provider:
                     "authorization_endpoint", "token_endpoint", "jwks_uri")]
             except ValueError as exc:
                 raise SignOnError(f"The provider's description isn't right: {exc}") from None
+            try:
+                leaving = _with_query(said.get("end_session_endpoint"))
+            except ValueError:
+                leaving = ""
             ways = said.get("token_endpoint_auth_methods_supported") or ["client_secret_basic"]
             self._published = _Published(
                 *where, basic="client_secret_basic" in ways,
                 names_itself=said.get("authorization_response_iss_parameter_supported") is True,
-                until=time.time() + FRESH)
+                leaving=leaving, until=time.time() + FRESH)
             return self._published
 
     def _key_set(self, again: bool = False) -> jwk.KeySet:
-        published = self._describe()
+        published = self.describe()
         with self._lock:
             if self._keys and self._keys[1] > time.time() and not again:
                 return self._keys[0]
@@ -347,6 +370,14 @@ class Provider:
         if not isinstance(said, dict):
             raise SignOnError(f"pyNSV can't read what your identity provider answered to {what}")
         return said
+
+
+def _with_query(said: Any) -> str:
+    """The page to sign out on. Some providers have a query in its address."""
+    if not isinstance(said, str):
+        return ""
+    address = web_address(said.partition("?")[0], "the page to sign out on")
+    return address + said[len(address):] if re.fullmatch(r"[\x21-\x7e]+", said) else ""
 
 
 def own_page(to: str) -> str:

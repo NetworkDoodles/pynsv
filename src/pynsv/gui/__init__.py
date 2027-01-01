@@ -99,9 +99,10 @@ def run(args: argparse.Namespace, workers: int) -> int:
     return 0
 
 
-def reader(folder: Folder, replay: str | None, known_hosts: str | None, workers: int) -> Read:
+def reader(folder: Folder, replay: str | None, known_hosts: str | None, workers: int,
+           add_keys: bool = True) -> Read:
     """Reads the devices: the usual tables, and what else the baseline holds, the checks are
-    about or somebody asked for."""
+    about or somebody asked for. Without ``add_keys``, only devices whose SSH key is known."""
     def read(testbed: Testbed, job: Job) -> Snapshot:
         base = next((one for one in folder.snapshots() if folder.is_baseline(one)), None)
         kept, commands = held(folder.load(base)) if base else (set(), set())
@@ -112,7 +113,7 @@ def reader(folder: Folder, replay: str | None, known_hosts: str | None, workers:
         except (CheckError, OSError):   # the page about the checks says what is wrong
             listed = []
         kept |= {rows.feature for check in listed for rows in check.tables} | set(job.more)
-        factory = make_factory(replay, None, known_hosts, add_keys=True)
+        factory = make_factory(replay, None, known_hosts, add_keys=add_keys)
 
         def noted(device: Device) -> Transport:
             job.reading(device.name)

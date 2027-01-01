@@ -15,7 +15,7 @@
 <p class="command">$ pynsv trace {{ last.name }} {{ asked["from"] }} {{ address }}{{ " --vrf " ~ asked["vrf"] if asked["vrf"] }}</p>
 <h1>{{ address }} from {{ start }} {{ now.verdict }}</h1>
 <p class="muted">Worked out from the routing tables in {{ p.called(last, folder) }}{% if same %}. It is what it was at the baseline{% endif %}.</p>
-{% if keep and may() %}<details><summary>Check this from now on</summary><form method="post" action="/checks"><pre>{{ keep }}</pre><input type="hidden" name="text" value="{{ keep }}"><button>{{ p.icon("add") }}Add this check</button></form></details>{% endif %}
+{% if keep and edits() %}<details><summary>Check this from now on</summary><form method="post" action="/checks"><pre>{{ keep }}</pre><input type="hidden" name="text" value="{{ keep }}"><button>{{ p.icon("add") }}Add this check</button></form></details>{% endif %}
 </div>{{ p.pill(*state) }}</section>
 {% if old %}{{ way("Before", old, "was") }}{{ way("Now", now, "is") }}
 {% else %}{{ way("The way", now, "is") }}{% endif %}

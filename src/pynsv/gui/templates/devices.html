@@ -17,13 +17,13 @@
 {% endfor %}
 </tbody></table></div>
 <div class="row">{{ p.take() }}</div>
-{% else %}<p class="empty">There is no testbed in this folder yet. Add the first device below, and one is made.</p>{% endif %}
+{% else %}<p class="empty">There is no testbed in this folder yet. {{ "Whoever runs this pyNSV has to put one there." if served else "Add the first device below, and one is made." }}</p>{% endif %}
 </section>
 {% if testbed.skipped %}<section class="panel"><h2>Left out</h2>
 <p class="muted">{{ testbed.skipped|length|count("device") }} that pyNSV can't read as things are.</p>
 <div class="scroll"><table><thead><tr><th scope="col">Device</th><th scope="col">Why</th></tr></thead>
 <tbody>{% for name, why in testbed.skipped|dictsort %}<tr><td><strong>{{ name }}</strong></td><td>{{ why }}</td></tr>{% endfor %}</tbody></table></div></section>
-{% endif %}{% if may() %}<section class="panel"><h2>Add a device</h2>
+{% endif %}{% if edits() %}<section class="panel"><h2>Add a device</h2>
 <p class="muted">It goes into {{ source or "testbed.yaml" }}. The login doesn't: pyNSV asks for it when it needs it.</p>
 <form class="filters" method="post" action="/devices">
 <label>Name <input name="name" required maxlength="100" autocomplete="off" placeholder="leaf1"></label>

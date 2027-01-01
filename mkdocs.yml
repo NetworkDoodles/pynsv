@@ -25,6 +25,7 @@ nav:
   - Getting started: getting-started.md
   - In a browser: gui.md
   - Logins in a vault: vault.md
+  - On a server: server.md
   - Checks in YAML: checks.md
   - Writing tests: writing-tests.md
   - In a pipeline: ci.md

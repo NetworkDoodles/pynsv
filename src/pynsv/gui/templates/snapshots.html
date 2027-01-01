@@ -3,7 +3,7 @@
 <section class="panel hero flat"><div>
 <h1>{{ every|length|count("snapshot") if every else "No snapshot yet" }}</h1>
 <p>A snapshot is the state of every device at one moment, in a file. The baseline is the one everything is compared with.</p>
-<div class="row">{% if not may() %}{% elif testbed.devices %}{% if more %}<form method="post" action="/snapshot" id="take" class="inline"><input type="hidden" name="tables" value="chosen"><button class="primary">Take a snapshot</button></form>{% else %}{{ p.take(look="primary") }}{% endif %}{% if missing %}<span class="muted">It asks for the login first.</span>{% endif %}{% else %}<a class="button primary" href="/devices">Add a device first</a>{% endif %}</div>
+<div class="row">{% if not may() %}{% elif testbed.devices %}{% if more %}<form method="post" action="/snapshot" id="take" class="inline"><input type="hidden" name="tables" value="chosen"><button class="primary">Take a snapshot</button></form>{% else %}{{ p.take(look="primary") }}{% endif %}{% if missing %}<span class="muted">{{ "The login for some devices isn't in the vault yet." if served else "It asks for the login first." }}</span>{% endif %}{% elif edits() %}<a class="button primary" href="/devices">Add a device first</a>{% else %}<span class="muted">There are no devices in the testbed yet.</span>{% endif %}</div>
 {% if more and may() %}
 <details{% if chosen %} open{% endif %}><summary>Read more tables</summary>
 <p class="muted">The usual ones are always read, and so is what the baseline holds and what your checks are about. A table counts against the baseline once the baseline has it.</p>
@@ -19,6 +19,6 @@
 {% if may() %}<form method="post" action="/baseline" class="inline"><input type="hidden" name="name" value="{{ saved.name }}"><button class="small">Make it the baseline</button></form>{% endif %}{% endif %}</td></tr>
 {% endfor %}
 </tbody></table></div>
-<p class="muted">They are plain files, so delete the ones you don't need. A new baseline doesn't replace the old one: that stays in the list.</p></section>
+<p class="muted">{{ "" if served else "They are plain files, so delete the ones you don't need. " }}A new baseline doesn't replace the old one: that stays in the list.</p></section>
 {% endif %}
 {% endblock %}

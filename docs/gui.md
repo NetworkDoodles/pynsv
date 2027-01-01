@@ -83,8 +83,8 @@ new each time. Without it, other programs and other websites in your browser get
 
 `--host 0.0.0.0` lets other machines connect. Everybody with the address and the key can then see
 your network, take snapshots with your login, and send results to a ServiceNow, NetBox or Nautobot
-that is set up. The connection isn't encrypted, so do this only behind something that adds HTTPS, or
-on a network you trust.
+that is set up. The connection isn't encrypted, so do this only on a network you trust. For several
+people, use [`pynsv serve`](server.md).
 
 ## Options
 

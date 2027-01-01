@@ -25,14 +25,17 @@ import threading
 import time
 from collections.abc import Callable, Mapping
 from contextvars import ContextVar
-from dataclasses import dataclass
-from typing import Literal, Protocol
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 from urllib.parse import quote, urlsplit
 
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+if TYPE_CHECKING:
+    from .audit import Audit
 
 OPEN = "/static/"       # the look of the page that says no is no secret
 
@@ -102,6 +105,17 @@ class Person:
     role: Role = "viewer"
 
 
+@dataclass
+class Desk:
+    """What the pages remember for one person between two of them. Nobody else gets to see it."""
+
+    notice: tuple[str, str] | None = None       # its look and its words, shown once
+    more: tuple[str, ...] = ()                  # tables to read besides the usual ones
+    offers: dict[str, Any] = field(default_factory=dict)    # what was shown and can be sent
+
+
+desk: ContextVar[Desk] = ContextVar("desk")
+
 # Who asked for the page that is being made. None where there is no sign-on.
 person: ContextVar[Person | None] = ContextVar("person", default=None)
 
@@ -120,7 +134,7 @@ class Guard:
     """Stands before the whole application."""
 
     def __init__(self, app: ASGIApp) -> None:
-        self.app = app
+        self.app, self.headers = app, HEADERS
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan":
@@ -132,7 +146,7 @@ class Guard:
             if message["type"] == "http.response.start":
                 there = {name.lower() for name, _ in message.get("headers", ())}
                 message["headers"] = [*message.get("headers", ()), *(
-                    (name.lower().encode(), value.encode()) for name, value in HEADERS.items()
+                    (name.lower().encode(), value.encode()) for name, value in self.headers.items()
                     if name.lower().encode() not in there)]
             await send(message)
 
@@ -141,7 +155,8 @@ class Guard:
         await (answer or self.app)(scope, receive, protected)
 
     async def _answer(self, request: Request) -> Response | None:
-        """What to say instead of the page. None if the page may be seen."""
+        """What to say instead of the page. None if the page may be seen: then ``desk`` is set,
+        and ``person`` if there is one."""
         raise NotImplementedError
 
 
@@ -151,7 +166,7 @@ class KeyGuard(Guard):
     def __init__(self, app: ASGIApp, keys: Keys, host: str, port: int,
                  refuse: Callable[[int, str], Response], welcome: Callable[[], Response]):
         super().__init__(app)
-        self.keys = keys
+        self.keys, self.desk = keys, Desk()
         self.local = is_local(host)
         self.cookie = f"pynsv-{port}"       # cookies don't look at the port
         self.refuse = refuse
@@ -174,7 +189,17 @@ class KeyGuard(Guard):
                                     "started. Open the address it printed.")
         if request.method not in ("GET", "HEAD") and not _from_here(request, host):
             return self.refuse(403, "That didn't come from a page of pyNSV, so nothing was done.")
+        desk.set(self.desk)
         return None
+
+
+@dataclass
+class Session:
+    person: Person
+    started: float
+    last: float
+    token: str = ""     # what the provider said, to sign out there as well
+    desk: Desk = field(default_factory=Desk)
 
 
 class Sessions:
@@ -187,16 +212,16 @@ class Sessions:
         self._clock = clock
         self._lock = threading.Lock()
         # By a digest of the session's key: what is in memory here opens nothing.
-        self._open: dict[bytes, tuple[Person, float, float]] = {}
+        self._open: dict[bytes, Session] = {}
 
-    def start(self, who: Person) -> str:
+    def start(self, who: Person, token: str = "") -> str:
         key, now = secrets.token_urlsafe(32), self._clock()
         with self._lock:
             self._open = {one: held for one, held in self._open.items() if self._good(held, now)}
-            self._open[_digest(key)] = who, now, now
+            self._open[_digest(key)] = Session(who, now, now, token)
         return key
 
-    def find(self, key: str) -> Person | None:
+    def find(self, key: str) -> Session | None:
         now, digest = self._clock(), _digest(key)
         with self._lock:
             held = self._open.get(digest)
@@ -205,34 +230,37 @@ class Sessions:
             if not self._good(held, now):
                 del self._open[digest]
                 return None
-            self._open[digest] = held[0], held[1], now
-            return held[0]
+            held.last = now
+            return held
 
-    def end(self, key: str) -> None:
+    def end(self, key: str) -> Session | None:
         with self._lock:
-            self._open.pop(_digest(key), None)
+            return self._open.pop(_digest(key), None)
 
-    def _good(self, held: tuple[Person, float, float], now: float) -> bool:
-        return now - held[1] < self.LONGEST and now - held[2] < self.IDLE
+    def _good(self, held: Session, now: float) -> bool:
+        return now - held.started < self.LONGEST and now - held.last < self.IDLE
 
 
 class SignsOn(Protocol):
     """What ``signon.Provider`` does."""
 
     def leave(self, to: str) -> tuple[str, str]: ...
-    def arrive(self, given: Mapping[str, str], cookie: str) -> tuple[Person, str]: ...
+    def arrive(self, given: Mapping[str, str], cookie: str) -> tuple[Person, str, str]: ...
+    def goodbye(self, token: str) -> str | None: ...
 
 
 class SignOnGuard(Guard):
     """For everybody the identity provider vouches for."""
 
     def __init__(self, app: ASGIApp, provider: SignsOn, address: str,
-                 say: Callable[..., Response], sessions: Sessions | None = None) -> None:
+                 say: Callable[..., Response], sessions: Sessions | None = None,
+                 audit: Audit | None = None) -> None:
         """``address`` is where people find the pages, without a slash at the end. ``say`` makes
-        a page for somebody who isn't let in: a status, a title, a text, and maybe a link."""
+        a page for somebody who isn't let in: a status, a title, a text, and maybe where to go
+        on to."""
         super().__init__(app)
         self.provider, self.say = provider, say
-        self.sessions = sessions or Sessions()
+        self.sessions, self.audit = sessions or Sessions(), audit
         parts = urlsplit(address)
         self.address, self.host = address, parts.netloc
         self.secure = parts.scheme == "https"
@@ -240,6 +268,9 @@ class SignOnGuard(Guard):
         # the same domain can slip one in.
         first = "__Host-" if self.secure else ""
         self.cookie, self.leaving = f"{first}pynsv", f"{first}pynsv-sign-in"
+        if self.secure and not is_local(parts.hostname or ""):
+            # For this name only. On somebody's own machine it would count for every port.
+            self.headers = HEADERS | {"Strict-Transport-Security": "max-age=31536000"}
 
     async def _answer(self, request: Request) -> Response | None:
         if request.headers.get("host", "").lower() != self.host:
@@ -252,21 +283,23 @@ class SignOnGuard(Guard):
                             "That didn't come from a page of pyNSV, so nothing was done.")
         key = request.cookies.get(self.cookie, "")
         if path == "/sign-out" and request.method == "POST":
-            self.sessions.end(key)
-            return self._without(self.cookie, self.say(
-                200, "You are signed out", "Your identity provider may still know you. On a "
-                "computer you share, sign out there too.", go=("/sign-in", "Sign in again")))
+            return await self._sign_out(request, key)
+        if path == "/signed-out" and request.method == "GET":
+            return self.say(200, "You are signed out", "", go=("/sign-in", "Sign in again"))
         if path == "/sign-in" and request.method == "GET":
             return await self._leave(request)
         if path == "/signed-in" and request.method == "GET":
             return await self._arrive(request, key)
-        who = self.sessions.find(key)
-        if who:
+        session = self.sessions.find(key)
+        if session:
+            who = session.person
             if who.role != "operator" and (not reading or request.scope["path"] in OPERATORS):
+                self._note(request, "page", "refused", who, page=path[:200])
                 return self.say(403, "You can only look here", "Nothing was done. For more than "
                                 "looking, ask whoever runs pyNSV to make you an operator.",
                                 go=("/", "To the dashboard"))
             person.set(who)
+            desk.set(session.desk)
             return None
         if reading:
             raw = request.scope.get("raw_path") or path.encode()
@@ -291,18 +324,47 @@ class SignOnGuard(Guard):
 
     async def _arrive(self, request: Request, before: str) -> Response:
         try:
-            who, to = await run_in_threadpool(
+            who, to, token = await run_in_threadpool(
                 self.provider.arrive, dict(request.query_params),
                 request.cookies.get(self.leaving, ""))
         except ValueError as exc:
+            self._note(request, "sign-in", "refused", None, why=str(exc)[:300])
             return self._without(self.leaving, self._failed(exc))
+        if self.audit:
+            try:
+                self.audit.write("sign-in", "done", who, _client(request))
+            except OSError:
+                return self._without(self.leaving, self.say(
+                    500, "Nobody was signed in", "pyNSV can't write its audit log. Tell whoever "
+                    "runs it."))
         self.sessions.end(before)
         answer = RedirectResponse(to, 303)
         # Lax: a link to a page, in a ticket say, then opens for somebody who is signed on.
         # Looking at a page does nothing, and what does something has to come from here.
-        answer.set_cookie(self.cookie, self.sessions.start(who), httponly=True, samesite="lax",
-                          secure=self.secure)
+        answer.set_cookie(self.cookie, self.sessions.start(who, token), httponly=True,
+                          samesite="lax", secure=self.secure)
         return self._without(self.leaving, answer)
+
+    async def _sign_out(self, request: Request, key: str) -> Response:
+        """Here, and then at the provider: as long as that one knows somebody, the next person at
+        the same browser gets in as them."""
+        session = self.sessions.end(key)
+        if session:
+            self._note(request, "sign-out", "done", session.person)
+        to = await run_in_threadpool(self.provider.goodbye, session.token if session else "")
+        if to is None:
+            return self._without(self.cookie, self.say(
+                200, "You are signed out", "Your identity provider may still know you. On a "
+                "computer you share, sign out there too.", go=("/sign-in", "Sign in again")))
+        # Not a redirect: after a form, a browser holds those to form-action.
+        return self._without(self.cookie, self.say(
+            200, "You are signed out of pyNSV", "Next is your identity provider.", refresh=to,
+            go=(to, "Sign out there too")))
+
+    def _note(self, request: Request, event: str, outcome: str, who: Person | None,
+              **about: str) -> None:
+        if self.audit:
+            self.audit.after(event, outcome, who, _client(request), **about)
 
     def _failed(self, exc: ValueError) -> Response:
         return self.say(403, "Nobody was signed in", f"{exc}.", go=("/sign-in", "Try again"))
@@ -310,6 +372,10 @@ class SignOnGuard(Guard):
     def _without(self, cookie: str, answer: Response) -> Response:
         answer.delete_cookie(cookie, httponly=True, secure=self.secure)
         return answer
+
+
+def _client(request: Request) -> str:
+    return request.client.host if request.client else ""
 
 
 def _digest(key: str) -> bytes:

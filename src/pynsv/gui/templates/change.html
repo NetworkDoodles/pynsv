@@ -6,7 +6,7 @@
 <p>This is what goes to <code>{{ offer.source.url }}</code>: a work note and an attached report. pyNSV changes nothing else on the change. It compares {{ p.called(before, folder) }} with {{ p.called(after, folder) }}.</p>
 {% if mistakes %}<p class="notice amber">Your checks aren't in it, because there is a mistake in them. The page <a href="/checks">Checks</a> says where.</p>{% endif %}
 {% if missing %}
-<p class="notice amber">{{ offer.source.url }} needs a login: {{ missing }}. Then start pynsv gui again.</p>
+<p class="notice amber">{{ offer.source.url }} needs a login: {{ missing }}.{% if served %} Whoever runs this pyNSV can put it in the vault.{% else %} Then start pynsv gui again.{% endif %}</p>
 <div class="row"><a class="button" href="/compare?{{ back|query }}">Back</a></div>
 {% else %}
 <div class="row"><form method="post" action="/change" class="inline" data-once="Sending"><input type="hidden" name="key" value="{{ key }}"><button class="primary">Put it on {{ offer.number }}</button></form>

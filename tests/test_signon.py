@@ -138,7 +138,8 @@ def test_who_somebody_is_does_not_hang_on_a_name(site):
     site.idp.person |= {"sub": "u-2", "name": " ", "email": "<b>x</b>@example.com"}
     page = site.signed_in().get("/").text
     assert "&lt;b&gt;x&lt;/b&gt;@example.com" in page and "<b>x</b>" not in page
-    [(who, _, _)] = site.sessions._open.values()
+    [held] = site.sessions._open.values()
+    who = held.person
     assert (who.issuer, who.subject) == (site.idp.issuer, "u-2")
 
 
@@ -400,7 +401,8 @@ def viewer(site):
 def test_a_group_makes_the_role(site, groups, role):
     site.idp.person["groups"] = groups
     site.signed_in()
-    [(who, _, _)] = site.sessions._open.values()
+    [held] = site.sessions._open.values()
+    who = held.person
     assert who.role == role
 
 
@@ -420,7 +422,7 @@ def test_groups_further_down(tmp_path, idp):
     site = Site(tmp_path, idp, groups_claim="realm_access.roles")
     idp.person |= {"groups": ["net-ops"], "realm_access": {"roles": ["net-view"]}}
     site.signed_in()
-    assert [who.role for who, _, _ in site.sessions._open.values()] == ["viewer"]
+    assert [held.person.role for held in site.sessions._open.values()] == ["viewer"]
     # A claim that is really called that comes first.
     assert _groups({"a.b": ["x"], "a": {"b": ["y"]}}, "a.b") == {"x"}
     for claims in ({"a": "b"}, {"a": {"b": {"c": 1}}}, {"a": None}, {}):
@@ -451,8 +453,8 @@ def test_a_viewer_sees_everything_and_no_button_that_does_something(site):
         found |= acts(ours.text)
         if "/sign-out" in theirs.text:
             assert "View only" in theirs.text and "View only" not in ours.text
-    # The operator has them all, so the pages were full enough to tell.
-    assert found == {"/snapshot", "/baseline", "/devices", "/checks", "/integration"}
+    # Nobody is offered to change the testbed or the checks: that is for whoever runs pyNSV.
+    assert found == {"/snapshot", "/baseline"}
 
 
 def test_a_viewer_is_not_offered_what_only_some_pages_have(site, monkeypatch):
@@ -461,9 +463,9 @@ def test_a_viewer_is_not_offered_what_only_some_pages_have(site, monkeypatch):
     looks = viewer(site)
     site.idp.person["groups"] = ["net-ops"]
     does = site.signed_in()
-    for page, offered in [(LOOKING[-1], "Check this from now on"),
-                          ("/paths?from=leaf1&to=10.0.20.10", "Check this from now on"),
-                          ("/compare", 'action="/change"'), ("/compare", 'href="/send')]:
+    for page in (LOOKING[-1], "/paths?from=leaf1&to=10.0.20.10"):
+        assert "Check this from now on" not in does.get(page).text
+    for page, offered in [("/compare", 'action="/change"'), ("/compare", 'href="/send')]:
         assert offered in does.get(page).text, page
         assert offered not in looks.get(page).text, page
     # One snapshot and no baseline yet.
@@ -499,7 +501,8 @@ def test_a_viewer_can_do_nothing_whatever_is_sent(site):
         for method in ("GET", "HEAD"):
             assert looks.request(method, path).status_code == 403
     assert looks.get("/login/", follow_redirects=True).status_code == 403
-    assert site.gui.jobs.last is None and not site.gui._offers
+    assert site.gui.jobs.last is None
+    assert not any(held.desk.offers for held in site.sessions._open.values())
     assert before == {one: one.read_bytes() for one in site.gui.folder.root.rglob("*")
                       if one.is_file()}
     assert looks.post("/sign-out", headers={"Origin": HERE}).status_code == 200
@@ -510,7 +513,6 @@ def test_an_operator_can(site):
     answer = does.post("/snapshot", headers={"Origin": HERE})
     assert (answer.status_code, answer.headers["location"]) == (303, "/snapshot")
     assert site.gui.jobs.last is not None
-    assert does.get("/login").status_code == 200
     # Signed on again as somebody who may only look, the same browser can't any more.
     site.idp.person["groups"] = ["net-view"]
     does.get(site.leave(does))
@@ -526,7 +528,7 @@ def test_a_session_ends():
     idle, busy = sessions.start(who), sessions.start(who)
     for _ in range(8):
         now[0] += 3500
-        assert sessions.find(busy) == who
+        assert sessions.find(busy).person == who
     assert sessions.find(idle) is None          # an hour without asking for anything
     now[0] = 8 * 3600
     assert sessions.find(busy) is None          # and eight in all

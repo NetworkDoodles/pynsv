@@ -3,11 +3,11 @@
 {% block main %}
 <section class="panel hero">
 <div>
-<p class="command">$ pynsv gui</p>
+<p class="command">$ pynsv {{ "serve" if served else "gui" }}</p>
 {% if not testbed.devices and not latest %}
 <h1>Let's look at your network</h1>
 <p>Add the devices, take a snapshot while all is well, and compare with it after every change.</p>
-{% if may() %}<div class="row"><a class="button primary" href="/devices">Add a device</a></div>{% endif %}
+{% if edits() %}<div class="row"><a class="button primary" href="/devices">Add a device</a></div>{% endif %}
 {% elif not latest %}
 <h1>{{ testbed.devices|length|count("device") }}, and no snapshot yet</h1>
 <p>Take one while the network is as it should be. It becomes what everything after it is compared with.</p>

@@ -12,6 +12,9 @@ What changed in each release.
   installs there and logs in with Netmiko.
 - [A vault](https://pynsv.readthedocs.io/en/latest/vault/): `pynsv vault` keeps logins in one
   encrypted file, for a pyNSV that runs without anybody to type them. Needs `pynsv[vault]`.
+- [A server](https://pynsv.readthedocs.io/en/latest/server/): `pynsv serve` puts the pages on a
+  server for several people. They sign on with your identity provider over OpenID Connect, as
+  viewers or as operators, and an audit log says who did what. Needs `pynsv[server]`.
 
 ### Changed
 

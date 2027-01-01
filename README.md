@@ -49,6 +49,7 @@ pip install "pynsv[gui]"       # adds pages in a browser, with SSH
 pip install "pynsv[anta]"      # adds Arista's own tests, with SSH
 pip install "pynsv[mcp]"       # adds the MCP server, pynsv-mcp (from 0.2.0)
 pip install "pynsv[vault]"     # adds the encrypted file for logins (from 0.6.0)
+pip install "pynsv[server]"    # adds pages for several people, with sign-on (from 0.6.0)
 ```
 
 Python 3.11 or newer.

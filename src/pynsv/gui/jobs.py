@@ -36,10 +36,26 @@ class Job:
     saved: str = ""         # the name of the snapshot, once it is there
     error: str = ""         # why there isn't one
     over: bool = False
+    _then: Callable[[], object] | None = None
+    _lock: threading.Lock = field(default_factory=threading.Lock)
 
     @property
     def finished(self) -> int:
         return sum(row.state not in ("waiting", "reading") for row in self.rows.values())
+
+    def then(self, do: Callable[[], object]) -> None:
+        """Something to do once it is over, which it may be already."""
+        with self._lock:
+            if not self.over:
+                self._then = do
+                return
+        do()
+
+    def end(self) -> None:
+        with self._lock:
+            self.over, do = True, self._then
+        if do:
+            do()
 
     def reading(self, device: str) -> None:
         self.rows[device].state = "reading"
@@ -91,6 +107,7 @@ class Jobs:
             job.error = str(exc)
         except Exception:
             logging.getLogger(__name__).exception("the snapshot failed")
-            job.error = "Something went wrong in pyNSV. The terminal it runs in says more."
+            job.error = ("Something went wrong in pyNSV. The terminal it runs in, or its log, "
+                         "says more.")
         finally:
-            job.over = True
+            job.end()

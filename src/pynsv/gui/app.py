@@ -6,6 +6,7 @@ import ipaddress
 import os
 import re
 import secrets
+import threading
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -41,9 +42,10 @@ from ..report.per_device import per_device
 from ..snapshot import Snapshot
 from ..sources import Source, SourceError
 from . import connect, draw, edit, ideas, words
+from .audit import Audit, new_id
 from .folder import Folder, Problem, Saved
 from .jobs import Job, Jobs, Read
-from .security import KeyGuard, Keys, SignOnGuard, SignsOn, may_act, person
+from .security import KeyGuard, Keys, SignOnGuard, SignsOn, desk, may_act, person
 
 MAX_BODY = 100_000      # bytes in a form
 OFFERS = 8              # reports that were shown and can still be sent
@@ -103,15 +105,18 @@ class Gui:
 
     def __init__(self, folder: Folder, read: Read, host: str = "127.0.0.1", port: int = 8765,
                  needs_login: bool = True, demo: bool = False,
-                 sign_on: tuple[SignsOn, str] | None = None):
+                 sign_on: tuple[SignsOn, str] | None = None, audit: Audit | None = None):
         """``sign_on`` is who finds out who somebody is, and the address people know the pages
-        by. Without it, they are for whoever has the key."""
+        by. Without it, they are for whoever has the key.
+
+        With it, pyNSV logs in to the devices for everybody, with logins that none of them may
+        have. So nobody can name another machine to log in to: the testbed, the checks and the
+        logins are then up to whoever runs pyNSV, and the pages don't change them."""
         self.folder, self.demo, self.needs_login = folder, demo, needs_login
         self.jobs, self.keys = Jobs(folder, read), Keys()
-        self.notice: tuple[str, str] | None = None      # its look and its words, shown once
         self._typed: set[str] = set()                   # the variables a login was typed for
-        self._more: tuple[str, ...] = ()                # tables to read besides the usual ones
-        self._offers: dict[str, _Offer | _Parcel] = {}
+        self.served, self.audit = sign_on is not None, audit
+        self._writing = threading.Lock()                # the files in the folder, one at a time
         self.pages = jinja2.Environment(
             loader=jinja2.PackageLoader("pynsv.gui"), autoescape=True,
             undefined=jinja2.StrictUndefined, trim_blocks=True, lstrip_blocks=True)
@@ -121,6 +126,7 @@ class Gui:
         self.pages.globals |= {
             "version": __version__, "docs": DOCS, "features": words.FEATURES,
             "platforms": words.PLATFORMS, "field": words.field, "demo": demo, "may": may_act,
+            "edits": lambda: may_act() and not self.served, "served": self.served,
             "wordmark": Markup(files("pynsv.report").joinpath("wordmark.svg").read_text("utf-8"))}
         get, post = ["GET"], ["POST"]
         routes = [
@@ -154,8 +160,17 @@ class Gui:
         inner = Starlette(routes=routes, exception_handlers={
             HTTPException: self._not_there, Exception: self._broken,
             **dict.fromkeys(_WRONG, self._wrong)})
-        self.app = (SignOnGuard(inner, *sign_on, self._plain) if sign_on else
+        self.app = (SignOnGuard(inner, *sign_on, self._plain, audit=audit) if sign_on else
                     KeyGuard(inner, self.keys, host, port, self._refused, self._welcome))
+
+    @property
+    def notice(self) -> tuple[str, str] | None:
+        """What to tell whoever asked, on the next page they see."""
+        return desk.get().notice
+
+    @notice.setter
+    def notice(self, said: tuple[str, str] | None) -> None:
+        desk.get().notice = said
 
     # Putting a page together
 
@@ -189,7 +204,8 @@ class Gui:
 
     async def _broken(self, request: Request, exc: Exception) -> Response:
         return self.page("message", "", "Something went wrong in pyNSV", 500, back="/", said=(
-            "The terminal it runs in says more. Please report it, with what is there."))
+            "The terminal it runs in, or its log, says more. Please report it, with what is "
+            "there."))
 
     def _does(self, do: Callable[[Mapping[str, str]], str], back: str) -> Callable[..., Any]:
         """What a form does. It says where to go next, and that page says what happened."""
@@ -201,11 +217,53 @@ class Gui:
                     raise HTTPException(413, "That is too long")
             form = dict(parse_qsl(body.decode("utf-8", "replace"), keep_blank_values=True))
             try:
-                to = await run_in_threadpool(do, form)
+                to = await run_in_threadpool(self._recorded, do, request, form)
             except _WRONG as exc:
                 self.notice, to = ("red", str(exc)), back
             return RedirectResponse(to, 303)
         return answer
+
+    def _recorded(self, do: Callable[[Mapping[str, str]], str], request: Request,
+                  form: Mapping[str, str]) -> str:
+        """Do it, and write down who did it and how that went."""
+        if self.audit is None:
+            return do(form)
+        what, who = request.url.path.strip("/"), person.get()
+        address = request.client.host if request.client else ""
+        about = {"id": new_id(), **self._about(form)}
+        self.audit.write(what, "asked", who, address, **about)
+        before = self.notice
+        try:
+            to = do(form)
+        except Exception as exc:
+            self.audit.after(what, "failed", who, address, **about, why=str(exc)[:300])
+            raise
+        said = self.notice
+        if said and said is not before and said[0] == "red":
+            self.audit.after(what, "failed", who, address, **about, why=said[1][:300])
+        elif to == "/snapshot":         # goes on after this
+            job = self.jobs.last
+            if job:
+                job.then(lambda: self.audit and self.audit.after(
+                    what, "failed" if job.error else "done", who, address, **about,
+                    **({"why": job.error[:300]} if job.error else {"saved": job.saved})))
+        else:
+            self.audit.after(what, "done", who, address, **about)
+        return to
+
+    def _about(self, form: Mapping[str, str]) -> dict[str, Any]:
+        """What a form is about. Only what is listed here gets written down."""
+        offer = desk.get().offers.get(form.get("key", ""))
+        if isinstance(offer, _Offer):
+            return {"change": offer.number, "to": offer.source.url, **offer.back}
+        if isinstance(offer, _Parcel):
+            return {"to": offer.source.url, **offer.back}
+        return {"snapshot": form["name"][:200]} if "name" in form else {}
+
+    def _only_here(self) -> None:
+        if self.served:
+            raise Problem("The devices, the checks and the logins are up to whoever runs this "
+                          "pyNSV. Ask them to change the files")
 
     # What the pages are about
 
@@ -325,13 +383,14 @@ class Gui:
     def _offered(self, offer: _Offer | _Parcel) -> str:
         """Keep what somebody is looking at, and return the key it can be sent with once."""
         key = secrets.token_urlsafe(16)
-        self._offers[key] = offer
-        for old in list(self._offers)[:-OFFERS]:
-            self._offers.pop(old, None)
+        offers = desk.get().offers
+        offers[key] = offer
+        for old in list(offers)[:-OFFERS]:
+            offers.pop(old, None)
         return key
 
     def put_on_change(self, form: Mapping[str, str]) -> str:
-        offer = self._offers.pop(form.get("key", ""), None)
+        offer = desk.get().offers.pop(form.get("key", ""), None)
         if not isinstance(offer, _Offer):
             raise Problem("This was sent already, or it is no longer known here. Look at the "
                           "change before you send it again")
@@ -374,7 +433,7 @@ class Gui:
                          after=after, mistakes=mistakes, missing=missing)
 
     def send_results(self, form: Mapping[str, str]) -> str:
-        parcel = self._offers.pop(form.get("key", ""), None)
+        parcel = desk.get().offers.pop(form.get("key", ""), None)
         if not isinstance(parcel, _Parcel):
             raise Problem("This was sent already, or it is no longer known here. Look at it again "
                           "before you send it")
@@ -583,8 +642,9 @@ class Gui:
 
     def snapshots(self, request: Request) -> Response:
         return self.page("snapshots", "snapshots", "Snapshots", every=self.folder.snapshots(),
-                         testbed=self._testbed(), missing=self._missing(),
-                         more=self._offered_tables(), chosen=self._more)
+                         testbed=self._testbed(),
+                         missing=self._missing() if may_act() else {},
+                         more=self._offered_tables(), chosen=desk.get().more)
 
     def _offered_tables(self) -> list[str]:
         """The tables that are only read when asked for, and that one of the devices can have."""
@@ -619,13 +679,19 @@ class Gui:
     def take(self, form: Mapping[str, str]) -> str:
         testbed = self.folder.devices()
         if "tables" in form:        # the page with the choice says so, also if none is chosen
-            self._more = tuple(name for name in MORE_FEATURES if name in form)
-        if self._missing():
+            desk.get().more = tuple(name for name in MORE_FEATURES if name in form)
+        if missing := self._missing():
+            if self.served:
+                names = _unique(name for names in missing for name in names)
+                devices = [name for some in missing.values() for name in some]
+                raise Problem(f"pyNSV has no login for {path_words.some(devices)}. Whoever runs "
+                              f"it has to put {' and '.join(names)} in the vault")
             return "/login"
-        self.jobs.start(testbed, self._more)
+        self.jobs.start(testbed, desk.get().more)
         return "/snapshot"
 
     def login(self, request: Request) -> Response:
+        self._only_here()
         try:
             return self.page("login", "snapshots", "Log in", missing=self._missing(),
                              enable=self._enable(), jumps=self._jumps(), typed=bool(self._typed))
@@ -657,6 +723,7 @@ class Gui:
     def log_in(self, form: Mapping[str, str]) -> str:
         """Keep a login where the devices look for it: in this program's environment. It goes
         into no file, and is gone when the program stops."""
+        self._only_here()
         enable = self._enable()
         jumps = [name for names in self._jumps() for name in names]
         for names in self._missing():
@@ -706,23 +773,30 @@ class Gui:
     def make_baseline(self, form: Mapping[str, str]) -> str:
         saved = self.folder.find(form.get("name", ""))
         self.folder.load(saved)
-        self.folder.make_baseline(saved)
+        with self._writing:
+            self.folder.make_baseline(saved)
         self.notice = "green", f"From now on, everything is compared with {_clock(saved.at)}"
         return "/snapshots"
 
     def add_device(self, form: Mapping[str, str]) -> str:
         name = form.get("name", "")
-        edit.add_device(self.folder, name, form.get("host", ""), form.get("platform", ""))
+        self._only_here()
+        with self._writing:
+            edit.add_device(self.folder, name, form.get("host", ""), form.get("platform", ""))
         self.notice = "green", f"{name} is in the testbed"
         return "/devices"
 
     def add_check(self, form: Mapping[str, str]) -> str:
-        edit.add_check(self.folder, form.get("text", "").replace("\r\n", "\n"))
+        self._only_here()
+        with self._writing:
+            edit.add_check(self.folder, form.get("text", "").replace("\r\n", "\n"))
         self.notice = "green", "The check is added"
         return "/checks"
 
     def add_file(self, form: Mapping[str, str]) -> str:
-        name = connect.add(self.folder, form.get("key", ""))
+        self._only_here()
+        with self._writing:
+            name = connect.add(self.folder, form.get("key", ""))
         self.notice = "green", f"{name} is in the folder. What is left to do is next to it"
         return "/integrations"
 
