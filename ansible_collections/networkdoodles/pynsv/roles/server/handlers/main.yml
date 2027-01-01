@@ -1,0 +1,6 @@
+---
+- name: Restart pyNSV
+  ansible.builtin.systemd_service:
+    name: pynsv
+    state: restarted
+  when: pynsv_server_start | bool

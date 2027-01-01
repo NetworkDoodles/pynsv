@@ -1,0 +1,19 @@
+# The settings of pynsv serve: https://pynsv.readthedocs.io/en/latest/server/
+# Change what has example in it. Then: sudo pynsv-admin serve /etc/pynsv/server.yaml --check
+address: https://pynsv.example.com
+listen: 0.0.0.0
+port: 443
+certificate: /etc/pynsv/tls.pem
+certificate_key: /etc/pynsv/tls.key
+
+folder: /var/lib/pynsv/network
+known_hosts: /var/lib/pynsv/known_hosts
+vault: /var/lib/pynsv/vault.json
+vault_key: /etc/pynsv/vault.key
+audit_log: /var/log/pynsv/audit.log
+
+sign_on:
+  issuer: https://sso.example.com/realms/example
+  client_id: pynsv
+  viewers: [network-readers]
+  operators: [network-operators]

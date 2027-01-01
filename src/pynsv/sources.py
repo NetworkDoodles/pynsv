@@ -64,6 +64,12 @@ _answers: dict[str, tuple[float, Found | SourceError]] = {}
 _lock = threading.Lock()
 
 
+def forget() -> None:
+    """Ask again next time, also where the last answer is still good."""
+    with _lock:
+        _answers.clear()
+
+
 def devices(product: str, source: Source, base: Path) -> Found:
     """The devices of a source, ready for a testbed: name -> host and platform. Next to them,
     the ones left out and why. ``base`` is the folder a relative ``ca_file`` starts at."""

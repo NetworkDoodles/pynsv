@@ -9,6 +9,16 @@ What changed in each release.
 - Devices from [SuzieQ](https://pynsv.readthedocs.io/en/latest/suzieq/) and from
   [Infrahub](https://pynsv.readthedocs.io/en/latest/infrahub/), as `suzieq:` and `infrahub:` in a
   testbed.
+- `pynsv setup integration` asks for the address and the login of NetBox, ServiceNow and so on, tries
+  them, and adds them to the testbed. `pynsv setup server` does the same for
+  [a server](https://pynsv.readthedocs.io/en/latest/advanced-install/).
+- An Ansible role, `networkdoodles.pynsv.server`, that installs the server and asks nothing.
+- The documentation says how to set up single sign-on and how to open the pages, and has a section
+  with [every integration](https://pynsv.readthedocs.io/en/latest/integrations/).
+
+### Changed
+
+- `pynsv vault set` leaves the vault alone when the value is in it already.
 
 ## 0.6.0 - 2027-01-01
 

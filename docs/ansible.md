@@ -91,6 +91,11 @@ Passwords from Ansible Vault work. They go to pyNSV in its environment, and into
 pyNSV checks SSH keys itself, whatever `host_key_checking` is in Ansible. `known_hosts` keeps them
 in a file of your own: `snapshot` collects them and `check` insists on them.
 
+## pyNSV on a server
+
+From the release after 0.6.0 on, the collection has the role `networkdoodles.pynsv.server` too. It installs
+[the server](advanced-install.md#with-ansible) for several people.
+
 ## Good to know
 
 - A host that failed earlier in the play is no longer read. `check` then says that it couldn't be

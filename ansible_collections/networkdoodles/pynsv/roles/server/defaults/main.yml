@@ -1,0 +1,21 @@
+---
+# What to install: a release such as 0.7.0, or a path on the server to a checkout or a wheel.
+pynsv_server_version: "0.7.0"
+pynsv_server_packages: true             # install what it needs, such as the ssh command
+pynsv_server_start: true
+
+# Files on the machine that runs Ansible
+pynsv_server_testbed: ""
+pynsv_server_checks: ""
+pynsv_server_known_hosts: ""            # the SSH keys of the devices
+
+pynsv_server_listen: "0.0.0.0"
+pynsv_server_port: 443
+pynsv_server_client_id: pynsv
+pynsv_server_viewers: []
+pynsv_server_operators: []
+pynsv_server_sign_on: {}                # more for sign_on, such as groups_claim
+pynsv_server_settings: {}               # more settings, such as workers
+
+# More logins for the vault, such as {NETBOX_TOKEN: "{{ vault_netbox_token }}"}
+pynsv_server_logins: {}

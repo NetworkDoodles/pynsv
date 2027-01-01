@@ -1,0 +1,39 @@
+---
+- name: Install what it needs
+  ansible.builtin.package:
+    name: "{{ ['openssh-client', 'python3-venv'] if ansible_facts.os_family == 'Debian'
+              else ['openssh-clients', 'python3'] }}"
+  when: pynsv_server_packages | bool
+
+- name: Make a folder for the files of the install
+  ansible.builtin.file:
+    path: "{{ pynsv_server_setup }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copy the files of the install
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ pynsv_server_setup }}/"
+    owner: root
+    group: root
+    mode: "{{ '0755' if item in ['install.sh', 'put.sh', 'pynsv-admin'] else '0644' }}"
+  loop: [install.sh, put.sh, pynsv-admin, pynsv.service, pynsv.logrotate, server.yaml]
+  register: pynsv_server_files
+
+- name: See which version is there
+  ansible.builtin.command:
+    argv: ["{{ pynsv_server_python }}", "-c",
+           "from importlib.metadata import version; print(version('pynsv'))"]
+  register: pynsv_server_there
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install or upgrade
+  ansible.builtin.command:
+    argv: ["{{ pynsv_server_setup }}/install.sh", "{{ pynsv_server_version }}"]
+  when: pynsv_server_files is changed or pynsv_server_there.stdout | default('') != pynsv_server_version
+  changed_when: true

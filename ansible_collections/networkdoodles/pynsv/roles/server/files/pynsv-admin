@@ -1,0 +1,12 @@
+#!/bin/sh
+# Runs pynsv the way the service does: as its user, in its folder and with its vault.
+#   sudo pynsv-admin vault set
+set -eu
+[ "$(id -u)" = 0 ] || { echo "pynsv-admin: run this with sudo" >&2; exit 1; }
+cd /var/lib/pynsv/network
+umask 077
+exec setpriv --reuid=pynsv --regid=pynsv --clear-groups --inh-caps=-all --no-new-privs \
+    env -i HOME=/var/lib/pynsv PATH=/usr/bin:/bin TERM="${TERM:-dumb}" LANG=C.UTF-8 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYNSV_VAULT=/var/lib/pynsv/vault.json PYNSV_VAULT_KEY_FILE=/etc/pynsv/vault.key \
+    /opt/pynsv/bin/pynsv "$@"

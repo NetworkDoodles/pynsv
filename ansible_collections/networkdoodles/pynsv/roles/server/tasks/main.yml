@@ -1,0 +1,96 @@
+---
+- name: Somebody has to get in
+  ansible.builtin.assert:
+    that: (pynsv_server_viewers + pynsv_server_operators) | length > 0
+    fail_msg: Name the groups that get in, in pynsv_server_viewers, pynsv_server_operators or both
+    quiet: true
+
+- name: Install the program and the service
+  ansible.builtin.import_tasks: install.yml
+  tags: [install]
+
+- name: Write the settings and the certificate
+  ansible.builtin.command:
+    argv: "{{ pynsv_server_as + [pynsv_server_setup ~ '/put.sh', item.to] }}"
+    stdin: "{{ item.text }}"
+    stdin_add_newline: false
+  loop:
+    - to: "{{ pynsv_server_etc }}/server.yaml"
+      text: |
+        # Written by Ansible, with the role networkdoodles.pynsv.server
+        {{ pynsv_server_written | combine(pynsv_server_settings)
+           | combine({'sign_on': pynsv_server_written.sign_on | combine(pynsv_server_sign_on)})
+           | to_nice_yaml(sort_keys=false) }}
+    - to: "{{ pynsv_server_etc }}/tls.pem"
+      text: "{{ lookup('ansible.builtin.file', pynsv_server_certificate, rstrip=false) }}"
+    - to: "{{ pynsv_server_etc }}/tls.key"
+      text: "{{ lookup('ansible.builtin.file', pynsv_server_certificate_key, rstrip=false) }}"
+  loop_control:
+    label: "{{ item.to }}"
+  no_log: true
+  register: pynsv_server_put
+  changed_when: "'changed' in pynsv_server_put.stdout"
+  notify: Restart pyNSV
+
+- name: Write the testbed, the checks and the SSH keys of the devices
+  ansible.builtin.command:
+    argv: "{{ pynsv_server_as + [pynsv_server_setup ~ '/put.sh', item.to] }}"
+    stdin: "{{ lookup('ansible.builtin.file', item.from, rstrip=false) }}"
+    stdin_add_newline: false
+  loop:
+    - {from: "{{ pynsv_server_testbed }}", to: "{{ pynsv_server_lib }}/network/testbed.yaml"}
+    - {from: "{{ pynsv_server_checks }}", to: "{{ pynsv_server_lib }}/network/checks.yaml"}
+    - {from: "{{ pynsv_server_known_hosts }}", to: "{{ pynsv_server_lib }}/known_hosts"}
+  loop_control:
+    label: "{{ item.to }}"
+  when: item.from | length > 0
+  register: pynsv_server_put
+  changed_when: "'changed' in pynsv_server_put.stdout"
+
+- name: Make room for the SSH keys of the devices
+  ansible.builtin.command:
+    argv: "{{ pynsv_server_as + ['touch', pynsv_server_lib ~ '/known_hosts'] }}"
+    creates: "{{ pynsv_server_lib }}/known_hosts"
+
+- name: Make the vault
+  ansible.builtin.command:
+    argv: "{{ pynsv_server_admin + ['vault', 'create', pynsv_server_lib ~ '/vault.json',
+                                    pynsv_server_etc ~ '/vault.key'] }}"
+    creates: "{{ pynsv_server_lib }}/vault.json"
+
+- name: Put the secret of the sign-on in the vault
+  ansible.builtin.command:
+    argv: "{{ pynsv_server_admin + ['vault', 'set', '--stdin', 'PYNSV_OIDC_CLIENT_SECRET'] }}"
+    stdin: "{{ pynsv_server_client_secret }}"
+    stdin_add_newline: false
+  no_log: true
+  register: pynsv_server_kept
+  changed_when: "'already' not in pynsv_server_kept.stdout"
+  notify: Restart pyNSV
+
+- name: Put the logins in the vault
+  ansible.builtin.command:
+    argv: "{{ pynsv_server_admin + ['vault', 'set', '--stdin', item.key] }}"
+    stdin: "{{ item.value }}"
+    stdin_add_newline: false
+  loop: "{{ {'PYNSV_USERNAME': pynsv_server_username, 'PYNSV_PASSWORD': pynsv_server_password}
+            | combine(pynsv_server_logins) | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true
+  register: pynsv_server_kept
+  changed_when: "'already' not in pynsv_server_kept.stdout"
+
+- name: See whether everything is there
+  ansible.builtin.command:
+    argv: "{{ pynsv_server_admin + ['serve', pynsv_server_etc ~ '/server.yaml', '--check'] }}"
+  changed_when: false
+  tags: [check]
+
+- name: Start it, now and at boot
+  ansible.builtin.systemd_service:
+    name: pynsv
+    enabled: true
+    state: started
+  when: pynsv_server_start | bool
+  tags: [service]

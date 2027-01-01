@@ -251,7 +251,11 @@ def run(args: argparse.Namespace) -> int:
         for name in args.names:
             check_name(name)
         vault.names()           # before anybody types a password for nothing
-        vault.set(_from_stdin(args.names) if args.stdin else _ask(args.names))
+        given = _from_stdin(args.names) if args.stdin else _ask(args.names)
+        if all(vault.get(name) == value for name, value in given.items()):
+            print(f"In the vault already: {', '.join(given)}")      # for what runs this again
+            return 0
+        vault.set(given)
         print(f"In the vault: {', '.join(args.names)}")
     elif args.what == "remove":
         vault.remove(args.names)

@@ -1,0 +1,83 @@
+---
+argument_specs:
+  main:
+    short_description: pyNSV on a server for several people
+    description:
+      - Installs pyNSV as a service that isn't root, with HTTPS, single sign-on and a vault.
+      - Takes a Linux machine with systemd and Python 3.11 or newer. It needs become.
+    options:
+      pynsv_server_address:
+        type: str
+        required: true
+        description: Where people find it, such as https://pynsv.example.com.
+      pynsv_server_issuer:
+        type: str
+        required: true
+        description: The issuer of the identity provider.
+      pynsv_server_certificate:
+        type: path
+        required: true
+        description: The certificate, in PEM, on the machine that runs Ansible.
+      pynsv_server_certificate_key:
+        type: path
+        required: true
+        description: Its key, in PEM, on the machine that runs Ansible.
+      pynsv_server_client_secret:
+        type: str
+        required: true
+        no_log: true
+        description: The secret of the client at the identity provider.
+      pynsv_server_username:
+        type: str
+        required: true
+        description: The user name pyNSV reads the devices with.
+      pynsv_server_password:
+        type: str
+        required: true
+        no_log: true
+        description: The password pyNSV reads the devices with.
+      pynsv_server_client_id:
+        type: str
+        description: What the identity provider calls pyNSV.
+      pynsv_server_viewers:
+        type: list
+        elements: str
+        description: The groups that may look.
+      pynsv_server_operators:
+        type: list
+        elements: str
+        description: The groups that may take snapshots too.
+      pynsv_server_version:
+        type: str
+        description: A release, or a path on the server to a checkout or a wheel.
+      pynsv_server_packages:
+        type: bool
+        description: Whether to install the packages it needs.
+      pynsv_server_start:
+        type: bool
+        description: Whether to start the service, now and at boot.
+      pynsv_server_testbed:
+        type: path
+        description: The testbed, on the machine that runs Ansible.
+      pynsv_server_checks:
+        type: path
+        description: The checks, on the machine that runs Ansible.
+      pynsv_server_known_hosts:
+        type: path
+        description: The SSH keys of the devices, on the machine that runs Ansible.
+      pynsv_server_listen:
+        type: str
+        description: The address it listens on.
+      pynsv_server_port:
+        type: int
+        description: The port it listens on.
+      pynsv_server_sign_on:
+        type: dict
+        description: More settings for sign_on.
+      pynsv_server_settings:
+        type: dict
+        description: More settings for server.yaml.
+      pynsv_server_logins:
+        type: dict
+        no_log: true
+        description: More logins for the vault, by the names of their variables.

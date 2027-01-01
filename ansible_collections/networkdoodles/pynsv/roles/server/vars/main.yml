@@ -1,0 +1,26 @@
+---
+# Where install.sh puts things. Not for changing: the service and pynsv-admin name these too.
+pynsv_server_etc: /etc/pynsv
+pynsv_server_lib: /var/lib/pynsv
+pynsv_server_log: /var/log/pynsv
+pynsv_server_setup: /usr/local/share/pynsv
+pynsv_server_python: /opt/pynsv/bin/python
+pynsv_server_admin: [/usr/local/sbin/pynsv-admin]
+pynsv_server_as: [setpriv, --reuid=pynsv, --regid=pynsv, --clear-groups, --no-new-privs]
+
+pynsv_server_written:
+  address: "{{ pynsv_server_address }}"
+  listen: "{{ pynsv_server_listen }}"
+  port: "{{ pynsv_server_port | int }}"
+  certificate: "{{ pynsv_server_etc }}/tls.pem"
+  certificate_key: "{{ pynsv_server_etc }}/tls.key"
+  folder: "{{ pynsv_server_lib }}/network"
+  known_hosts: "{{ pynsv_server_lib }}/known_hosts"
+  vault: "{{ pynsv_server_lib }}/vault.json"
+  vault_key: "{{ pynsv_server_etc }}/vault.key"
+  audit_log: "{{ pynsv_server_log }}/audit.log"
+  sign_on:
+    issuer: "{{ pynsv_server_issuer }}"
+    client_id: "{{ pynsv_server_client_id }}"
+    viewers: "{{ pynsv_server_viewers }}"
+    operators: "{{ pynsv_server_operators }}"

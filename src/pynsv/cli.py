@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import __version__, checks, collectors, gui, report, servicenow, sources, vault
+from . import __version__, checks, collectors, gui, report, servicenow, sources, vault, wizard
 from .checks import Checked
 from .collectors import ParseError
 from .compare import Comparison, Side, compare, held
@@ -195,6 +195,8 @@ def _parser() -> argparse.ArgumentParser:
         "vault", help='keep logins in an encrypted file; needs "pynsv[vault]"',
         description="Logins in one encrypted file, under the names of the variables that would "
                     "hold them. pyNSV looks there for what the environment doesn't have."))
+    wizard.options(sub.add_parser(
+        "setup", help="ask for what an integration or a server needs, try it, and write it down"))
     return parser
 
 
@@ -207,6 +209,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "vault":
             return vault.run(args)
+        if args.command == "setup":
+            return wizard.run(args)
         if args.command == "gui":
             return gui.run(args, args.workers)
         if args.command == "serve":
