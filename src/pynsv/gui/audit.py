@@ -10,6 +10,7 @@ import json
 import os
 import secrets
 import sys
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,7 @@ class Audit:
 
     def __init__(self, path: Path | None = None) -> None:
         self.path = path
+        self._lock = threading.Lock()
 
     def write(self, event: str, outcome: str, who: Person | None, address: str,
               **about: Any) -> None:
@@ -33,12 +35,16 @@ class Audit:
                             "issuer": who.issuer}
         # ASCII only, so no name can draw a line of its own on somebody's screen.
         line = json.dumps(entry | about) + "\n"
+        # One at a time: on Windows two writes to the end of a file can land on each other.
+        with self._lock:
+            self._add(line)
+
+    def _add(self, line: str) -> None:
         if self.path is None:
             sys.stdout.write(line)
             sys.stdout.flush()
             return
-        # Opened for every line: whatever moves old logs away then needn't tell pyNSV. One write
-        # at the end of the file, so two lines never end up in each other.
+        # Opened for every line: whatever moves old logs away then needn't tell pyNSV.
         number = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
         try:
             raw = line.encode()
