@@ -49,7 +49,7 @@ options:
     type: str
     default: pynsv
 requirements:
-  - pynsv[ssh] >= 0.5.0 on the machine that runs Ansible
+  - pynsv[ssh] >= 0.6.0 on the machine that runs Ansible
 notes:
   - Only C(show) commands are sent. No host is changed.
   - The platform is C(ansible_network_os), or C(pynsv_platform) if that is set. The address, the

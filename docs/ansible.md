@@ -9,10 +9,10 @@ no second list of devices. It only sends `show` commands.
 ```bash
 pip install "pynsv[ssh]"
 ansible-galaxy collection install \
-  "git+https://gitlab.com/networkdoodles/pynsv.git#/ansible_collections/networkdoodles/pynsv,v0.5.0"
+  "git+https://gitlab.com/networkdoodles/pynsv.git#/ansible_collections/networkdoodles/pynsv,v0.6.0"
 ```
 
-Both go on the machine that runs Ansible. It needs pyNSV 0.5.0 and ansible-core 2.15, or newer.
+Both go on the machine that runs Ansible. It needs pyNSV 0.6.0 and ansible-core 2.15, or newer.
 pyNSV can also be in a virtual environment of its own; give the path of the command as
 `executable`.
 

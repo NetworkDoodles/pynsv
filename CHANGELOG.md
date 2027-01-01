@@ -2,7 +2,13 @@
 
 What changed in each release.
 
-## Unreleased
+## 0.6.0 - 2027-01-01
+
+Logins through a jump host, pyNSV on Windows, and the pages on a server for several people.
+
+The server was tested with made-up devices, and signing in with a real Keycloak. Signing out at the
+provider too was tested against a stand-in only. If you use it, please
+[say how it went](https://gitlab.com/networkdoodles/pynsv/-/issues).
 
 ### Added
 
@@ -29,7 +35,6 @@ What changed in each release.
 
 - A wrong password was sometimes reported as "permission denied" with Scrapli's own words around
   it. It now says that the device refused the username or password.
-
 - `pynsv gui`: with an old version of Starlette, such as 1.0.0, another user or program on the same
   computer could get the report without the key. `pip install --upgrade starlette` closes that in
   pyNSV 0.5.0 and older as well.

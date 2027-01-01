@@ -49,7 +49,7 @@ pynsv learn --testbed testbed.yaml --known-hosts known_hosts -o baseline.json
 
 ```yaml
 include:
-  - component: gitlab.com/networkdoodles/pynsv/check@v0.5.0
+  - component: gitlab.com/networkdoodles/pynsv/check@v0.6.0
     inputs:
       tags: [lab]                 # a runner that reaches the devices
 ```
@@ -74,7 +74,7 @@ file instead, with the same inputs:
 
 ```yaml
 include:
-  - remote: https://gitlab.com/networkdoodles/pynsv/-/raw/v0.5.0/templates/check.yml
+  - remote: https://gitlab.com/networkdoodles/pynsv/-/raw/v0.6.0/templates/check.yml
     inputs:
       tags: [lab]
 ```
@@ -98,7 +98,7 @@ jobs:
     container: python:3.13-slim
     steps:
       - uses: actions/checkout@v7
-      - uses: NetworkDoodles/pynsv@v0.5.0
+      - uses: NetworkDoodles/pynsv@v0.6.0
         env:
           PYNSV_USERNAME: ${{ secrets.PYNSV_USERNAME }}
           PYNSV_PASSWORD: ${{ secrets.PYNSV_PASSWORD }}
@@ -123,7 +123,7 @@ be left out.
 | `checks` | none | both | A file of [checks](checks.md), or a folder of them. |
 | `known-hosts` | `known_hosts` | both | The file with the devices' SSH keys. With `""`, the testbed's `check_host_key` applies. |
 | `args` | none | both | More options for `pynsv check`, such as `--workers 4`. |
-| `package` | the same release | both | What pip installs. A baseline with Genie output needs `pynsv[ssh,genie]==0.5.0`. |
+| `package` | the same release | both | What pip installs. A baseline with Genie output needs `pynsv[ssh,genie]==0.6.0`. |
 | `tags` | none | GitLab | The tags of a runner that reaches the devices. Set them here: default tags of the pipeline don't reach this job. |
 | `image` | `python:3.13-slim` | GitLab | An image with Python 3.11 or newer. |
 | `stage` | `test` | GitLab | The stage the job runs in. |
@@ -212,7 +212,7 @@ A baseline says "the same as last time". For "every BGP session is up", write
 
 ```yaml
 include:
-  - component: gitlab.com/networkdoodles/pynsv/check@v0.5.0
+  - component: gitlab.com/networkdoodles/pynsv/check@v0.6.0
     inputs:
       tags: [lab]
       checks: checks.yaml

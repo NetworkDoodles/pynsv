@@ -23,7 +23,7 @@ spec:
       default: ""
     package:
       description: What pip installs.
-      default: pynsv[ssh]==0.5.0
+      default: pynsv[ssh]==0.6.0
     tags:
       description: The tags of a runner that reaches the devices.
       type: array

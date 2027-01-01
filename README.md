@@ -222,7 +222,7 @@ From 0.5.0, a GitLab component does all of that:
 
 ```yaml
 include:
-  - component: gitlab.com/networkdoodles/pynsv/check@v0.5.0
+  - component: gitlab.com/networkdoodles/pynsv/check@v0.6.0
     inputs:
       tags: [lab]                 # a runner that reaches the devices
 ```
@@ -230,7 +230,7 @@ include:
 So does a GitHub Action:
 
 ```yaml
-- uses: NetworkDoodles/pynsv@v0.5.0
+- uses: NetworkDoodles/pynsv@v0.6.0
   env:
     PYNSV_USERNAME: ${{ secrets.PYNSV_USERNAME }}
     PYNSV_PASSWORD: ${{ secrets.PYNSV_PASSWORD }}

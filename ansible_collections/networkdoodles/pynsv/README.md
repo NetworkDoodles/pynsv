@@ -10,5 +10,5 @@ Arista EOS and Juniper Junos, and only sends `show` commands.
 | `networkdoodles.pynsv.check` | Compares the hosts with a snapshot, holds them against checks in YAML, or both. |
 | `networkdoodles.pynsv.state` | Returns the state of each host, for your own tasks. |
 
-It needs `pynsv[ssh]` 0.5.0 or newer on the machine that runs Ansible.
+It needs `pynsv[ssh]` 0.6.0 or newer on the machine that runs Ansible.
 [The documentation](https://pynsv.readthedocs.io/en/latest/ansible/) has a playbook to begin with.
