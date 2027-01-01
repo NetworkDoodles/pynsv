@@ -1,4 +1,6 @@
 """pynsv serve: what it takes to start, several people at once, and who did what."""
+import asyncio
+import contextlib
 import datetime
 import http.client
 import ipaddress
@@ -396,7 +398,7 @@ def test_a_key_with_a_password_or_of_another_certificate(server, capsys):
 
 
 @pytest.mark.parametrize("text, said", [
-    ("", "no settings"), ("a: [", "isn't YAML"), (None, "can't read")])
+    ("", "no settings"), ("a: [", "not valid YAML"), (None, "can't read")])
 def test_a_file_that_is_none(tmp_path, capsys, text, said):
     if text is not None:
         (tmp_path / "s.yaml").write_text(text)
@@ -509,3 +511,123 @@ def test_the_settings_in_the_docs(tmp_path):
         assert f"`{name}`" in page or name == "sign_on", name
     for line in re.findall(r'^\{"time.+$', page, re.M):
         assert list(json.loads(line))[:5] == ["time", "event", "outcome", "address", "who"]
+
+
+# What somebody without a login can do to it
+
+def test_a_provider_that_hangs_does_not_stop_the_pages(site):
+    ann, go = somebody(site, "Ann"), threading.Event()
+    there = []
+
+    def leave(to):
+        there.append(to)
+        go.wait(20)
+        return "https://sso.example.com/", "x"
+    site.provider.leave = leave
+    asked = [threading.Thread(target=lambda: site.browser().get("/sign-in")) for _ in range(60)]
+    for one in asked:
+        one.start()
+    try:
+        began = time.monotonic()
+        assert ann.get("/snapshots").status_code == 200
+        assert time.monotonic() - began < 5
+        time.sleep(0.5)
+        assert len(there) == 4      # the others wait without a thread of their own
+    finally:
+        go.set()
+        for one in asked:
+            one.join()
+
+
+def test_only_so_many_are_on_their_way_at_once(site):
+    site.gui.app._waiting = site.gui.app.WAITING
+    answer = site.browser().get("/sign-in")
+    assert answer.status_code == 403 and "Too many people" in answer.text
+    site.gui.app._waiting = 0
+    somebody(site, "Ann")
+
+
+def test_a_provider_that_failed_is_left_alone_for_a_moment(site, monkeypatch):
+    site.provider._published = None
+    site.idp.described = {"issuer": "https://other.example.com"}
+    before = len(site.idp.fetched)
+    for _ in range(5):
+        assert site.browser().get("/sign-in").status_code == 403
+    assert len(site.idp.fetched) == before + 1
+    site.idp.described, now = {}, time.time() + 6
+    monkeypatch.setattr("pynsv.gui.signon.time.time", lambda: now)
+    assert site.browser().get("/sign-in").status_code == 303
+
+
+def test_refusals_do_not_fill_the_disk(site, monkeypatch):
+    browser = site.browser()
+    for _ in range(200):
+        browser.get("/signed-in?code=x&state=y")
+    assert len(lines(site)) == 30
+    vic = somebody(site, "Vic", "net-view")
+    for _ in range(200):
+        vic.post("/snapshot", headers=FROM_HERE)
+    assert len(lines(site)) == 61       # of each person, and one is about signing in
+    later = time.monotonic() + 61
+    monkeypatch.setattr(site.gui.app._few, "_clock", lambda: later)
+    browser.get("/signed-in?code=x&state=y")
+    assert lines(site)[-1]["left_out"] == 170 and lines(site)[-1]["outcome"] == "refused"
+
+
+@pytest.mark.parametrize("path", ["/static/none.css", "/static/..%2freport", "/static/a%00b"])
+def test_what_is_not_there_without_a_login(site, path, caplog):
+    answer = site.browser().get(path)
+    assert answer.status_code == 404 and "no such page" in answer.text
+    assert site.gui.folder.root.name not in answer.text and not caplog.records
+
+
+def test_where_the_logins_are_is_not_for_everybody(site, monkeypatch, tmp_path):
+    monkeypatch.delenv("PYNSV_OIDC_CLIENT_SECRET")
+    monkeypatch.setenv("PYNSV_VAULT", str(tmp_path / "secret-place.json"))
+    monkeypatch.setenv("PYNSV_VAULT_KEY_FILE", str(tmp_path / "key"))
+    assert "secret-place" not in refused(site, "can&#39;t read its logins")
+    assert "secret-place" in lines(site)[-1]["why"]
+
+
+def test_a_password_in_the_wrong_place_is_not_shown(site):
+    (site.gui.folder.root / "testbed.yaml").write_text(
+        "devices:\n  r1: {host: 192.0.2.1, platform: eos, password: hunter2}\n")
+    ann = somebody(site, "Ann")
+    page = ann.get("/devices").text
+    assert "password: Extra inputs" in page and "hunter2" not in page
+    ann.post("/snapshot", headers=FROM_HERE)
+    assert "hunter2" not in site.log.read_text() + ann.get("/snapshots").text
+
+
+def test_half_a_request_does_not_stay(monkeypatch):
+    import uvicorn
+
+    from pynsv.gui.patience import Patient
+    monkeypatch.setattr("pynsv.gui.patience.PATIENCE", 0.6)
+
+    async def app(scope, receive, send):
+        await asyncio.sleep(1)      # an answer may take longer than that
+        await send({"type": "http.response.start", "status": 204, "headers": []})
+        await send({"type": "http.response.body"})
+    one = uvicorn.Server(uvicorn.Config(app, http=Patient, log_level="error", lifespan="off"))
+    with socket.create_server(("127.0.0.1", 0)) as listening:
+        thread = threading.Thread(target=one.run, kwargs={"sockets": [listening]})
+        thread.start()
+        try:
+            there = listening.getsockname()
+            silent, half, slow, whole = (socket.create_connection(there, 5) for _ in range(4))
+            began = time.monotonic()
+            half.sendall(b"GET / HTTP/1.1\r\n")
+            whole.sendall(b"GET / HTTP/1.1\r\nHost: x\r\n\r\n")
+            with pytest.raises(OSError):        # a byte now and then doesn't keep it open
+                while time.monotonic() - began < 5:
+                    slow.sendall(b"G")
+                    time.sleep(0.05)
+            assert time.monotonic() - began < 3
+            for gone in (silent, half):
+                with contextlib.suppress(ConnectionError):
+                    assert gone.recv(1) == b""
+            assert whole.recv(100).startswith(b"HTTP/1.1 204")
+        finally:
+            one.should_exit = True
+            thread.join()

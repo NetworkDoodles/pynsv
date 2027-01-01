@@ -45,7 +45,7 @@ from . import connect, draw, edit, ideas, words
 from .audit import Audit, new_id
 from .folder import Folder, Problem, Saved
 from .jobs import Job, Jobs, Read
-from .security import KeyGuard, Keys, SignOnGuard, SignsOn, desk, may_act, person
+from .security import OPEN, KeyGuard, Keys, SignOnGuard, SignsOn, desk, may_act, person
 
 MAX_BODY = 100_000      # bytes in a form
 OFFERS = 8              # reports that were shown and can still be sent
@@ -197,12 +197,18 @@ class Gui:
     async def _not_there(self, request: Request, exc: Exception) -> Response:
         status = exc.status_code if isinstance(exc, HTTPException) else 404
         said = "There is no such page" if status == 404 else str(exc)
+        if _anybody(request):
+            return self._plain(status, said, "")
         return self.page("message", "", said, status, said="", back="/")
 
     async def _wrong(self, request: Request, exc: Exception) -> Response:
+        if _anybody(request):
+            return self._plain(400, "That didn't work", "")
         return self.page("message", "", "That didn't work", 400, said=str(exc), back="/")
 
     async def _broken(self, request: Request, exc: Exception) -> Response:
+        if _anybody(request):
+            return self._plain(500, "Something went wrong in pyNSV", "")
         return self.page("message", "", "Something went wrong in pyNSV", 500, back="/", said=(
             "The terminal it runs in, or its log, says more. Please report it, with what is "
             "there."))
@@ -815,6 +821,11 @@ _PLUGINS = {"netbox": "NetBox", "nautobot": "Nautobot"}
 _FILES = {"html": ("html", "text/html"), "markdown": ("md", "text/markdown"),
           "junit": ("xml", "application/xml"), "json": ("json", "application/json"),
           "text": ("txt", "text/plain")}
+
+
+def _anybody(request: Request) -> bool:
+    """Whether this is a part of the pages that takes no login, so nobody knows who asks."""
+    return request.scope["path"].startswith(OPEN)
 
 
 def _clock(at: datetime) -> str:

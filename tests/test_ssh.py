@@ -51,8 +51,13 @@ def test_a_host_key_is_checked_unless_the_testbed_says_otherwise():
     assert device().check_host_key is True
 
 
+def with_host(host, **fields):
+    """A testbed doesn't take such a host. This is what stands behind that."""
+    return device(**fields).model_copy(update={"host": host})
+
+
 def test_the_host_is_never_taken_for_an_option():
-    command = ssh_command(device(host="-oProxyCommand=true", port=2222), "ci")
+    command = ssh_command(with_host("-oProxyCommand=true", port=2222), "ci")
     assert command[-2:] == ["--", "-oProxyCommand=true"]
     assert command[1:5] == ["-p", "2222", "-l", "ci"]
 
@@ -62,12 +67,12 @@ def test_old_key_types_are_allowed_only_where_asked_for():
     assert "HostKeyAlgorithms=+ssh-rsa" in ssh_command(device(legacy_ssh=True), "ci")
 
 
-@pytest.mark.parametrize(("fields", "username", "known_hosts"), [
-    ({}, "ci -oX=y", None), ({"host": "a b"}, "ci", None), ({}, "ci", "my site/known_hosts"),
+@pytest.mark.parametrize(("host", "username", "known_hosts"), [
+    ("a", "ci -oX=y", None), ("a b", "ci", None), ("a", "ci", "my site/known_hosts"),
 ])
-def test_a_space_can_not_add_an_argument(fields, username, known_hosts):
+def test_a_space_can_not_add_an_argument(host, username, known_hosts):
     with pytest.raises(TransportError, match="with a space in it"):
-        ssh_command(device(**fields), username, known_hosts)
+        ssh_command(with_host(host), username, known_hosts)
 
 
 @pytest.mark.parametrize(("fields", "said", "told"), [

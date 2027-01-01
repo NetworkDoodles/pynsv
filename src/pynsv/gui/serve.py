@@ -27,6 +27,7 @@ def run(path: Path, only_check: bool = False) -> int:
         from .app import Gui
         from .audit import Audit
         from .folder import Folder
+        from .patience import Patient
         from .signon import Provider, SignOnError
     except ModuleNotFoundError as exc:
         if (exc.name or "").partition(".")[0] not in _NEEDS:
@@ -69,8 +70,9 @@ def run(path: Path, only_check: bool = False) -> int:
         print(f"pyNSV is at {settings.address} and listens on {settings.listen} port "
               f"{settings.port}", file=sys.stderr, flush=True)
         server = uvicorn.Server(uvicorn.Config(
-            gui.app, log_level="warning", access_log=False, server_header=False, ws="none",
-            lifespan="off", timeout_graceful_shutdown=5,
+            # Only errors: a warning for everything that isn't HTTP is a way to fill the disk.
+            gui.app, http=Patient, log_level="error", access_log=False,
+            server_header=False, ws="none", lifespan="off", timeout_graceful_shutdown=5,
             # Who is asking: only what stands in front of it may say so, and then it is on this
             # machine. Without that, nobody may.
             proxy_headers=not secure, forwarded_allow_ips=["127.0.0.1", "::1"],

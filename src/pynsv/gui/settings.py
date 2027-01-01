@@ -12,7 +12,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from .. import logins
-from ..inventory import InventoryError
+from ..inventory import InventoryError, without_values
 from ..vault import Vault
 from .folder import Folder
 from .security import is_local
@@ -75,7 +75,7 @@ def load(path: Path) -> Settings:
         raise ValueError(f"can't read the settings {path}: "
                          f"{getattr(exc, 'strerror', None) or 'this is no text'}") from exc
     except yaml.YAMLError as exc:
-        raise ValueError(f"{path} isn't YAML: {' '.join(str(exc).split())}") from exc
+        raise ValueError(f"{path}: {without_values(exc)}") from None
     if not isinstance(said, dict):
         raise ValueError(f"{path} has no settings in it, such as address: https://...")
     try:

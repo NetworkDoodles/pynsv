@@ -54,13 +54,14 @@ everything below, so that the files keep their owner.
 3. Add your [testbed](getting-started.md), and your checks if you have them:
 
     ```bash
-    sudo install -o pynsv -g pynsv -m 0600 testbed.yaml /var/lib/pynsv/network/
+    sudo -u pynsv tee /var/lib/pynsv/network/testbed.yaml <testbed.yaml >/dev/null
     ```
 
-4. Collect the SSH keys of the devices. This believes whoever answers, so do it from a network you
-   trust:
+4. Look at the list of devices, and then collect their SSH keys. This believes whoever answers and
+   logs in there, so do it from a network you trust, and only if you know every device on the list:
 
     ```bash
+    sudo pynsv-admin devices --testbed testbed.yaml
     sudo pynsv-admin learn --testbed testbed.yaml --known-hosts /var/lib/pynsv/known_hosts -o first.json
     ```
 
@@ -107,6 +108,7 @@ both folders open:
 alias pynsv-setup='docker run --rm -it -v "$PWD/server/etc:/etc/pynsv" -v "$PWD/server/data:/var/lib/pynsv" -w /var/lib/pynsv/network pynsv'
 pynsv-setup vault create /var/lib/pynsv/vault.json /etc/pynsv/vault.key
 pynsv-setup vault set PYNSV_OIDC_CLIENT_SECRET PYNSV_USERNAME PYNSV_PASSWORD
+pynsv-setup devices --testbed testbed.yaml
 pynsv-setup learn --testbed testbed.yaml --known-hosts /var/lib/pynsv/known_hosts -o first.json
 pynsv-setup serve /etc/pynsv/server.yaml --check
 ```
@@ -170,7 +172,8 @@ With the service, put `sudo pynsv-admin` in front of those commands, and restart
 `docker compose -f server/compose.yaml restart`.
 
 A device with a new SSH key isn't read until you take its old line out of `known_hosts` and collect
-the key again.
+the key again. Look at the list of devices before you do: anybody who can add one to your NetBox,
+say, can otherwise have the login sent to a machine of their own.
 
 ## Take it off
 

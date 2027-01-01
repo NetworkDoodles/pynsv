@@ -13,7 +13,7 @@ RUN UV_PROJECT_ENVIRONMENT=/opt/pynsv UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=cop
 FROM python:${PYTHON}
 RUN apt-get update && apt-get install -y --no-install-recommends openssh-client \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --uid 10001 --user-group --home-dir /var/lib/pynsv --shell /usr/sbin/nologin pynsv \
+    && useradd --uid 10001 --user-group --home-dir /opt/pynsv --no-create-home --shell /usr/sbin/nologin pynsv \
     && install -d -o pynsv -g pynsv -m 0700 /etc/pynsv /var/lib/pynsv
 COPY --from=build /opt/pynsv /opt/pynsv
 ENV PATH=/opt/pynsv/bin:/usr/local/bin:/usr/bin:/bin \

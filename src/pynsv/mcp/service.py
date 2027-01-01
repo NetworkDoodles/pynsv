@@ -41,7 +41,7 @@ from ..collectors._util import canonical_interface, canonical_ip
 from ..compare import Comparison, Table, as_row, compare, status, tried
 from ..firewall import Firewall, Flow, read_config
 from ..firewall.as_data import change_data, flow_data, rules_data
-from ..inventory import Device, InventoryError, Testbed, load_testbed
+from ..inventory import Device, InventoryError, Testbed, load_testbed, without_values
 from ..models import FEATURES, MODELS
 from ..models.bgp import BgpState
 from ..models.failover import FailoverState
@@ -468,15 +468,8 @@ def _testbed_problem(path: Path, exc: Exception) -> str:
     cause = exc.__cause__ if isinstance(exc, InventoryError) else exc
     if cause is None:       # written by pyNSV: file not found, no devices block
         return str(exc).replace(str(path), path.name)
-    if isinstance(cause, ValidationError):
-        problems = "; ".join(
-            f"{'.'.join(str(part) for part in e['loc']) or 'device'}: {e['msg']}"
-            for e in cause.errors(include_input=False, include_url=False))
-        return f"{path.name}: {problems}"
-    if isinstance(cause, yaml.YAMLError):
-        mark = getattr(cause, "problem_mark", None)
-        where = f" at line {mark.line + 1}, column {mark.column + 1}" if mark else ""
-        return f"{path.name}: not valid YAML{where}"
+    if isinstance(cause, ValidationError | yaml.YAMLError):
+        return f"{path.name}: {without_values(cause)}"
     return f"{path.name}: could not be read ({type(cause).__name__})"
 
 

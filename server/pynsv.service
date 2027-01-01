@@ -23,6 +23,10 @@ StateDirectoryMode=0700
 LogsDirectory=pynsv
 LogsDirectoryMode=0700
 UMask=0077
+# A copy of its memory would have logins in it
+LimitCORE=0
+# Everybody who connects takes one
+LimitNOFILE=65536
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes

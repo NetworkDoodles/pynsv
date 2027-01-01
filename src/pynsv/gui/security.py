@@ -18,18 +18,19 @@ as well.
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import ipaddress
 import secrets
 import threading
 import time
 from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 from urllib.parse import quote, urlsplit
 
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -177,7 +178,8 @@ class KeyGuard(Guard):
         if self.local and not is_local(_name(host)):
             return self.refuse(421, "This isn't an address of this machine. Open the one that "
                                     "pynsv gui printed.")
-        if request.url.path.startswith(OPEN) and request.method in ("GET", "HEAD"):
+        # Not request.url: that is put together with what the browser says is the host.
+        if request.scope["path"].startswith(OPEN) and request.method in ("GET", "HEAD"):
             return None
         given = request.query_params.get("key")
         if given and request.method == "GET" and self.keys.opens(given):
@@ -249,8 +251,31 @@ class SignsOn(Protocol):
     def goodbye(self, token: str) -> str | None: ...
 
 
+class _Few:
+    """Which refusals to write down. Anybody can be refused as often as they like, and a full disk
+    would keep everybody else from doing anything."""
+
+    MOST, WHILE = 30, 60    # so many of one person, or of nobody we know, in so many seconds
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock = clock
+        self._seen: dict[str, tuple[float, int]] = {}       # since when, and how many
+
+    def left_out(self, of: str) -> int | None:
+        """None if this one is too many. Otherwise how many were, before it."""
+        now = self._clock()
+        since, many = self._seen.get(of, (now, 0))
+        over = 0
+        if now - since >= self.WHILE:
+            since, many, over = now, 0, max(0, many - self.MOST)
+        self._seen[of] = since, many + 1
+        return over if many < self.MOST else None
+
+
 class SignOnGuard(Guard):
     """For everybody the identity provider vouches for."""
+
+    WAITING = 100       # people who can be on their way to or from the provider at once
 
     def __init__(self, app: ASGIApp, provider: SignsOn, address: str,
                  say: Callable[..., Response], sessions: Sessions | None = None,
@@ -261,6 +286,10 @@ class SignOnGuard(Guard):
         super().__init__(app)
         self.provider, self.say = provider, say
         self.sessions, self.audit = sessions or Sessions(), audit
+        # Threads of its own: with a provider that doesn't answer, those of the pages would
+        # all end up waiting for it.
+        self._threads, self._waiting = ThreadPoolExecutor(4, "pynsv-sign-on"), 0
+        self._few = _Few()
         parts = urlsplit(address)
         self.address, self.host = address, parts.netloc
         self.secure = parts.scheme == "https"
@@ -275,7 +304,7 @@ class SignOnGuard(Guard):
     async def _answer(self, request: Request) -> Response | None:
         if request.headers.get("host", "").lower() != self.host:
             return self.say(421, "Not from here", f"These pages are at {self.address}.")
-        path, reading = request.url.path, request.method in ("GET", "HEAD")
+        path, reading = request.scope["path"], request.method in ("GET", "HEAD")
         if path.startswith(OPEN) and reading:
             return None
         if not reading and request.headers.get("origin") != self.address:
@@ -293,7 +322,7 @@ class SignOnGuard(Guard):
         session = self.sessions.find(key)
         if session:
             who = session.person
-            if who.role != "operator" and (not reading or request.scope["path"] in OPERATORS):
+            if who.role != "operator" and (not reading or path in OPERATORS):
                 self._note(request, "page", "refused", who, page=path[:200])
                 return self.say(403, "You can only look here", "Nothing was done. For more than "
                                 "looking, ask whoever runs pyNSV to make you an operator.",
@@ -310,10 +339,19 @@ class SignOnGuard(Guard):
         return self.say(401, "You are signed out", "That was too long ago, so nothing was done.",
                         go=("/sign-in", "Sign in"))
 
+    async def _ask(self, do: Callable[..., Any], *given: Any) -> Any:
+        """Something the provider has to be asked for."""
+        if self._waiting >= self.WAITING:
+            raise ValueError("Too many people are signing in at once. Wait a moment")
+        self._waiting += 1
+        try:
+            return await asyncio.get_running_loop().run_in_executor(self._threads, do, *given)
+        finally:
+            self._waiting -= 1
+
     async def _leave(self, request: Request) -> Response:
         try:
-            to, taken = await run_in_threadpool(self.provider.leave,
-                                                request.query_params.get("to", "/"))
+            to, taken = await self._ask(self.provider.leave, request.query_params.get("to", "/"))
         except ValueError as exc:
             return self._failed(exc)
         answer = RedirectResponse(to, 303)
@@ -324,11 +362,12 @@ class SignOnGuard(Guard):
 
     async def _arrive(self, request: Request, before: str) -> Response:
         try:
-            who, to, token = await run_in_threadpool(
+            who, to, token = await self._ask(
                 self.provider.arrive, dict(request.query_params),
                 request.cookies.get(self.leaving, ""))
         except ValueError as exc:
-            self._note(request, "sign-in", "refused", None, why=str(exc)[:300])
+            self._note(request, "sign-in", "refused", None,
+                       why=str(exc.__cause__ or exc)[:300])
             return self._without(self.leaving, self._failed(exc))
         if self.audit:
             try:
@@ -351,7 +390,10 @@ class SignOnGuard(Guard):
         session = self.sessions.end(key)
         if session:
             self._note(request, "sign-out", "done", session.person)
-        to = await run_in_threadpool(self.provider.goodbye, session.token if session else "")
+        try:
+            to = await self._ask(self.provider.goodbye, session.token if session else "")
+        except ValueError:
+            to = None
         if to is None:
             return self._without(self.cookie, self.say(
                 200, "You are signed out", "Your identity provider may still know you. On a "
@@ -362,7 +404,13 @@ class SignOnGuard(Guard):
             go=(to, "Sign out there too")))
 
     def _note(self, request: Request, event: str, outcome: str, who: Person | None,
-              **about: str) -> None:
+              **about: Any) -> None:
+        if outcome == "refused":
+            left_out = self._few.left_out(who.subject if who else "")
+            if left_out is None:
+                return
+            if left_out:
+                about["left_out"] = left_out
         if self.audit:
             self.audit.after(event, outcome, who, _client(request), **about)
 

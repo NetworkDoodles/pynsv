@@ -46,8 +46,10 @@ sign_on:
 | `workers` | How many devices to read at once. The default is 10. |
 
 If a web server on the same machine already does the HTTPS, leave out both `certificate` settings
-and have it pass requests on to pyNSV. It has to keep the `Host` header as it is. pyNSV then
-listens on this machine only.
+and have it pass requests on to pyNSV. It has to keep the `Host` header as it is, and to add the
+address of whoever asks to `X-Forwarded-For`, or write a new one. If it passes on what somebody sent
+in that header, they choose what address is in the audit log. pyNSV then listens on this machine
+only.
 
 ## Get it going
 
@@ -68,10 +70,12 @@ listens on this machine only.
     pynsv vault set PYNSV_OIDC_CLIENT_SECRET PYNSV_USERNAME PYNSV_PASSWORD
     ```
 
-3. Collect the SSH keys of the devices. Do this from a network you trust, because it believes
-   whoever answers:
+3. Look at the list of devices, and then collect their SSH keys. This believes whoever answers and
+   logs in there, so do it from a network you trust, and only if you know every device on the list.
+   Anybody who can add a device to your NetBox, say, could otherwise get the login:
 
     ```bash
+    pynsv devices --testbed testbed.yaml
     pynsv learn --testbed testbed.yaml --known-hosts known_hosts -o baseline.json
     ```
 
@@ -86,6 +90,9 @@ listens on this machine only.
     ```bash
     pynsv serve server.yaml
     ```
+
+Anybody who can reach its port can keep it busy, as with every server, so let only the networks
+that need it get there.
 
 Run it as a user of its own, and not as root. The [advanced install](advanced-install.md) does that, as
 a Linux service or in a container.
@@ -124,5 +131,9 @@ The audit log has one line of JSON for each of these:
 
 The first line is written before anything is done. If that isn't possible, because the disk is full
 for example, nothing is done. Looking at pages isn't in the log. No login is ever in it.
+
+Of what was refused, it has the first 30 lines a minute for each person, and for everybody who isn't
+signed in together. The next line then says how many were `left_out`. Otherwise anybody could fill
+the disk.
 
 You can move the file away to rotate it, and pyNSV makes a new one. It doesn't have to be restarted.

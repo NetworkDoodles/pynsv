@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from . import logins, sources
 from .collectors import PLATFORMS
@@ -16,6 +16,32 @@ from .sources import Source
 
 class InventoryError(ValueError):
     pass
+
+
+# A name or an address, and for an IPv6 address also the interface it is on. It ends up in calls
+# of ssh and, behind a jump host, of a shell.
+_HOST = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*|[0-9A-Fa-f]*:[0-9A-Fa-f.:]+(%[A-Za-z0-9_.-]+)?")
+
+
+def plain_host(value: str) -> str:
+    if not _HOST.fullmatch(value):
+        raise ValueError("this isn't the name or the address of a host")
+    return value
+
+
+def without_values(exc: Exception) -> str:
+    """What is wrong with a file, without quoting it: a password may have ended up where it
+    doesn't belong, and this is read by more people than the file."""
+    if isinstance(exc, ValidationError):
+        return "; ".join(
+            f"{'.'.join(map(str, one['loc'])) or 'device'}: "
+            f"{one['msg'].removeprefix('Value error, ')}"
+            for one in exc.errors(include_input=False, include_url=False))
+    if isinstance(exc, yaml.YAMLError):
+        mark = getattr(exc, "problem_mark", None)
+        return "not valid YAML" + (
+            f" at line {mark.line + 1}, column {mark.column + 1}" if mark else "")
+    return str(exc)
 
 
 class JumpHost(BaseModel):
@@ -43,7 +69,7 @@ class JumpHost(BaseModel):
         if "@" in value:
             raise ValueError("leave the user name out: it goes in PYNSV_JUMP_USERNAME, or in "
                              "the variable that username_env names")
-        return value
+        return plain_host(value)
 
     @field_validator("username_env", "password_env")
     @classmethod
@@ -74,6 +100,11 @@ class Device(BaseModel):
     enable_env: str = "PYNSV_ENABLE"
     # Just its name, or a mapping with more. false: not through the one the testbed names for all.
     jump: JumpHost | None = None
+
+    @field_validator("host")
+    @classmethod
+    def _plain_host(cls, value: str) -> str:
+        return plain_host(value)
 
     @field_validator("jump", mode="before")
     @classmethod
@@ -145,7 +176,7 @@ def named_sources(path: Path) -> dict[str, Source]:
     try:
         return _named(_raw(path))
     except (OSError, ValueError, TypeError, yaml.YAMLError) as exc:
-        raise InventoryError(f"{path}: {exc}") from exc
+        raise InventoryError(f"{path}: {without_values(exc)}") from exc
 
 
 def load_testbed(path: str | Path) -> Testbed:
@@ -178,4 +209,4 @@ def load_testbed(path: str | Path) -> Testbed:
     except sources.SourceError as exc:
         raise InventoryError(f"{path}: {exc}") from None
     except (ValueError, TypeError, yaml.YAMLError) as exc:
-        raise InventoryError(f"{path}: {exc}") from exc
+        raise InventoryError(f"{path}: {without_values(exc)}") from exc

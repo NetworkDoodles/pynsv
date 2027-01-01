@@ -18,3 +18,4 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     pids_limit: 200
+    ulimits: {core: 0, nofile: 65536}

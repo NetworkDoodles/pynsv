@@ -26,7 +26,8 @@ case ${1:-} in
     *) fail "give a version such as 0.6.0, or a path that starts with /" ;;
 esac
 
-id pynsv >/dev/null 2>&1 || useradd --system --user-group --home-dir /var/lib/pynsv \
+# Its home is where it can't write: ssh takes settings from there, and some of those run programs.
+id pynsv >/dev/null 2>&1 || useradd --system --user-group --home-dir /opt/pynsv --no-create-home \
     --shell "$(command -v nologin || echo /bin/false)" pynsv
 
 # The program belongs to root, so the service can't change what it runs.
@@ -34,9 +35,13 @@ id pynsv >/dev/null 2>&1 || useradd --system --user-group --home-dir /var/lib/py
 /opt/pynsv/bin/python -m pip install --quiet --disable-pip-version-check --upgrade "$what"
 
 # Its settings and keys. The service can read these, and systemd keeps it from writing there.
-install -d -o pynsv -g pynsv -m 0700 /etc/pynsv /var/lib/pynsv /var/lib/pynsv/network /var/log/pynsv
-[ -e /etc/pynsv/server.yaml ] ||
-    install -o pynsv -g pynsv -m 0600 "$here/server.yaml" /etc/pynsv/server.yaml
+install -d -o pynsv -g pynsv -m 0700 /etc/pynsv /var/lib/pynsv /var/log/pynsv
+# What is in those folders is up to the service's user. Root would follow a link somebody left
+# there to anywhere, so this is done as that user.
+as_pynsv() { setpriv --reuid=pynsv --regid=pynsv --clear-groups --no-new-privs "$@"; }
+as_pynsv mkdir -p -m 0700 /var/lib/pynsv/network
+as_pynsv test -e /etc/pynsv/server.yaml ||
+    as_pynsv sh -c 'umask 077; cat >/etc/pynsv/server.yaml' <"$here/server.yaml"
 install -m 0755 "$here/pynsv-admin" /usr/local/sbin/pynsv-admin
 install -m 0644 "$here/pynsv.service" /etc/systemd/system/pynsv.service
 [ ! -d /etc/logrotate.d ] || install -m 0644 "$here/pynsv.logrotate" /etc/logrotate.d/pynsv

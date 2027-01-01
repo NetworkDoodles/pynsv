@@ -16,6 +16,7 @@ import yaml
 pytest.importorskip("starlette")
 pytest.importorskip("jinja2")
 
+from starlette.datastructures import URL  # noqa: E402
 from starlette.testclient import TestClient  # noqa: E402
 
 from pynsv import checks, cli, sources  # noqa: E402
@@ -87,6 +88,15 @@ def test_another_site_cannot_use_the_pages(network):
         assert answer.status_code == 403, headers
     assert network.gui.jobs.last is None
     assert sorted(network.root.rglob("*")) == before
+
+
+def test_the_host_does_not_change_the_page_that_is_asked_for(network, monkeypatch):
+    """Older versions of Starlette put the address together from what the browser sent."""
+    monkeypatch.setattr("starlette.requests.HTTPConnection.url", property(
+        lambda self: URL(f"http://{self.headers['host']}{self.scope['path']}")))
+    stranger = TestClient(network.gui.app, base_url=HOST)
+    for host in ("127.0.0.1/static/?x=", "localhost/static/#"):
+        assert stranger.get("/report", headers={"Host": host}).status_code == 403
 
 
 def test_a_name_that_was_pointed_at_this_machine_is_refused(network):

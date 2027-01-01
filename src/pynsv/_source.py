@@ -194,7 +194,8 @@ def pick(rows: Iterable[Row], platforms: Mapping[str, str], silent: str) -> Foun
         platform = next((known[plain(kind)] for kind in row.kinds if plain(kind) in known), None)
         platform = platform or _described(row.texts)
         try:
-            host = str(ipaddress.ip_address(row.address))
+            # Without an interface behind it: one of another machine means nothing here.
+            host = str(ipaddress.ip_address(row.address)) if "%" not in row.address else ""
         except ValueError:
             host = ""
         if not row.name:

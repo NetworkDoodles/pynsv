@@ -52,3 +52,21 @@ def test_the_container_stays_locked_down():
     assert re.search(r"^USER 10001:10001$", last, re.M)
     # A testbed or a snapshot that lies around doesn't end up in an image
     assert read("Dockerfile.dockerignore").splitlines()[1] == "*"
+
+
+def test_root_stays_out_of_what_the_service_can_change():
+    """In a folder of the service's user, a link to anywhere can be in the place of a file. Root
+    would follow it, and give that user whatever is there."""
+    script = read("install.sh")
+    for line in script.splitlines():
+        if re.search(r"/var/lib/pynsv/|/etc/pynsv/", line) and not line.startswith("#"):
+            assert line.strip().startswith("as_pynsv "), line
+    assert "--reuid=pynsv --regid=pynsv --clear-groups" in script
+    guide = (TOP / "docs" / "advanced-install.md").read_text(encoding="utf-8")
+    assert not re.search(r"sudo (install|cp|mv) .*/var/lib/pynsv/", guide)
+
+
+@pytest.mark.parametrize("name", ["install.sh", "Dockerfile"])
+def test_ssh_finds_no_settings_the_service_wrote(name):
+    """ssh looks in the home of the user it runs as, and a ProxyCommand there is a program."""
+    assert "--home-dir /opt/pynsv " in read(name)

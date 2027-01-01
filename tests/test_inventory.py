@@ -1,6 +1,7 @@
 import pytest
 
-from pynsv.inventory import InventoryError, load_testbed
+from pynsv._source import Row, pick
+from pynsv.inventory import Device, InventoryError, JumpHost, load_testbed
 
 
 def test_yaml(example):
@@ -80,3 +81,39 @@ def test_a_mistyped_check_host_key_is_refused(tmp_path):
     path.write_text("devices:\n  a: {host: 192.0.2.1, platform: eos, check_host_key: stirct}\n")
     with pytest.raises(InventoryError, match="check_host_key"):
         load_testbed(path)
+
+
+@pytest.mark.parametrize("host", [
+    "fe80::1%';touch${IFS}x;'", "$(id)", "a;id", "a`id`", "-oProxyCommand=id", "a b", "a'b", "a%h",
+    "a\n", "ann@192.0.2.1", ""])
+def test_a_host_is_a_name_or_an_address(host):
+    for kind in (lambda: Device(name="a", host=host, platform="eos"), lambda: JumpHost(host=host)):
+        with pytest.raises(ValueError):
+            kind()
+
+
+@pytest.mark.parametrize("host", ["192.0.2.1", "2001:db8::1", "::1", "fe80::1%eth0.10", "core_sw-1",
+                                  "core1.example.net", "fe80::1%Ethernet1-2"])
+def test_what_a_host_can_be(host):
+    assert Device(name="a", host=host, platform="eos", jump=host).host == host
+
+
+@pytest.mark.parametrize("text", [
+    "devices:\n  r1: {host: 192.0.2.1, platform: eos, password: hunter2}\n",
+    "devices:\n  r1: {host: 192.0.2.1, platform: eos, port: hunter2}\n",
+    "devices:\n  r1:\n    password: hunter2: x\n",
+    "netbox: {url: 'https://a.example', token: hunter2}\n"])
+def test_what_is_wrong_is_said_without_quoting_the_file(tmp_path, text):
+    path = tmp_path / "testbed.yaml"
+    path.write_text(text)
+    with pytest.raises(InventoryError) as wrong:
+        load_testbed(path)
+    assert "hunter2" not in str(wrong.value)
+
+
+def test_an_address_from_a_source_has_nothing_behind_it():
+    """Python takes anything after the % of an IPv6 address."""
+    found, out = pick([Row("a", "a", "fe80::1%';id;'", ("EOS",), ()),
+                       Row("b", "b", "2001:db8::1", ("EOS",), ())], {"EOS": "eos"}, "")
+    assert found == {"b": {"host": "2001:db8::1", "platform": "eos"}}
+    assert out == {"a": "it has no address"}

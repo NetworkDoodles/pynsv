@@ -49,6 +49,7 @@ OUT = "/signed-out"         # and after signing out there
 PATIENCE = 600              # seconds to sign in at the provider
 SKEW = 60                   # seconds two clocks may differ
 FRESH = 3600                # seconds what the provider publishes is kept
+AGAIN = 5                   # seconds before a provider that failed is asked again
 MOST = 1_000_000            # bytes of an answer
 LONG = 4000                 # characters of a token that still fit in an address
 
@@ -162,6 +163,7 @@ class Provider:
         self._secret = secrets.token_bytes(32)      # signs what a browser leaves with
         self._lock = threading.Lock()
         self._published: _Published | None = None
+        self._failed = "", 0.0      # what was wrong, and until when that is the answer
         self._keys: tuple[jwk.KeySet, float] | None = None
 
     # Leaving
@@ -251,7 +253,8 @@ class Provider:
         try:
             secret = logins.get(name)
         except logins.LoginError as exc:
-            raise SignOnError(f"pyNSV can't read its logins: {exc}") from exc
+            # The rest is in the audit log: it says where the files are.
+            raise SignOnError("pyNSV can't read its logins. Tell whoever runs it") from exc
         if not secret:
             raise SignOnError(f"pyNSV has no secret for the identity provider. Set {name}, or put "
                               "it in the vault")
@@ -309,28 +312,37 @@ class Provider:
         with self._lock:
             if self._published and self._published.until > time.time():
                 return self._published
-            issuer = self.settings.issuer
-            said = self._json(urllib.request.Request(
-                issuer.rstrip("/") + "/.well-known/openid-configuration"), "its description")
-            if said.get("issuer") != issuer:
-                raise SignOnError(f"The provider at {issuer} calls itself "
-                                  f"{str(said.get('issuer'))[:200]}. The issuer in pyNSV's "
-                                  "settings has to be exactly that")
+            if self._failed[1] > time.time():
+                raise SignOnError(self._failed[0])
             try:
-                where = [web_address(str(said.get(f"{name}")), name).strip() for name in (
-                    "authorization_endpoint", "token_endpoint", "jwks_uri")]
-            except ValueError as exc:
-                raise SignOnError(f"The provider's description isn't right: {exc}") from None
-            try:
-                leaving = _with_query(said.get("end_session_endpoint"))
-            except ValueError:
-                leaving = ""
-            ways = said.get("token_endpoint_auth_methods_supported") or ["client_secret_basic"]
-            self._published = _Published(
-                *where, basic="client_secret_basic" in ways,
-                names_itself=said.get("authorization_response_iss_parameter_supported") is True,
-                leaving=leaving, until=time.time() + FRESH)
+                self._published = self._described()
+            except SignOnError as exc:
+                self._failed = str(exc), time.time() + AGAIN
+                raise
             return self._published
+
+    def _described(self) -> _Published:
+        issuer = self.settings.issuer
+        said = self._json(urllib.request.Request(
+            issuer.rstrip("/") + "/.well-known/openid-configuration"), "its description")
+        if said.get("issuer") != issuer:
+            raise SignOnError(f"The provider at {issuer} calls itself "
+                              f"{str(said.get('issuer'))[:200]}. The issuer in pyNSV's "
+                              "settings has to be exactly that")
+        try:
+            where = [web_address(str(said.get(f"{name}")), name).strip() for name in (
+                "authorization_endpoint", "token_endpoint", "jwks_uri")]
+        except ValueError as exc:
+            raise SignOnError(f"The provider's description isn't right: {exc}") from None
+        try:
+            leaving = _with_query(said.get("end_session_endpoint"))
+        except ValueError:
+            leaving = ""
+        ways = said.get("token_endpoint_auth_methods_supported") or ["client_secret_basic"]
+        return _Published(
+            *where, basic="client_secret_basic" in ways,
+            names_itself=said.get("authorization_response_iss_parameter_supported") is True,
+            leaving=leaving, until=time.time() + FRESH)
 
     def _key_set(self, again: bool = False) -> jwk.KeySet:
         published = self.describe()
